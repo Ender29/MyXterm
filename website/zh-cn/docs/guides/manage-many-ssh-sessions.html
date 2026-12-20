@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>如何管理数百个 SSH 和 RDP 会话 | MyXterm</title>
+  <meta name="description" content="名称、文件夹、环境标签、ssh_config Include、跳板机、主机密钥和机密：一套在 1,000 台主机规模下依然有效的 SSH 和 RDP 清单布局。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/docs/guides/manage-many-ssh-sessions">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/docs/guides/manage-many-ssh-sessions">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/docs/guides/manage-many-ssh-sessions">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="如何管理数百个 SSH 和 RDP 会话 | MyXterm">
+  <meta property="og:description" content="名称、文件夹、环境标签、ssh_config Include、跳板机、主机密钥和机密：一套在 1,000 台主机规模下依然有效的 SSH 和 RDP 清单布局。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/docs/guides/manage-many-ssh-sessions">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="如何管理数百个 SSH 和 RDP 会话 | MyXterm">
+  <meta name="twitter:description" content="名称、文件夹、环境标签、ssh_config Include、跳板机、主机密钥和机密：一套在 1,000 台主机规模下依然有效的 SSH 和 RDP 清单布局。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文档", "item": "https://myxterm.org/zh-cn/docs/"}, {"@type": "ListItem", "position": 3, "name": "指南", "item": "https://myxterm.org/zh-cn/docs/guides/"}, {"@type": "ListItem", "position": 4, "name": "管理数百个 SSH 和 RDP 会话", "item": "https://myxterm.org/zh-cn/docs/guides/manage-many-ssh-sessions"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "Article", "headline": "如何管理数百个 SSH 和 RDP 会话而不迷失方向", "description": "名称、文件夹、环境标签、ssh_config Include、跳板机、主机密钥和机密：一套在 1,000 台主机规模下依然有效的 SSH 和 RDP 清单布局。", "datePublished": "2026-12-01", "dateModified": "2026-12-11", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/docs/guides/manage-many-ssh-sessions", "image": "https://myxterm.org/assets/crops/editor-detail.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "如何整理数百个 SSH 连接？", "acceptedAnswer": {"@type": "Answer", "text": "选定一份清单作为唯一可信来源，按站点、角色、环境和编号给主机命名，用文件夹表示位置、用标签表示环境，并把跳板机和凭据作为每个会话或文件夹的设置来存放。"}}, {"@type": "Question", "name": "应该用 ~/.ssh/config 还是图形界面的连接管理器？", "acceptedAnswer": {"@type": "Answer", "text": "如果你的主机全是 SSH，且团队以文本方式审查变更，就用 ~/.ssh/config。如果列表里包含 RDP、VNC、串口或 Telnet，或者大家需要搜索、环境标记和导入，就用连接管理器。很多团队把配置文件作为主清单，再导入到管理器中。"}}, {"@type": "Question", "name": "如何通过跳板机连接？", "acceptedAnswer": {"@type": "Answer", "text": "使用 ProxyJump：命令行里用 ssh -J user@bastion user@target，或在 ~/.ssh/config 里写一行 ProxyJump。这样你的笔记本电脑会校验两个主机密钥，而且你的私钥无需复制到堡垒机上。"}}, {"@type": "Question", "name": "SSH 提示远程主机标识已更改时该怎么办？", "acceptedAnswer": {"@type": "Answer", "text": "先停下来，用别的方式核对新的指纹，例如在控制台上，或询问重建该主机的人。核对无误后，再用 ssh-keygen -R 删除旧条目并重新连接。"}}, {"@type": "Question", "name": "SSH 密码应该存放在哪里？", "acceptedAnswer": {"@type": "Answer", "text": "不要放在会话列表里。能用密钥加 agent 就用；密码放在操作系统钥匙串或密码管理器里，由需要它们的会话按名称引用。"}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/" aria-current="true">文档</a></li>
+          <li><a href="/zh-cn/articles/">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/docs/guides/manage-many-ssh-sessions" hreflang="en" lang="en">English</a><a class="lang-link" href="/ar/docs/guides/manage-many-ssh-sessions" hreflang="ar" lang="ar">العربية</a><a class="lang-link" href="/de/docs/guides/manage-many-ssh-sessions" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/docs/guides/manage-many-ssh-sessions" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/docs/guides/manage-many-ssh-sessions" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/docs/guides/manage-many-ssh-sessions" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/docs/guides/manage-many-ssh-sessions" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/docs/guides/manage-many-ssh-sessions" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/docs/guides/manage-many-ssh-sessions" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/docs/">文档</a> / <a href="/zh-cn/docs/guides/">指南</a> / 管理数百个 SSH 和 RDP 会话</p>
+      <article class="doc guide">
+      <h1>如何管理数百个 SSH 和 RDP 会话而不迷失方向</h1>
+      <p class="guide-meta">作者：Pavel Stegnii · 发布于 <time datetime="2026-12-01">2026-12-01</time> · <a href="/zh-cn/docs/guides/">所有指南</a></p>
+      <div class="tldr">
+        <p><strong>简短回答。</strong>为你的主机保留唯一可信来源。命名要让搜索任何一部分都能找到主机；用文件夹表示主机在<em>哪里</em>，用标签表示它属于<em>哪个环境</em>；把跳板机写成配置，而不是习惯。别把密码放进清单，并把主机密钥变更当作停止信号。</p>
+      </div>
+
+      <p>没有人会设计一个有 600 个条目的会话列表，它是慢慢长出来的。先是 <code>~/.ssh/config</code> 里的几台主机，然后是某人在 2019 年导出的一个 PuTTY 会话文件夹，再是 Windows 一侧的 RDP 文件，再是同事的 MobaXterm 导出文件，其中一半名称用的是另一种语言。每一部分在添加时都说得通。</p>
+      <p>这篇指南讲的是如何把这一堆东西整理成在一千台主机规模下依然好用的形状，无论你用什么工具。示例使用 OpenSSH，因为人人都有。同样的规则也适用于图形界面的连接管理器。</p>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#truth">唯一可信来源</a></li><li><a href="#names">命名</a></li><li><a href="#folders">文件夹与标签</a></li><li><a href="#include">拆分 ssh_config</a></li><li><a href="#jump">跳板机</a></li><li><a href="#hostkeys">主机密钥</a></li><li><a href="#secrets">机密</a></li><li><a href="#prod">标记生产环境</a></li><li><a href="#layout">经得起考验的布局</a></li><li><a href="#tools">常见工具怎么做</a></li><li><a href="#faq">常见问题</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="truth">选定唯一可信来源</h2>
+      <p>最糟糕的做法不是列表杂乱，而是两份整齐却互相矛盾的列表。有人把防火墙迁到新的管理地址，更新了电子表格，却忘了 SSH 配置，下一个人就连到了旧地址，而那个地址现在已经属于别的设备。</p>
+      <p>决定哪份清单为准，让其他一切都成为它的副本：</p>
+      <ul>
+        <li><strong>文本优先。</strong><code>~/.ssh/config</code>（或一个配置片段仓库）是主清单，你的图形工具从中导入。适合已经用 git 审查变更的纯 SSH 团队。</li>
+        <li><strong>管理器优先。</strong>连接管理器是主清单，需要文件时再从中导出。当列表中包含 RDP、VNC、串口和 Telnet 这些 <code>ssh_config</code> 无法描述的类型时更合适。</li>
+        <li><strong>自动生成。</strong>到了云规模，没人会手动录入主机。由脚本根据你的 CMDB 或云 API 写出清单，人只添加覆盖项。</li>
+      </ul>
+      <p>无论选哪种，都要用一句话写在文件顶部或团队维基里：“主机以 X 为准，请在那里修改。”</p>
+
+      <h2 id="names">命名要让搜索找得到主机</h2>
+      <p>条目超过几百个后，你就不再浏览，而是开始输入。名称应当为此而设计。大多数团队适用的模式是<em>站点、角色、环境、编号</em>：</p>
+      <figure class="diagram">
+        <svg data-i18n="diagram" role="img" aria-labelledby="dg3-title dg3-desc" viewBox="0 0 720 210" xmlns="http://www.w3.org/2000/svg">
+          <title id="dg3-title">主机名的构成</title>
+          <desc id="dg3-desc">主机名 ams1-fw-prod-01 拆成四部分：站点 ams1、角色 fw、环境 prod 和编号 01。输入其中任何一部分都能找到该主机。</desc>
+          <text class="dg-big" x="360" y="62" text-anchor="middle" data-i18n="skip">ams1-fw-prod-01</text>
+          <line class="dg-line" x1="209" y1="84" x2="287" y2="84"/>
+          <line class="dg-line" x1="311" y1="84" x2="348" y2="84"/>
+          <line class="dg-prod" x1="373" y1="84" x2="450" y2="84"/>
+          <line class="dg-line" x1="475" y1="84" x2="511" y2="84"/>
+          <text class="dg-head" x="248" y="116" text-anchor="middle">站点</text>
+          <text class="dg-small" x="248" y="138" text-anchor="middle">数据中心或城市</text>
+          <text class="dg-head" x="330" y="116" text-anchor="middle">角色</text>
+          <text class="dg-small" x="330" y="160" text-anchor="middle">fw, sw, db, web</text>
+          <text class="dg-prod-text" x="412" y="116" text-anchor="middle">环境</text>
+          <text class="dg-small" x="412" y="138" text-anchor="middle">prod, stg, lab</text>
+          <text class="dg-head" x="493" y="116" text-anchor="middle">编号</text>
+          <text class="dg-small" x="493" y="160" text-anchor="middle">两位数字</text>
+          <text class="dg-small" x="360" y="196" text-anchor="middle">输入“ams1 fw”“prod-01”或“fw prod”都能找到它；而“new-firewall-2”什么有用的结果也搜不到。</text>
+        </svg>
+        <figcaption>名称由你会去搜索的部分组成。环境既写在名称里，也写在标签里。</figcaption>
+      </figure>
+      <p>几条规则能省去日后的争论：</p>
+      <ul>
+        <li>小写字母加连字符，不含空格。它在所有工具、Shell 和文件名中都不会出问题。</li>
+        <li>编号用两位数字（<code>01</code>，而不是 <code>1</code>），这样 <code>02</code> 会排在 <code>10</code> 前面。</li>
+        <li>不要用“new”“old”“test2”或某个人的名字，它们一年内就会过时。</li>
+        <li>主机字段里放真实的 DNS 名称或地址，名称字段里放便于识别的名称。不要让名称同时承担两种用途。</li>
+        <li>绝不要把凭据或账户名放进会话名称。名称会出现在截图、日志和窗口标题里。</li>
+      </ul>
+
+      <h2 id="folders">文件夹表示位置，标签表示性质</h2>
+      <p>文件夹只有一层层级结构，所以只给它一个职责。对大多数团队来说，这就是<em>位置</em>：先是客户，然后是站点，也许再加网络区域。环境则贯穿所有这些。一个站点里生产设备和实验设备并排放着，所以把环境做成标签（PROD、STG、LAB），而不是文件夹的一个层级。</p>
+      <p>三层文件夹就足够了。如果你需要第四层，说明名称承载的信息不够。对每天都要用到的二十台主机，用收藏夹和最近列表，不要为了让它们排在前面而不断调整目录树。</p>
+      <figure class="detail-figure post-figure"><a class="zoom detail-frame" href="/assets/shots1120/hosts-dark.png" aria-label="查看完整窗口：MyXterm“主机”页面：已保存的会话以卡片显示，每张卡片都有用户、地址和 PROD 或 STG 标签。"><img src="/assets/crops/hosts-detail.png" width="720" height="300" loading="lazy" decoding="async" alt="MyXterm“主机”页面：已保存的会话以卡片显示，每张卡片都有用户、地址和 PROD 或 STG 标签。"></a><figcaption>MyXterm“主机”页面中按站点组织的文件夹，环境用标签表示。虚构的演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
+
+      <h2 id="include">用 Include 拆分过长的 ssh_config</h2>
+      <p>OpenSSH 自 2016年8月1日发布的 7.3 版起就支持用 <code>Include</code> 读取其他文件 <a class="src" href="#s-ssh73">[1]</a>。相对路径从 <code>~/.ssh</code> 算起，并且支持通配符 <a class="src" href="#s-sshconfig">[2]</a>。每个站点或团队一个文件，能让 diff 保持精简：</p>
+      <pre><code># ~/.ssh/config
+Include config.d/*.conf
+
+# Defaults go last: for each option, ssh uses the first value it finds.
+Host *
+    ServerAliveInterval 30
+    IdentitiesOnly yes</code></pre>
+      <pre><code># ~/.ssh/config.d/20-ams1.conf
+Host ams1-*
+    User admin
+    ProxyJump ams1-bastion</code></pre>
+      <p>有两个细节容易让人踩坑。把 <code>Include</code> 放在最上面，不要放在任何 <code>Host</code> 块里：放在块里的话，被包含的文件只对该块生效。另外把 <code>Host *</code> 放在最后。OpenSSH 对每个选项取它找到的<em>第一个</em>值，所以放在顶部的通配块会悄悄压过下面所有具体的设置 <a class="src" href="#s-sshconfig">[2]</a>。给文件编号（<code>10-bastions.conf</code>、<code>20-ams1.conf</code>），这样顺序就是你自己选定的。</p>
+
+      <h2 id="jump">把跳板机变成会话的一部分</h2>
+      <p>如果到达某台主机需要“先 SSH 到堡垒机，再 SSH 一次”，这些知识就只存在于某个人的肌肉记忆里。把它写进会话。OpenSSH 的 <code>ProxyJump</code> 同样自 7.3 起提供，接受一个或多个以逗号分隔、按顺序经过的跳板机 <a class="src" href="#s-sshconfig">[2]</a>：</p>
+      <pre><code>ssh -J ops@ams1-bastion admin@ams1-fw-prod-01</code></pre>
+      <figure class="diagram">
+        <svg data-i18n="diagram" role="img" aria-labelledby="dg4-title dg4-desc" viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+          <title id="dg4-title">经过跳板机的连接</title>
+          <desc id="dg4-desc">笔记本电脑连接到堡垒机，到目标主机的连接在其内部运行。每台机器的主机密钥都单独校验。私钥始终留在笔记本电脑上。</desc>
+          <defs><marker id="dg4-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="dg-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="dg-box" x="20" y="40" width="180" height="96" rx="8"/>
+          <text class="dg-head" x="110" y="76" text-anchor="middle">你的笔记本电脑</text>
+          <text class="dg-small" x="110" y="102" text-anchor="middle">密钥留在这里</text>
+          <text class="dg-small" x="110" y="122" text-anchor="middle">（agent 或密钥文件）</text>
+          <rect class="dg-box" x="270" y="40" width="180" height="96" rx="8"/>
+          <text class="dg-head" x="360" y="76" text-anchor="middle">堡垒机</text>
+          <text class="dg-mono" x="360" y="102" text-anchor="middle" data-i18n="skip">ams1-bastion</text>
+          <text class="dg-mono" x="360" y="122" text-anchor="middle" data-i18n="skip">203.0.113.10</text>
+          <rect class="dg-box" x="520" y="40" width="180" height="96" rx="8"/>
+          <rect class="dg-prod" x="520" y="40" width="180" height="96" rx="8"/>
+          <text class="dg-head" x="610" y="76" text-anchor="middle">目标主机</text>
+          <text class="dg-mono" x="610" y="102" text-anchor="middle" data-i18n="skip">ams1-fw-prod-01</text>
+          <text class="dg-prod-text" x="610" y="122" text-anchor="middle">PROD</text>
+          <line class="dg-line" x1="200" y1="76" x2="266" y2="76" marker-end="url(#dg4-ah)"/>
+          <line class="dg-line" x1="450" y1="76" x2="516" y2="76" marker-end="url(#dg4-ah)"/>
+          <path class="dg-dash" d="M110,136 C110,210 610,210 610,140" marker-end="url(#dg4-ah)"/>
+          <text class="dg-ok-text" x="360" y="28" text-anchor="middle">已校验主机密钥 1</text>
+          <text class="dg-small" x="360" y="176" text-anchor="middle">内层 SSH 会话，端到端</text>
+          <text class="dg-small" x="360" y="240" text-anchor="middle">第二个 SSH 会话运行在第一个之内：主机密钥 2 由你的笔记本电脑校验，而不是堡垒机。</text>
+          <text class="dg-ok-text" x="610" y="28" text-anchor="middle">已校验主机密钥 2</text>
+        </svg>
+        <figcaption>使用 ProxyJump 时，堡垒机只转发字节。你的笔记本电脑向两台机器分别认证，并校验两个主机密钥。</figcaption>
+      </figure>
+      <p>这比先 SSH 到堡垒机再敲一次 <code>ssh</code> 要好，原因有三。你的私钥不必放在堡垒机上。目标主机的密钥由你的笔记本电脑亲自校验。目标名称在堡垒机一侧解析，所以内部 DNS 名称也能用。Agent 转发（<code>-A</code>）是获得第二跳的老办法，它会让堡垒机上拥有 root 权限的任何人在你连接期间使用你的 agent。只有迫不得已时才用它。</p>
+
+      <h2 id="hostkeys">把主机密钥变更当作停止信号</h2>
+      <p>你迟早会看到这样的提示：</p>
+      <pre><code>@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@</code></pre>
+      <p>通常的反射动作是执行 <code>ssh-keygen -R hostname</code> 然后重新连接。多数情况下原因很平常：机器重装了，或者地址被重新分配给了新的虚拟机。但问题恰恰在于“多数情况下”。在删除旧密钥之前，先用别的方式核对新的指纹：在控制台上、在虚拟化平台里，或问重建这台机器的同事。在主机上，<code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> 会打印它。</p>
+      <p>对 OpenSSH 来说，<code>StrictHostKeyChecking accept-new</code> 是自动化场景下合理的设置：它会保存新密钥，但仍会拒绝已变更的密钥 <a class="src" href="#s-sshconfig">[2]</a>。<code>StrictHostKeyChecking no</code> 会放行已变更的密钥，所以凡是涉及生产环境的地方都不要用它。</p>
+
+      <h2 id="secrets">不要把机密放进清单</h2>
+      <p>清单应当平淡到可以直接贴进工单。也就是说，里面不能以任何形式出现密码。能用密钥加 agent 就用。必须用密码时，把它们放在系统钥匙串或密码管理器里，让会话指向它们。</p>
+      <p>共享账户应当有一个被许多会话引用的具名凭据，这样轮换密码只需改一处，而不是改三百处。Microsoft 的 Remote Desktop Connection Manager 多年来一直通过凭据配置文件做到这一点 <a class="src" href="#s-rdcman">[3]</a>；在你使用的工具里也找找同样的思路。</p>
+
+      <h2 id="prod">标记生产环境，让你不会看漏</h2>
+      <p>这个经典错误并不稀奇。早上你打开了十二个标签页，到下午，你把一条重启命令输进了自以为是 staging 的那一个。红色标签页有帮助，除非你是色盲，或者截图是灰度的，或者有六个红色标签页。</p>
+      <ul>
+        <li>把环境用文字写在你视线所及之处：标签页标题、提示符、窗口标题。</li>
+        <li>向生产环境粘贴时先询问，至少对多行粘贴这样做。</li>
+        <li>用完就关闭生产环境的标签页。闲置的 PROD 标签页就是一个带定时器的陷阱。</li>
+      </ul>
+      <figure class="detail-figure post-figure"><a class="zoom detail-frame" href="/assets/shots1120/editor-dark.png" aria-label="查看完整窗口：已选择 PROD 环境并带有实时 ssh 命令预览的会话编辑器。"><img src="/assets/crops/editor-detail.png" width="680" height="700" loading="lazy" decoding="async" alt="web-eu-01 的 MyXterm 会话编辑器：SSH 标签页，主机 192.0.2.11，用户 deploy，使用 SSH 密钥或 agent 登录，环境设为 PROD，底部是 ssh 命令预览。"></a><figcaption>环境是会话的一个字段，编辑器会显示等效的 ssh 命令。虚构的演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
+
+      <h2 id="layout">经得起一千台主机考验的布局</h2>
+      <div class="table-wrap" role="region" aria-label="清单布局建议" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">部分</th><th scope="col">建议</th><th scope="col">示例</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">唯一可信来源</th><td data-label="建议">以一份清单为准；其他一切都从它生成或导入</td><td data-label="示例">“主机以 CMDB 导出为准，请在那里修改”</td></tr>
+            <tr><th scope="row">命名</th><td data-label="建议">站点、角色、环境、编号；小写字母加连字符</td><td data-label="示例"><code>fra2-db-stg-03</code></td></tr>
+            <tr><th scope="row">文件夹</th><td data-label="建议">只表示位置，最多三层</td><td data-label="示例">Customer A / FRA2 / DMZ</td></tr>
+            <tr><th scope="row">环境</th><td data-label="建议">用文字显示的标签，而不是文件夹</td><td data-label="示例">PROD, STG, LAB</td></tr>
+            <tr><th scope="row">跳板机</th><td data-label="建议">作为会话或文件夹的一项设置，而不是手动的第二跳</td><td data-label="示例"><code>ProxyJump ams1-bastion</code></td></tr>
+            <tr><th scope="row">凭据</th><td data-label="建议">先用密钥和 agent；密码放在钥匙串里，按名称引用</td><td data-label="示例">“lab-admin”被 140 个会话使用</td></tr>
+            <tr><th scope="row">主机密钥</th><td data-label="建议">密钥变更时停止连接；通过带外方式核对新指纹</td><td data-label="示例"><code>StrictHostKeyChecking accept-new</code></td></tr>
+            <tr><th scope="row">清理</th><td data-label="建议">每季度删除一次无人连接过的条目</td><td data-label="示例">已退役的虚拟机、旧的实验室地址段</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="tools">常见工具如何处理文件夹、导入和密码</h2>
+      <p>上面的规则在任何工具里都适用，但工具会让其中一些做起来很容易，另一些则很别扭。在把一千台主机托付给某个工具之前，先查三件事：它如何组织列表，主机如何导入导出，以及它把密码存在哪里。以下内容来自各厂商自己的页面。</p>
+      <p data-i18n="fact" class="small muted">按<a href="#sources">来源</a>中给出的日期阅读。短横线表示我们读到的页面没有说明，并不表示该工具没有这项功能。</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="SSH 客户端和连接管理器如何组织会话、导入主机和存储密码" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">工具</th><th scope="col">组织列表</th><th scope="col">主机的导入与导出</th><th scope="col">密码与凭据</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="/zh-cn/putty-alternative">PuTTY</a></th><td data-label="组织方式">已保存的会话存放在 Windows 注册表中，Unix 上则在 <code>~/.putty</code> <a class="src" href="#s-putty-faq">[4]</a>；更方便地处理大量已保存会话还在其愿望清单上 <a class="src" href="#s-putty-wish">[5]</a></td><td data-label="导入与导出">在 Windows 上，会话存放在同一个注册表项下 <a class="src" href="#s-putty-ch4">[6]</a>，可用 <code>reg export</code> 保存为文件</td><td data-label="密码">特意不记住密码 <a class="src" href="#s-putty-faq">[4]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/mobaxterm-alternative">MobaXterm</a></th><td data-label="组织方式">会话可放入文件夹；免费的 Home 版最多保留 12 个 <a class="src" href="#s-moba">[7]</a></td><td data-label="导入与导出"><code>.mxtsessions</code> 导出文件或 <code>MobaXterm.ini</code> 保存着会话（MyXterm 的导入器读取的就是它们）</td><td data-label="密码">已保存的密码由主密码保护 <a class="src" href="#s-moba">[7]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/securecrt-alternative">SecureCRT</a></th><td data-label="组织方式">会话放在文件夹中，在其 <code>Config</code> 文件夹里每个会话一个文件</td><td data-label="导入与导出">设置的 XML 导出文件（MyXterm 的导入器读取的就是它）</td><td data-label="密码">-</td></tr>
+            <tr><th scope="row"><a href="/zh-cn/xshell-alternative">Xshell</a></th><td data-label="组织方式">“会话”对话框中的文件夹和树状视图 <a class="src" href="#s-xshell">[8]</a></td><td data-label="导入与导出">会话的导入与导出 <a class="src" href="#s-xshell">[8]</a></td><td data-label="密码">带密钥导入导出功能的密钥向导，以及 Xagent 代理 <a class="src" href="#s-xshell">[8]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/termius-alternative">Termius</a></th><td data-label="组织方式">-</td><td data-label="导入与导出">Pro 套餐可在移动端和桌面端之间同步 <a class="src" href="#s-termius">[9]</a></td><td data-label="密码">免费套餐提供本地密码库；Pro 套餐提供个人云端密码库，Team 和 Business 套餐提供团队密码库，称为端到端加密 <a class="src" href="#s-termius">[9]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/royal-ts-alternative">Royal TS / TSX</a></th><td data-label="组织方式">带文件夹的文档，可在其 Windows、macOS 和移动应用之间通用 <a class="src" href="#s-royal">[10]</a></td><td data-label="导入与导出">可通过网络共享、云存储或 Royal Server 共享不含个人凭据的连接列表 <a class="src" href="#s-royal">[10]</a></td><td data-label="密码">内置凭据，可从文件夹继承；集成 LastPass 和 KeePass <a class="src" href="#s-royal">[10]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/remote-desktop-manager-alternative">Remote Desktop Manager</a></th><td data-label="组织方式">带访问控制的团队共享连接 <a class="src" href="#s-rdm">[11]</a></td><td data-label="导入与导出">-</td><td data-label="密码">内置密码管理；支持 KeePass、Bitwarden、1Password、Keeper 等 <a class="src" href="#s-rdm">[11]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/mremoteng-alternative">mRemoteNG</a></th><td data-label="组织方式">-</td><td data-label="导入与导出">可从其 XML 或 CSV 文件、Active Directory 或 nmap 端口扫描导入；可导出为 XML 或 CSV <a class="src" href="#s-mrem-import">[12]</a></td><td data-label="密码">对于 SSH，它把密码放在启动其自带 PuTTY 的命令行里，其已知问题页面中如此说明 <a class="src" href="#s-mrem-issues">[13]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/tabby-alternative">Tabby</a></th><td data-label="组织方式">带自动跳板机的 SSH 连接管理器 <a class="src" href="#s-tabby">[14]</a></td><td data-label="导入与导出">-</td><td data-label="密码">用于存放 SSH 机密和配置的集成加密容器 <a class="src" href="#s-tabby">[14]</a></td></tr>
+            <tr><th scope="row"><a href="/zh-cn/windterm-alternative">WindTerm</a></th><td data-label="组织方式">-</td><td data-label="导入与导出">其 README 中未列出任何导入器 <a class="src" href="#s-windterm">[15]</a></td><td data-label="密码">-</td></tr>
+            <tr><th scope="row"><a href="/zh-cn/electerm-alternative">electerm</a></th><td data-label="组织方式">书签 <a class="src" href="#s-electerm">[16]</a></td><td data-label="导入与导出">将书签和设置同步到 GitHub 或 Gitee 的 secret gist、WebDAV、自定义服务器或 electerm cloud <a class="src" href="#s-electerm">[16]</a></td><td data-label="密码">-</td></tr>
+            <tr><th scope="row"><a href="/zh-cn/remmina-alternative">Remmina</a></th><td data-label="组织方式">Linux 上用于 RDP、VNC、SPICE、X2Go 和 SSH 的连接配置文件 <a class="src" href="#s-remmina">[17]</a></td><td data-label="导入与导出">-</td><td data-label="密码">-</td></tr>
+            <tr><th scope="row">Remote Desktop Connection Manager</th><td data-label="组织方式">Windows 服务器分组，仅支持 RDP <a class="src" href="#s-rdcman">[3]</a></td><td data-label="导入与导出">-</td><td data-label="密码">由多台服务器共享的凭据配置文件；已保存的密码用你的 Windows 凭据或证书加密 <a class="src" href="#s-rdcman">[3]</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-i18n="fact">有两个规律值得注意。团队工具（Royal TS、Remote Desktop Manager，以及 Termius 的付费套餐）把清单放在服务器或共享文件上，以此解决“唯一可信来源”的问题；单用户工具则把这件事留给你。在机密方面，这些工具分得很清楚：有的什么都不存（PuTTY），有的自带加密存储，有的把这件事交给密码管理器。无论你用哪一种，都要确认迁移清单时是否连同密码一起带走。通常不应该这样。平台、价格和许可证请<a href="/zh-cn/alternatives">查看完整对比</a>。</p>
+
+      <h2 id="myxterm">MyXterm 如何处理这些问题</h2>
+      <p data-i18n="fact">MyXterm 是适用于 macOS、Linux 和 Windows 的免费开源（Apache-2.0）连接管理器和终端。<strong>当前稳定版为 <data class="rel" value="v0.1.3">v0.1.3</data>。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未进行代码签名。</strong>针对上述思路，现有的功能如下：</p>
+      <ul data-i18n="fact">
+        <li>带文件夹、收藏和环境标签的会话树；批量编辑和文件夹默认值尚未完成 <span class="st st-partial">部分完成</span> <span class="id">SESS-002</span>。</li>
+        <li>导入 <code>~/.ssh/config</code>（Host、Match、HostName、User、Port、ProxyJump、ProxyCommand、IdentityFile、Include），按 <code>ssh</code> 的方式逐主机解析；无法确定路由的主机会被略过并列出名称，绝不会在缺少其跳板机的情况下导入 <span class="st st-partial">部分完成</span> <span class="id">SSH-011</span>；还支持导入 MobaXterm、PuTTY 和 SecureCRT 的会话 <span class="st st-partial">部分完成</span> <span class="id">SESS-005</span> <span class="id">SESS-006</span> <span class="id">SESS-008</span>。</li>
+        <li>跳板链，每一跳的主机密钥都会校验 <span class="st st-partial">部分完成</span> <span class="id">SSH-009</span>；主机密钥变更时会直接中止连接 <span class="st st-partial">部分完成</span> <span class="id">SSH-008</span>。</li>
+        <li>由多个会话共享的具名凭据 <span class="st st-partial">部分完成</span> <span class="id">VAULT-101</span>，存放在系统钥匙串中 <span class="st st-partial">部分完成</span> <span class="id">VAULT-001</span>。</li>
+        <li>每个窗格上的身份栏，以及在 PROD 上粘贴任何带换行的内容前都会询问的粘贴保护 <span class="st st-partial">部分完成</span> <span class="id">TERM-017</span> <span class="id">TERM-009</span>。</li>
+        <li>在树中显示最后连接的日期和结果，便于找出失效条目 <span class="st st-planned">计划中</span> <span class="id">SESS-112</span>。</li>
+        <li>Remote Desktop Manager 和 mRemoteNG 的导入器 <span class="st st-planned">计划中</span> <span class="id">SESS-107</span>，以及 CSV 和 JSON <span class="st st-planned">计划中</span> <span class="id">SESS-007</span>。目前没有 Xshell、Termius、Tabby、WindTerm、electerm 或 Remmina 的导入器；这些工具里的主机请通过 <code>~/.ssh/config</code> 或快速连接带过来。</li>
+      </ul>
+      <p>连接管理器到底是什么，请见<a href="/zh-cn/articles/what-is-a-connection-manager">什么是连接管理器？</a>网络设备还有它们自己的问题：<a href="/zh-cn/docs/guides/network-engineer-ssh-serial-telnet">串口、Telnet 和批量命令</a>。</p>
+
+      <h2 id="faq">常见问题</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-1">
+        <h3 id="faq-manage-1">如何整理数百个 SSH 连接？</h3>
+        <p>选定一份清单作为唯一可信来源，按站点、角色、环境和编号给主机命名，用文件夹表示位置、用标签表示环境，并把跳板机和凭据作为每个会话或文件夹的设置来存放。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-2">
+        <h3 id="faq-manage-2">应该用 ~/.ssh/config 还是图形界面的连接管理器？</h3>
+        <p>如果你的主机全是 SSH，且团队以文本方式审查变更，就用 ~/.ssh/config。如果列表里包含 RDP、VNC、串口或 Telnet，或者大家需要搜索、环境标记和导入，就用连接管理器。很多团队把配置文件作为主清单，再导入到管理器中。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-3">
+        <h3 id="faq-manage-3">如何通过跳板机连接？</h3>
+        <p>使用 ProxyJump：命令行里用 ssh -J user@bastion user@target，或在 ~/.ssh/config 里写一行 ProxyJump。这样你的笔记本电脑会校验两个主机密钥，而且你的私钥无需复制到堡垒机上。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-4">
+        <h3 id="faq-manage-4">SSH 提示远程主机标识已更改时该怎么办？</h3>
+        <p>先停下来，用别的方式核对新的指纹，例如在控制台上，或询问重建该主机的人。核对无误后，再用 ssh-keygen -R 删除旧条目并重新连接。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-5">
+        <h3 id="faq-manage-5">SSH 密码应该存放在哪里？</h3>
+        <p>不要放在会话列表里。能用密钥加 agent 就用；密码放在操作系统钥匙串或密码管理器里，由需要它们的会话按名称引用。</p>
+      </section>
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">来源 1 至 3 查阅于 2026年12月1日，其余来源查阅于各条目所注日期。MyXterm 的状态取自同一天的 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>；<q>部分完成</q>表示该功能在应用中可用，但尚未满足完整的验收标准。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-ssh73">OpenSSH 7.3 发行说明（Include、ProxyJump）：<a href="https://www.openssh.org/txt/release-7.3">openssh.org/txt/release-7.3</a></li>
+        <li id="s-sshconfig">OpenSSH <code>ssh_config(5)</code>：<a href="https://man.openbsd.org/ssh_config">man.openbsd.org/ssh_config</a></li>
+        <li id="s-rdcman">Remote Desktop Connection Manager，Microsoft Sysinternals：<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/rdcman">learn.microsoft.com/en-us/sysinternals/downloads/rdcman</a></li>
+        <li id="s-putty-faq">PuTTY FAQ，A.2.2（密码）和 A.5.2（数据存放位置），2026年11月28日查阅：<a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/faq.html">chiark.greenend.org.uk/~sgtatham/putty/faq.html</a></li>
+        <li id="s-putty-wish">PuTTY 愿望清单（many-sessions），2026年11月28日查阅：<a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/wishlist/">chiark.greenend.org.uk/~sgtatham/putty/wishlist</a></li>
+        <li id="s-putty-ch4">PuTTY 手册，§4.1.2（注册表中的已保存会话），2026年11月28日查阅：<a href="https://the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter4.html">the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter4.html</a></li>
+        <li id="s-moba">MobaXterm 下载与版本，2026年11月27日查阅：<a href="https://mobaxterm.mobatek.net/download.html">mobaxterm.mobatek.net/download.html</a></li>
+        <li id="s-xshell">Xshell 功能与规格，2026年11月28日查阅：<a href="https://www.netsarang.com/en/xshell-all-features/">netsarang.com/en/xshell-all-features</a></li>
+        <li id="s-termius">Termius 主页和定价页面，2026年11月28日查阅：<a href="https://termius.com/">termius.com</a>、<a href="https://termius.com/pricing">termius.com/pricing</a></li>
+        <li id="s-royal">Royal TS for Windows，功能与版本，2026年11月28日查阅：<a href="https://www.royalapps.com/ts/win/features">royalapps.com/ts/win/features</a></li>
+        <li id="s-rdm">Remote Desktop Manager 产品页面，2026年11月28日查阅：<a href="https://devolutions.net/remote-desktop-manager/">devolutions.net/remote-desktop-manager</a></li>
+        <li id="s-mrem-import">mRemoteNG 文档，导入与导出，2026年12月1日查阅：<a href="https://mremoteng.readthedocs.io/en/latest/user_interface/import_export.html">mremoteng.readthedocs.io/en/latest/user_interface/import_export.html</a></li>
+        <li id="s-mrem-issues">mRemoteNG 文档，已知问题，2026年12月1日查阅：<a href="https://mremoteng.readthedocs.io/en/latest/known_issues.html">mremoteng.readthedocs.io/en/latest/known_issues.html</a></li>
+        <li id="s-tabby">Tabby 仓库和 README，2026年12月2日查阅：<a href="https://github.com/Eugeny/tabby">github.com/Eugeny/tabby</a></li>
+        <li id="s-windterm">WindTerm 仓库和 README，2026年12月2日查阅：<a href="https://github.com/kingToolbox/WindTerm">github.com/kingToolbox/WindTerm</a></li>
+        <li id="s-electerm">electerm 仓库和 README，2026年12月1日查阅：<a href="https://github.com/electerm/electerm">github.com/electerm/electerm</a></li>
+        <li id="s-remmina">Remmina 仓库和 README，2026年12月1日查阅：<a href="https://gitlab.com/Remmina/Remmina">gitlab.com/Remmina/Remmina</a></li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-11">2026-12-11</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/docs/guides/manage-many-ssh-sessions" hreflang="en" lang="en">English</a></li><li><a href="/ar/docs/guides/manage-many-ssh-sessions" hreflang="ar" lang="ar">العربية</a></li><li><a href="/de/docs/guides/manage-many-ssh-sessions" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/docs/guides/manage-many-ssh-sessions" hreflang="es" lang="es">Español</a></li><li><a href="/fr/docs/guides/manage-many-ssh-sessions" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/docs/guides/manage-many-ssh-sessions" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/docs/guides/manage-many-ssh-sessions" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/docs/guides/manage-many-ssh-sessions" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/docs/guides/manage-many-ssh-sessions" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/docs/guides/manage-many-ssh-sessions" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>PuTTY、Termius、Tabby、SecureCRT、Xshell、Royal TS、Remote Desktop Manager、mRemoteNG、Remmina、WindTerm、electerm 和 Windows Terminal 是其各自所有者的商标；MyXterm 与它们均无关联，也未获得其认可或赞助。提及它们只是为了说明兼容性和差异。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-11">2026-12-11</time></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>إصلاح “no matching host key type found” (ssh-rsa) | MyXterm</title>
+  <meta name="description" content="أصلح “no matching host key type found. Their offer: ssh-rsa” على macOS 26 وOpenSSH 10 بإعداد خاص بكل مضيف، وتعرّف على ما يمكن فعله حيال ssh-dss.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="إصلاح “no matching host key type found” (ssh-rsa) | MyXterm">
+  <meta property="og:description" content="أصلح “no matching host key type found. Their offer: ssh-rsa” على macOS 26 وOpenSSH 10 بإعداد خاص بكل مضيف، وتعرّف على ما يمكن فعله حيال ssh-dss.">
+  <meta property="og:url" content="https://myxterm.org/ar/articles/ssh-no-matching-host-key-type-ssh-rsa">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="إصلاح “no matching host key type found” (ssh-rsa) | MyXterm">
+  <meta name="twitter:description" content="أصلح “no matching host key type found. Their offer: ssh-rsa” على macOS 26 وOpenSSH 10 بإعداد خاص بكل مضيف، وتعرّف على ما يمكن فعله حيال ssh-dss.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="مقالات MyXterm" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "المقالات", "item": "https://myxterm.org/ar/articles/"}, {"@type": "ListItem", "position": 3, "name": "“no matching host key type found”", "item": "https://myxterm.org/ar/articles/ssh-no-matching-host-key-type-ssh-rsa"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "“no matching host key type found. Their offer: ssh-rsa”: إصلاح SSH إلى أجهزة Cisco وأجهزة الشبكات القديمة على macOS 26 وOpenSSH 10", "description": "أصلح “no matching host key type found. Their offer: ssh-rsa” على macOS 26 وOpenSSH 10 بإعداد خاص بكل مضيف، وتعرّف على ما يمكن فعله حيال ssh-dss.", "datePublished": "2026-12-04", "dateModified": "2026-12-04", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/ssh-no-matching-host-key-type-ssh-rsa", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أصلح الخطأ “no matching host key type found. Their offer: ssh-rsa”؟", "acceptedAnswer": {"@type": "Answer", "text": "أضِف HostKeyAlgorithms +ssh-rsa لذلك المضيف وحده، في كتلة Host ضمن ~/.ssh/config أو بالخيار ssh -o. وإذا كنت تسجّل الدخول بمفتاح RSA فأضِف كذلك PubkeyAcceptedAlgorithms +ssh-rsa. تُبقي علامة الجمع الإعدادات الافتراضية الحديثة في المقدمة. لا تضع هذه الأسطر تحت Host *."}}, {"@type": "Question", "name": "هل يمكنني إعادة تفعيل ssh-dss على macOS 26؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. يأتي macOS 26 بـ OpenSSH 10، وقد أزال OpenSSH 10.0 دعم DSA بالكامل، لذا يُرفض HostKeyAlgorithms +ssh-dss مع الرسالة Bad key types. ولّد مفتاح مضيف RSA على الجهاز، أو رقِّ برنامجه الثابت، أو استخدم عميلًا ما زال يدعم DSA من مضيف وسيط مخصص."}}, {"@type": "Question", "name": "هل من الآمن تفعيل ssh-rsa وdiffie-hellman-group14-sha1؟", "acceptedAnswer": {"@type": "Answer", "text": "هما أضعف من الإعدادات الافتراضية لأنهما تعتمدان على SHA-1، ولهذا عطّلهما OpenSSH. وتفعيلهما لجهاز واحد مسمّى على شبكة إدارة حل مؤقت شائع؛ أما تفعيلهما لكل المضيفات فليس كذلك. ويصف OpenSSH نفسه ذلك بأنه مؤقت إلى أن تتم ترقية الجهاز."}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/">الوثائق</a></li>
+          <li><a href="/ar/articles/" aria-current="true">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/">الرئيسية</a> / <a href="/ar/articles/">المقالات</a> / “<bdi dir="ltr">no matching host key type found</bdi>”</p>
+      <article class="doc guide">
+      <h1>“<bdi dir="ltr">no matching host key type found. Their offer: ssh-rsa</bdi>”: إصلاح <bdi dir="ltr">SSH</bdi> إلى أجهزة <bdi dir="ltr">Cisco</bdi> وأجهزة الشبكات القديمة على <bdi dir="ltr">macOS 26</bdi> و<bdi dir="ltr">OpenSSH 10</bdi></h1>
+      <p class="guide-meta">بقلم <bdi dir="ltr">Pavel Stegnii</bdi> · نُشر في <time datetime="2026-12-04">04/12/2026</time> · <a href="/ar/articles/">كل المقالات</a></p>
+      <div class="tldr">
+        <p data-i18n="fact"><strong>الجواب المختصر.</strong> لا يعرض الجهاز إلا خوارزميات لم يعد <bdi dir="ltr">OpenSSH</bdi> الحالي يستخدمها افتراضيًا. أعد تفعيلها لهذا الجهاز وحده في <code>~/.ssh/config</code>، مع <code>+</code> لتبقى الإعدادات الافتراضية الحديثة أولًا. أضف فقط الأسطر التي تظهر لك أخطاؤها فعلًا، ولا تضعها أبدًا تحت <code>Host *</code>. وهناك حالة واحدة لا يمكن إصلاحها بهذه الطريقة: أُزيل <code>ssh-dss</code> <bdi dir="ltr">(DSA)</bdi> من <bdi dir="ltr">OpenSSH 10.0</bdi>، فلا يعيده أي خيار.</p>
+      </div>
+      <pre data-i18n="skip"><code># ~/.ssh/config
+Host old-switch 192.0.2.50
+    HostKeyAlgorithms +ssh-rsa
+    PubkeyAcceptedAlgorithms +ssh-rsa
+    KexAlgorithms +diffie-hellman-group14-sha1</code></pre>
+      <p>لتجربة واحدة دون المساس بالملف، مرّر الخيارات نفسها في سطر الأوامر:</p>
+      <pre data-i18n="skip"><code>ssh -o HostKeyAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1 admin@192.0.2.50</code></pre>
+
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#errors">أي خطأ يحتاج إلى أي سطر</a></li><li><a href="#why">لماذا توقف العمل</a></li><li><a href="#scope">لماذا لكل مضيف وليس عامًا أبدًا</a></li><li><a href="#dss">أجهزة لا تعرض إلا <bdi dir="ltr">ssh-dss</bdi></a></li><li><a href="#tested">ما اختبرناه</a></li><li><a href="#myxterm">كيف يتعامل <bdi dir="ltr">MyXterm</bdi> مع الخوارزميات القديمة</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+
+      <h2 id="errors">أي خطأ يحتاج إلى أي سطر</h2>
+      <p>كل رسالة تسمّي ما لم يستطع الطرفان الاتفاق عليه، ويسرد <q><bdi dir="ltr">Their offer</bdi></q> ما يملكه الجهاز. اختر الخوارزمية الأقوى في تلك القائمة وأضف تلك وحدها.</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="أخطاء التفاوض في SSH على الأجهزة القديمة وسطر ssh_config المناسب لكل منها" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">ما يطبعه <bdi dir="ltr">ssh</bdi></th><th scope="col">ما يعنيه</th><th scope="col">السطر الخاص بذلك المضيف</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>no matching host key type found. Their offer: ssh-rsa</code></th><td data-label="ما يعنيه">يوقّع الجهاز مفتاح المضيف <bdi dir="ltr">RSA</bdi> بـ <bdi dir="ltr">SHA-1</bdi> فقط</td><td data-label="السطر الخاص بذلك المضيف"><code>HostKeyAlgorithms +ssh-rsa</code></td></tr>
+            <tr><th scope="row"><code>no matching key exchange method found. Their offer: diffie-hellman-group14-sha1,diffie-hellman-group1-sha1</code></th><td data-label="ما يعنيه">لا تُعرض إلا طرق تبادل المفاتيح المعتمدة على <bdi dir="ltr">SHA-1</bdi></td><td data-label="السطر الخاص بذلك المضيف"><code>KexAlgorithms +diffie-hellman-group14-sha1</code>. استخدم <code>diffie-hellman-group1-sha1</code> فقط حين لا يُعرض غيره</td></tr>
+            <tr><th scope="row"><code>no matching cipher found. Their offer: aes128-cbc,3des-cbc</code></th><td data-label="ما يعنيه">لا تُعرض إلا خوارزميات تشفير <bdi dir="ltr">CBC</bdi></td><td data-label="السطر الخاص بذلك المضيف"><code>Ciphers +aes128-cbc</code>، أو <code>+aes256-cbc</code> إن كان الجهاز يسردها</td></tr>
+            <tr><th scope="row"><code>Permission denied (publickey)</code> مباشرة بعد إصلاح سطر مفتاح المضيف، مع مفتاح <bdi dir="ltr">RSA</bdi></th><td data-label="ما يعنيه">لا يقبل الجهاز من مفتاح <bdi dir="ltr">RSA</bdi> الخاص بك إلا توقيعات <bdi dir="ltr">SHA-1</bdi></td><td data-label="السطر الخاص بذلك المضيف"><code>PubkeyAcceptedAlgorithms +ssh-rsa</code>. غير لازم عند تسجيل الدخول بكلمة مرور</td></tr>
+            <tr><th scope="row"><code>no matching host key type found. Their offer: ssh-dss</code></th><td data-label="ما يعنيه">لدى الجهاز مفتاح مضيف <bdi dir="ltr">DSA</bdi> فقط</td><td data-label="السطر الخاص بذلك المضيف">لا شيء في <bdi dir="ltr">OpenSSH 10</bdi>. انظر <a href="#dss"><bdi dir="ltr">ssh-dss</bdi></a> أدناه</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>كُتبت أسماء الخيارات كما في دليل <code>ssh_config</code> <a class="src" href="#s-man">[1]</a>. لمعرفة ما يدعمه عميلك وما سيُستخدم لمضيف ما:</p>
+      <pre data-i18n="skip"><code>ssh -Q kex                      # key exchange methods this ssh can do at all
+ssh -Q key                      # key types (no ssh-dss on OpenSSH 10)
+ssh -G old-switch | grep -i -E 'kexalgorithms|hostkeyalgorithms|ciphers'</code></pre>
+
+      <h2 id="why">لماذا توقف العمل</h2>
+      <p>لم يتغيّر شيء على الجهاز. العميل هو الذي تطوّر، إصدارًا بعد إصدار، ويأتي <bdi dir="ltr">macOS 26</bdi> بعميل حديث: على <bdi dir="ltr">macOS 26.6</bdi> يطبع الأمر <code>ssh -V</code> القيمة <code>OpenSSH_10.3p1</code>.</p>
+      <ul data-i18n="fact">
+        <li>عطّل <strong><bdi dir="ltr">OpenSSH 7.0</bdi></strong> (11 أغسطس 2015) الخوارزمية <code>diffie-hellman-group1-sha1</code> ومفاتيح <code>ssh-dss</code> افتراضيًا <a class="src" href="#s-70">[2]</a>.</li>
+        <li>أزال <strong><bdi dir="ltr">OpenSSH 8.2</bdi></strong> (14 فبراير 2020) الخوارزمية <code>diffie-hellman-group14-sha1</code> من القائمة الافتراضية لتبادل المفاتيح <a class="src" href="#s-82">[3]</a>.</li>
+        <li>عطّل <strong><bdi dir="ltr">OpenSSH 8.8</bdi></strong> (26 سبتمبر 2021) توقيعات <bdi dir="ltr">RSA</bdi> التي تستخدم <bdi dir="ltr">SHA-1</bdi>، وهو المقصود بالاسم <code>ssh-rsa</code>، وذكر المقطع المكوّن من سطرين <code>HostkeyAlgorithms</code> و<code>PubkeyAcceptedAlgorithms</code> كطريقة لإعادة تفعيلها لمضيف واحد <a class="src" href="#s-88">[4]</a>.</li>
+        <li>أوقف <strong><bdi dir="ltr">OpenSSH 9.8</bdi></strong> (1 يوليو 2024) دعم <bdi dir="ltr">DSA</bdi> عند التصريف، وأزالته <strong><bdi dir="ltr">OpenSSH 10.0</bdi></strong> (9 أبريل 2025) بالكامل <a class="src" href="#s-98">[5]</a> <a class="src" href="#s-100">[6]</a>.</li>
+      </ul>
+      <p>حالة <code>ssh-rsa</code> هي الأكثر شيوعًا على المبدّلات (سويتشات) وأجهزة التوجيه، وهي أخف مما تبدو. مفتاح <bdi dir="ltr">RSA</bdi> نفسه سليم. ما يرفضه <bdi dir="ltr">OpenSSH</bdi> هو توقيع <bdi dir="ltr">SHA-1</bdi> المنشأ به؛ أما <code>rsa-sha2-256</code> و<code>rsa-sha2-512</code> فتستخدمان المفتاح نفسه مع دالة تجزئة أفضل. لهذا السبب كثيرًا ما يزول الخطأ بترقية البرنامج الثابت للجهاز دون أي تغيير من جانبك.</p>
+
+      <h2 id="scope">لماذا لكل مضيف وليس بشكل عام</h2>
+      <p>تحت <code>Host *</code> ستسمح هذه الأسطر لكل خادم تتصل به بالرجوع إلى <bdi dir="ltr">SHA-1</bdi>، بما فيها الخوادم التي لا مبرر لذلك معها. أما داخل كتلة <code>Host</code> فتسري على الأجهزة التي سمّيتها فقط.</p>
+      <p>العلامة <code>+</code> مهمة كذلك. من دونها تحلّ القيمة محل القائمة الافتراضية كلها، فلا يحصل المضيف إلا على الخوارزمية القديمة. ومعها تُضاف الخوارزمية القديمة إلى القائمة، وفي اليوم الذي يدعم فيه الجهاز خوارزمية أفضل يختارها <bdi dir="ltr">ssh</bdi> تلقائيًا <a class="src" href="#s-legacy">[7]</a>. ويصف <bdi dir="ltr">OpenSSH</bdi> إعادة تفعيل هذه الخوارزميات بأنها حل مؤقت إلى أن تتم ترقية الجهاز <a class="src" href="#s-legacy">[7]</a>.</p>
+      <p>تُبقي الأنماط الكتلة قصيرة عندما يكون لديك رف من الأجهزة المتشابهة:</p>
+      <pre data-i18n="skip"><code>Host sw-old-* 192.0.2.*
+    HostKeyAlgorithms +ssh-rsa
+    KexAlgorithms +diffie-hellman-group14-sha1</code></pre>
+      <p data-i18n="fact">هذه الكتلة هي أيضًا قائمة الترقيات لديك: كل مضيف يطابقها هو جهاز يحتاج إلى برنامج ثابت جديد أو إلى استبدال. ويقدّم مقال نُشر في يوليو 2026 على مدونة <bdi dir="ltr">APNIC</bdi> النصيحة نفسها: خفّف الإعدادات للمضيفات المطابقة فقط، وعامل القائمة على أنها قائمة مهام الترحيل المؤجلة <a class="src" href="#s-apnic">[10]</a>.</p>
+
+      <h2 id="dss">الأجهزة التي تعرض <bdi dir="ltr">ssh-dss</bdi> فقط</h2>
+      <p data-i18n="fact">تقول الأدلة القديمة أضِف <code>HostKeyAlgorithms +ssh-dss</code>. في <bdi dir="ltr">OpenSSH 10</bdi> يُعدّ هذا السطر خطأً بحد ذاته، لأن العميل لم يعد يحتوي على <bdi dir="ltr">DSA</bdi> <a class="src" href="#s-100">[6]</a>. على <bdi dir="ltr">macOS 26.6</bdi> حصلنا على:</p>
+      <pre data-i18n="skip"><code>command-line line 0: Bad key types '+ssh-dss'.</code></pre>
+      <p>ما تبقّى:</p>
+      <ul data-i18n="fact">
+        <li><strong>امنح الجهاز مفتاح <bdi dir="ltr">RSA</bdi>.</strong> كثير من الأجهزة التي تقدّم مفتاح <bdi dir="ltr">DSA</bdi> يمكنها توليد مفتاح <bdi dir="ltr">RSA</bdi>. على <bdi dir="ltr">Cisco IOS</bdi> يستخدم دليل <bdi dir="ltr">SSH</bdi> من <bdi dir="ltr">Cisco</bdi> الأمر <code>crypto key generate rsa</code> بطول <bdi dir="ltr">modulus</bdi> يبلغ 2048 بت أو أكثر، والأمر <code>ip ssh version 2</code> <a class="src" href="#s-cisco">[8]</a>. بعد ذلك تصبح في حالة <code>ssh-rsa</code> أعلاه، أو أفضل منها.</li>
+        <li><strong>رقّ البرنامج الثابت</strong> إذا وُجد إصدار بـ <bdi dir="ltr">SSH</bdi> أحدث لهذا الطراز.</li>
+        <li><strong>استخدم عميلًا ما زال يدعم <bdi dir="ltr">DSA</bdi>، من مكان واحد خاضع للتحكم.</strong> أي <bdi dir="ltr">OpenSSH</bdi> أقدم من 10.0 بُني مع <bdi dir="ltr">DSA</bdi> ويُحفظ على مضيف وسيط <bdi dir="ltr">(jump host)</bdi> لهذا الغرض فقط، أو <bdi dir="ltr">PuTTY</bdi> الذي ما زال دليله يذكر <bdi dir="ltr">DSA</bdi> بين أنواع مفاتيح المضيف <a class="src" href="#s-putty">[9]</a>.</li>
+        <li><strong>استخدم وحدة التحكم التسلسلية</strong> للجهاز الذي لا يتيح أيًّا مما سبق.</li>
+      </ul>
+
+      <h2 id="tested">ما الذي اختبرناه</h2>
+      <p data-i18n="fact">في 4 ديسمبر 2026، على <bdi dir="ltr">macOS 26.6</bdi> مع <code>OpenSSH_10.3p1</code> المرفق بالنظام، وجّهنا <code>ssh</code> إلى خادم اختبار محلي مقيّد بالخوارزميات القديمة. أنتج مفتاح مضيف <code>ssh-rsa</code> فقط، وتبادل مفاتيح بـ <bdi dir="ltr">SHA-1</bdi> فقط، وأصفار <bdi dir="ltr">CBC</bdi> فقط، الرسائل الواردة في الجدول، وأصلح كل سطر مطابق الخطأ الخاص به. ولم يُقبل مفتاح <bdi dir="ltr">RSA</bdi> إلا بعد <code>PubkeyAcceptedAlgorithms +ssh-rsa</code>. ما زالت <code>diffie-hellman-group14-sha1</code> و<code>diffie-hellman-group1-sha1</code> كلتاهما ضمن <code>ssh -Q kex</code>؛ أما <code>ssh-dss</code> فليست ضمن <code>ssh -Q key</code>. لم نختبر على جهاز <bdi dir="ltr">Cisco</bdi> حقيقي أو أي جهاز شبكة آخر، لذا ستختلف صياغة <q><bdi dir="ltr">Their offer</bdi></q> على جهازك.</p>
+
+      <h2 id="myxterm">كيف يتعامل <bdi dir="ltr">MyXterm</bdi> مع الخوارزميات القديمة</h2>
+      <p data-i18n="fact">نحن من يطوّر <bdi dir="ltr">MyXterm</bdi>، وهو عميل <bdi dir="ltr">SSH</bdi> ومدير اتصالات مجاني ومفتوح المصدر؛ وأحدث إصدار مستقر منه هو <data class="rel" value="v0.1.3">v0.1.3</data>. وهذا ما يفعله بالضبط مع هذه الأجهزة اليوم. لديه محرّكا <bdi dir="ltr">SSH</bdi> يُختار أحدهما لكل جلسة في <bdi dir="ltr">Advanced SSH</bdi>.</p>
+      <ul data-i18n="fact">
+        <li><strong><bdi dir="ltr">System OpenSSH</bdi></strong> هو الافتراضي على <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi>. تشغّل علامة التبويب الأمر <code>ssh</code> الخاص بك، وهو يقرأ <code>~/.ssh/config</code>، فتعمل كتلة <code>Host</code> أعلاه مع جلسات <bdi dir="ltr">MyXterm</bdi> كما هي. لا يمرّر <bdi dir="ltr">MyXterm</bdi> خيارات خوارزميات من عنده، كي يبقى إعدادك هو المتحكم <a class="src" href="#s-features">[11]</a>. وحدّ <bdi dir="ltr">DSA</bdi> هو نفسه كما في الطرفية.</li>
+        <li><strong>المحرّك المدمج</strong> هو الافتراضي على <bdi dir="ltr">Windows</bdi> واختياري على غيره. لا يعرض مفاتيح مضيف <code>ssh-rsa</code> بـ <bdi dir="ltr">SHA-1</bdi>، ولا تبادل مفاتيح بـ <bdi dir="ltr">SHA-1</bdi>، ولا أصفار <bdi dir="ltr">CBC</bdi>، ولا <bdi dir="ltr">DSA</bdi>، وليس فيه مفتاح لتفعيلها حتى الآن <a class="src" href="#s-client">[12]</a>. خيار تفعيل الخوارزميات القديمة لكل مضيف <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">SSH-015</bdi></span>. وإلى ذلك الحين لا يمكن الوصول بهذا المحرّك إلى جهاز لا يعرض سوى <code>ssh-rsa</code>.</li>
+      </ul>
+      <p data-i18n="fact">لم نختبر <bdi dir="ltr">MyXterm</bdi> على أجهزة شبكات قديمة حقيقية. أما بقية عدّة مهندس الشبكات (وحدات التحكم التسلسلية، و<bdi dir="ltr">Telnet</bdi>، و<bdi dir="ltr">SCP</bdi> إلى أجهزة بلا <bdi dir="ltr">SFTP</bdi>) فراجع <a href="/ar/docs/guides/network-engineer-ssh-serial-telnet">دليل مهندسي الشبكات</a>.</p>
+
+      <h2 id="faq">الأسئلة الشائعة</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-1">
+        <h3 id="faq-hk-1">كيف أصلح الخطأ “<bdi dir="ltr">no matching host key type found. Their offer: ssh-rsa</bdi>”؟</h3>
+        <p>أضِف <bdi dir="ltr">HostKeyAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi> لذلك المضيف وحده، في كتلة <bdi dir="ltr">Host</bdi> ضمن <bdi dir="ltr">~/.ssh/config</bdi> أو بالخيار <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">o</bdi>. وإذا كنت تسجّل الدخول بمفتاح <bdi dir="ltr">RSA</bdi> فأضِف كذلك <bdi dir="ltr">PubkeyAcceptedAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi>. تُبقي علامة الجمع الإعدادات الافتراضية الحديثة في المقدمة. لا تضع هذه الأسطر تحت <bdi dir="ltr">Host</bdi> *.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-2">
+        <h3 id="faq-hk-2">هل يمكنني إعادة تفعيل <bdi dir="ltr">ssh-dss</bdi> على <bdi dir="ltr">macOS 26</bdi>؟</h3>
+        <p>لا. يأتي <bdi dir="ltr">macOS 26</bdi> بـ <bdi dir="ltr">OpenSSH 10</bdi>، وقد أزال <bdi dir="ltr">OpenSSH 10.0</bdi> دعم <bdi dir="ltr">DSA</bdi> بالكامل، لذا يُرفض <bdi dir="ltr">HostKeyAlgorithms</bdi> +<bdi dir="ltr">ssh-dss</bdi> مع الرسالة <bdi dir="ltr">Bad key types</bdi>. ولّد مفتاح مضيف <bdi dir="ltr">RSA</bdi> على الجهاز، أو رقِّ برنامجه الثابت، أو استخدم عميلًا ما زال يدعم <bdi dir="ltr">DSA</bdi> من مضيف وسيط مخصص.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-3">
+        <h3 id="faq-hk-3">هل من الآمن تفعيل <bdi dir="ltr">ssh-rsa</bdi> و<bdi dir="ltr">diffie-hellman-group14-sha1</bdi>؟</h3>
+        <p>هما أضعف من الإعدادات الافتراضية لأنهما تعتمدان على <bdi dir="ltr">SHA-1</bdi>، ولهذا عطّلهما <bdi dir="ltr">OpenSSH</bdi>. وتفعيلهما لجهاز واحد مسمّى على شبكة إدارة حل مؤقت شائع؛ أما تفعيلهما لكل المضيفات فليس كذلك. ويصف <bdi dir="ltr">OpenSSH</bdi> نفسه ذلك بأنه مؤقت إلى أن تتم ترقية الجهاز.</p>
+      </section>
+
+      <h2 id="sources">المصادر</h2>
+      <p data-i18n="fact" class="small muted">قُرئ في 4 ديسمبر 2026. معلومات <bdi dir="ltr">OpenSSH</bdi> مأخوذة من ملاحظات إصداراته ودليله. وما يخص <bdi dir="ltr">MyXterm</bdi> مأخوذ من المستودع في اليوم نفسه؛ ويعني <q><bdi dir="ltr">planned</bdi></q> أنه لم يُبنَ بعد.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-man">دليل <bdi dir="ltr">OpenBSD</bdi>، <bdi dir="ltr">ssh_config</bdi>(5): <code>HostKeyAlgorithms</code> و<code>PubkeyAcceptedAlgorithms</code> و<code>KexAlgorithms</code> و<code>Ciphers</code>: <a href="https://man.openbsd.org/ssh_config"><bdi dir="ltr">man.openbsd.org/ssh_config</bdi></a></li>
+        <li id="s-70">ملاحظات إصدار <bdi dir="ltr">OpenSSH 7.0</bdi>، 11 أغسطس 2015: <a href="https://www.openssh.org/txt/release-7.0"><bdi dir="ltr">openssh.org/txt/release-7.0</bdi></a></li>
+        <li id="s-82">ملاحظات إصدار <bdi dir="ltr">OpenSSH 8.2</bdi>، 14 فبراير 2020: <a href="https://www.openssh.org/txt/release-8.2"><bdi dir="ltr">openssh.org/txt/release-8.2</bdi></a></li>
+        <li id="s-88">ملاحظات إصدار <bdi dir="ltr">OpenSSH 8.8</bdi>، 26 سبتمبر 2021: <a href="https://www.openssh.org/txt/release-8.8"><bdi dir="ltr">openssh.org/txt/release-8.8</bdi></a></li>
+        <li id="s-98">ملاحظات إصدار <bdi dir="ltr">OpenSSH 9.8</bdi>، 1 يوليو 2024: <a href="https://www.openssh.org/txt/release-9.8"><bdi dir="ltr">openssh.org/txt/release-9.8</bdi></a></li>
+        <li id="s-100">ملاحظات إصدار <bdi dir="ltr">OpenSSH 10.0</bdi>، 9 أبريل 2025: <a href="https://www.openssh.org/txt/release-10.0"><bdi dir="ltr">openssh.org/txt/release-10.0</bdi></a></li>
+        <li id="s-legacy"><bdi dir="ltr">OpenSSH</bdi>, <bdi dir="ltr">Using OpenSSH with legacy SSH implementations</bdi>: <a href="https://www.openssh.org/legacy.html"><bdi dir="ltr">openssh.org/legacy.html</bdi></a></li>
+        <li id="s-cisco"><bdi dir="ltr">Cisco</bdi>، <bdi dir="ltr">Configure SSH on Routers</bdi> (المستند 4145، حُدّث في 30 يوليو 2026): <a href="https://www.cisco.com/c/en/us/support/docs/security-vpn/secure-shell-ssh/4145-ssh.html"><bdi dir="ltr">cisco.com/c/en/us/support/docs/security-vpn/secure-shell-ssh/4145-ssh.html</bdi></a></li>
+        <li id="s-putty">دليل <bdi dir="ltr">PuTTY</bdi>، الفصل 4، اختيار نوع مفتاح المضيف: <a href="https://the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter4.html"><bdi dir="ltr">the.earth.li</bdi>/<bdi dir="ltr">~sgtatham/putty/latest/htmldoc/Chapter4.html</bdi></a></li>
+        <li id="s-apnic">مدونة <bdi dir="ltr">APNIC</bdi>، <bdi dir="ltr">SSH key exchange failures when managing legacy network devices</bdi>، 3 يوليو 2026: <a href="https://blog.apnic.net/2026/07/03/ssh-key-exchange-failures-when-managing-legacy-network-devices/"><bdi dir="ltr">blog.apnic.net/2026/07/03/ssh-key-exchange-failures-when-managing-legacy-network-devices</bdi></a></li>
+        <li id="s-features">قائمة ميزات <bdi dir="ltr">MyXterm</bdi>، <bdi dir="ltr">SSH-106</bdi> (عدم تجاوز <bdi dir="ltr">System OpenSSH</bdi>) و<bdi dir="ltr">SSH-015</bdi>: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">docs/features.toml</bdi></a></li>
+        <li id="s-client">محرّك <bdi dir="ltr">SSH</bdi> المدمج في <bdi dir="ltr">MyXterm</bdi>، تفضيلات الخوارزميات واختباراتها: <a href="https://github.com/adramelech/MyXterm/blob/main/crates/ssh/src/client.rs"><bdi dir="ltr">crates/ssh/src/client.rs</bdi></a></li>
+      </ol>
+      <p class="updated">آخر تحديث <time datetime="2026-12-04">04/12/2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/articles/">المقالات</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/ssh-no-matching-host-key-type-ssh-rsa" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">OpenSSH</bdi> مشروع تابع لمؤسسة <bdi dir="ltr">OpenBSD. Cisco</bdi> و<bdi dir="ltr">Cisco IOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Cisco Systems</bdi>, <bdi dir="ltr">Inc</bdi>. و<bdi dir="ltr">PuTTY</bdi> علامة تجارية لمالكها. وذُكرت للدلالة على التوافق فقط.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-04">04/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

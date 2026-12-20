@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>Mac 上的 SSH 端口转发：带图形界面的隧道 | MyXterm</title>
+  <meta name="description" content="Mac 上的 SSH 端口转发：用简单示例讲解 -L、-R 和 -D、~/.ssh/config、绑定地址的陷阱，以及 MyXterm 中免费的 SSH 隧道图形界面。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/ssh-tunnel-port-forwarding-mac">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/ssh-tunnel-port-forwarding-mac">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/ssh-tunnel-port-forwarding-mac">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Mac 上的 SSH 端口转发：带图形界面的隧道 | MyXterm">
+  <meta property="og:description" content="Mac 上的 SSH 端口转发：用简单示例讲解 -L、-R 和 -D、~/.ssh/config、绑定地址的陷阱，以及 MyXterm 中免费的 SSH 隧道图形界面。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/ssh-tunnel-port-forwarding-mac">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mac 上的 SSH 端口转发：带图形界面的隧道 | MyXterm">
+  <meta name="twitter:description" content="Mac 上的 SSH 端口转发：用简单示例讲解 -L、-R 和 -D、~/.ssh/config、绑定地址的陷阱，以及 MyXterm 中免费的 SSH 隧道图形界面。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "Mac 上的 SSH 隧道", "item": "https://myxterm.org/zh-cn/articles/ssh-tunnel-port-forwarding-mac"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "在 Mac 上不用命令行也能使用 SSH 隧道和端口转发", "description": "Mac 上的 SSH 端口转发：用简单示例讲解 -L、-R 和 -D、~/.ssh/config、绑定地址的陷阱，以及 MyXterm 中免费的 SSH 隧道图形界面。", "datePublished": "2026-12-04", "dateModified": "2026-12-05", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/ssh-tunnel-port-forwarding-mac", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Mac 上有 SSH 隧道的图形界面吗？", "acceptedAnswer": {"@type": "Answer", "text": "macOS 本身没有：内置的方式是 ssh 命令或 ~/.ssh/config。MyXterm 免费开源，它有一个“隧道”标签页，可以保存本地、远程和 SOCKS 转发，并用按钮启动和停止。这是一个年轻的项目，它的隧道只用密钥或 agent 登录。"}}, {"@type": "Question", "name": "ssh -L、-R 和 -D 有什么区别？", "acceptedAnswer": {"@type": "Answer", "text": "-L 在你的计算机上监听，并把连接发送到 SSH 服务器能够访问的目标。-R 在 SSH 服务器上监听，并把连接送回你的计算机能够访问的目标。-D 在你的计算机上作为 SOCKS 代理监听，由每个程序自行选择目标。"}}, {"@type": "Question", "name": "为什么其他计算机无法访问我转发的端口？", "acceptedAnswer": {"@type": "Answer", "text": "转发的端口默认监听回环地址，所以只有同一台机器上的程序能使用它。这是安全的默认值。要监听网络地址，需要明确的绑定地址或 GatewayPorts 选项，而这会把隧道后面的一切暴露给该网络。"}}, {"@type": "Question", "name": "如何避免 SSH 隧道断开？", "acceptedAnswer": {"@type": "Answer", "text": "设置 ServerAliveInterval，让 ssh 能察觉到失效的连接；设置 ExitOnForwardFailure，让它在没有转发时退出，而不是继续空转。ssh 不会自行重连：需要由隧道管理器或一个小脚本再次启动它。"}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/ssh-tunnel-port-forwarding-mac" hreflang="en" lang="en">English</a><a class="lang-link" href="/ar/articles/ssh-tunnel-port-forwarding-mac" hreflang="ar" lang="ar">العربية</a><a class="lang-link" href="/de/articles/ssh-tunnel-port-forwarding-mac" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/ssh-tunnel-port-forwarding-mac" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/ssh-tunnel-port-forwarding-mac" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/ssh-tunnel-port-forwarding-mac" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/ssh-tunnel-port-forwarding-mac" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/ssh-tunnel-port-forwarding-mac" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/ssh-tunnel-port-forwarding-mac" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / Mac 上的 SSH 隧道</p>
+      <article class="doc guide">
+      <h1>在 Mac 上不用命令行也能使用 SSH 隧道和端口转发</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-04">2026-12-04</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p><strong>简短回答：</strong>SSH 端口转发有三种：<code>-L</code> 把远程端口带到你的 Mac 上，<code>-R</code> 把你 Mac 上的一个端口提供给服务器一侧，<code>-D</code> 把连接变成 SOCKS 代理。你可以把其中任何一种保存在 <code>~/.ssh/config</code> 里，也可以用一个保存隧道列表、带“启动”和“停止”按钮的应用。除非你另行指定，这三种都只监听回环地址。请保持这样。</p>
+      </div>
+
+      <p>在 Mac 上，一条 SSH 隧道在终端里只需一行命令，直到你需要五条、需要记住哪条在运行，还要去找仍占用 8080 端口的那个游离的 <code>ssh</code> 进程。本文用简单的示例讲解三种转发，介绍如何保存它们、哪些错误会暴露出超出你本意的内容，以及 MyXterm 的“隧道”标签页如何在不用命令行的情况下处理它们。</p>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#local">本地：-L</a></li><li><a href="#remote">远程：-R</a></li><li><a href="#dynamic">SOCKS：-D</a></li><li><a href="#config">保存到 ~/.ssh/config</a></li><li><a href="#pitfalls">常见陷阱</a></li><li><a href="#myxterm">MyXterm 中的隧道</a></li><li><a href="#limits">限制</a></li><li><a href="#faq">常见问题</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="local">本地转发（-L）：你 Mac 上的一个远程端口</h2>
+      <p>你可以通过 SSH 连到一台堡垒机，它后面有一个你无法直接访问的 Web 控制台。本地转发会让这个控制台出现在你自己的机器上 <a class="src" href="#s-ssh">[1]</a>：</p>
+      <pre data-i18n="skip"><code>ssh -N -L 8080:192.0.2.20:80 admin@bastion.example.com</code></pre>
+      <p>现在，在浏览器中打开 <code>http://127.0.0.1:8080</code>，显示的就是来自 <code>192.0.2.20</code> 的页面。<code>-N</code> 告诉 <code>ssh</code> 不要运行远程命令，当连接只用来承载转发时，这正是你想要的。</p>
+      <figure class="diagram">
+        <svg data-i18n="diagram" role="img" aria-labelledby="dgt-title dgt-desc" viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg">
+          <title id="dgt-title">本地 SSH 端口转发</title>
+          <desc id="dgt-desc">Mac 上的浏览器连接到回环地址的 8080 端口。SSH 把这条连接加密后送到 SSH 服务器，由服务器在它自己的网络中向目标打开一条普通连接。</desc>
+          <defs><marker id="dgt-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="dg-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="dg-accent" x="20" y="40" width="190" height="72" rx="8"/>
+          <text class="dg-head" x="36" y="68">你的 Mac</text>
+          <text class="dg-mono" x="36" y="92" data-i18n="skip">127.0.0.1:8080</text>
+          <line class="dg-line" x1="210" y1="76" x2="273" y2="76" marker-end="url(#dgt-ah)"/>
+          <rect class="dg-box" x="275" y="40" width="190" height="72" rx="8"/>
+          <text class="dg-head" x="291" y="68">SSH 服务器</text>
+          <text class="dg-mono" x="291" y="92" data-i18n="skip">bastion.example.com</text>
+          <line class="dg-dash" x1="465" y1="76" x2="528" y2="76" marker-end="url(#dgt-ah)"/>
+          <rect class="dg-box" x="530" y="40" width="170" height="72" rx="8"/>
+          <text class="dg-head" x="546" y="68">目标主机</text>
+          <text class="dg-mono" x="546" y="92" data-i18n="skip">192.0.2.20:80</text>
+          <text class="dg-small" x="20" y="146">加密，在 SSH 内部</text>
+          <text class="dg-small" x="440" y="146">SSH 不加密</text>
+          <text class="dg-small" x="20" y="170">目标地址由 SSH 服务器解析，而不是由你的 Mac 解析。</text>
+        </svg>
+        <figcaption>本地转发：你的 Mac 监听，SSH 服务器再连接到目标。</figcaption>
+      </figure>
+      <p>第一个端口之后的地址是在另一端解析的。<code>-L 5432:localhost:5432</code> 的意思是<q>SSH 服务器自己的 5432 端口</q>，而不是你 Mac 的。</p>
+
+      <h2 id="remote">远程转发（-R）：服务器上的一个 Mac 端口</h2>
+      <p>反过来：服务器一侧的某个东西需要访问你 Mac 上的服务，例如 3000 端口上的开发用 Web 服务器 <a class="src" href="#s-ssh">[1]</a>：</p>
+      <pre data-i18n="skip"><code>ssh -N -R 9000:127.0.0.1:3000 admin@bastion.example.com</code></pre>
+      <p>现在，堡垒机上的 9000 端口通向你 Mac 上的 3000 端口。默认情况下，服务器只把该端口绑定到它的回环接口，所以只有堡垒机上的程序本身才能使用它。</p>
+
+      <h2 id="dynamic">动态转发（-D）：SOCKS 代理</h2>
+      <p>当同一台服务器后面有很多目标时，不要为每个目标各加一条转发。动态转发会让 <code>ssh</code> 充当 SOCKS 服务器，支持 SOCKS4 和 SOCKS5 <a class="src" href="#s-ssh">[1]</a>：</p>
+      <pre data-i18n="skip"><code>ssh -N -D 1080 admin@bastion.example.com</code></pre>
+      <p>把浏览器的 SOCKS 代理设置指向 <code>127.0.0.1</code>、1080 端口，它加载的每个页面都会经由堡垒机发出。为此请使用单独的浏览器配置文件，这样你其余的浏览就不会同样走这条路。</p>
+
+      <h2 id="config">保存到 ~/.ssh/config</h2>
+      <p>每个选项在 <code>~/.ssh/config</code> 中都有对应的关键字 <a class="src" href="#s-ssh-config">[2]</a>，所以隧道可以有名字：</p>
+      <pre data-i18n="skip"><code>Host intranet-web
+    HostName bastion.example.com
+    User admin
+    LocalForward 8080 192.0.2.20:80
+    ExitOnForwardFailure yes
+    ServerAliveInterval 30
+
+# RemoteForward 9000 127.0.0.1:3000
+# DynamicForward 1080</code></pre>
+      <p><code>ssh -N intranet-web</code> 启动它，Ctrl-C 停止它。加上 <code>-f</code> 后它转入后台，此后你得把它当作一个进程来管理：找到它、检查它是否还活着、杀掉它。这些琐碎的记账工作，正是隧道管理器要填补的空缺。</p>
+
+      <h2 id="pitfalls">常见陷阱</h2>
+      <ul>
+        <li><strong>绑定地址。</strong>转发可以以一个监听地址开头：<code>-L 0.0.0.0:8080:192.0.2.20:80</code>，或使用 <code>-g</code> 选项，都会让其他机器能够连接该端口 <a class="src" href="#s-ssh">[1]</a>。在办公室或咖啡馆的网络里，这等于把你的内网页面交给附近的所有人。省略地址，或写成 <code>127.0.0.1</code>。</li>
+        <li><strong>GatewayPorts。</strong>对于远程转发，决定权在服务器。<code>-R</code> 中的绑定地址只有在服务器的 <code>GatewayPorts</code> 选项允许时才有效，而默认是不允许 <a class="src" href="#s-sshd-config">[3]</a>。在要求对所有人开启它之前，请三思。</li>
+        <li><strong>Address already in use。</strong>本地端口被别的东西占用了，通常是更早的 <code>ssh</code>。如果没有 <code>ExitOnForwardFailure yes</code>，<code>ssh</code> 会在没有转发的情况下保持连接，而你只能盯着浏览器的错误页面发呆。</li>
+        <li><strong>1024 以下的端口。</strong>只有超级用户才能转发特权端口 <a class="src" href="#s-ssh">[1]</a>。请监听 8443，而不是 443。</li>
+        <li><strong>服务器拒绝。</strong>服务器配置中的 <code>AllowTcpForwarding</code> 和 <code>PermitOpen</code> 可以禁止转发或限制其目标 <a class="src" href="#s-sshd-config">[3]</a>。</li>
+        <li><strong>最后一跳没有加密。</strong>SSH 保护的是通往服务器的这段路径。从服务器到目标，流量取决于应用本身发送的是什么。</li>
+        <li><strong>睡眠。</strong>笔记本电脑进入睡眠会切断连接。<code>ServerAliveInterval</code> 能让 <code>ssh</code> 察觉到，但它不会自行重连。</li>
+      </ul>
+
+      <h2 id="myxterm">不用命令行的隧道：MyXterm</h2>
+      <p data-i18n="fact">MyXterm 是适用于 macOS、Linux 和 Windows 的免费开源（Apache-2.0）连接管理器和终端。<strong><data class="rel" value="v0.1.3">v0.1.3</data> 是当前稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未代码签名。</strong></p>
+      <p data-i18n="fact">它的“隧道”标签页（命令栏中的“隧道”按钮，或命令面板）是一个已保存转发的列表 <span class="st st-partial">部分完成</span> <span class="id">TUN-001</span> <a class="src" href="#s-mx-tun">[4]</a>：</p>
+      <ul data-i18n="fact">
+        <li><strong>一个表单搞定三种类型。</strong>名称、类型（<q>本地 → 远程</q>、<q>远程 → 本地</q>或<q>SOCKS 代理</q>）、监听端口和目标。</li>
+        <li><strong>SSH 服务器由你选择，绝不替你假设。</strong>你可以在已保存的 SSH 会话中搜索（会显示它们的环境），或输入 <code>user@host</code>。没有任何预选项，所以隧道绝不会误走生产主机。</li>
+        <li><strong>“启动”和“停止”，并带状态。</strong>每一行显示已停止、启动中、已连通（Up）或失败，失败时附带原因。断开的隧道会以递增的间隔重连，间隔最长 60 秒。关闭标签页后隧道继续运行，MyXterm 退出时才停止。</li>
+        <li><strong>默认只用回环地址。</strong>表单里没有绑定地址：在应用中创建的隧道监听 <code>127.0.0.1</code>。除非隧道的条目明确允许，否则引擎会拒绝任何其他地址。</li>
+        <li><strong>及早发现冲突。</strong>两条隧道使用同一端口时，列表中会给出警告；端口被占用时，会在启动前检测到，并给出点明该端口的消息，例如<q>port 8080 on 127.0.0.1 is already in use</q>。</li>
+        <li><strong>打开。</strong>指向常见 Web 端口、正在运行的本地转发会有一个“打开”按钮，用于在浏览器中打开。</li>
+        <li><strong>随应用启动。</strong>隧道可以在 MyXterm 打开时启动；经由 PROD 会话的隧道绝不会这样做。</li>
+      </ul>
+      <p data-i18n="fact">在表单之下，MyXterm 运行系统的 OpenSSH 客户端，带上 <code>-N</code>、<code>ExitOnForwardFailure</code> 和 30 秒的 keepalive，每个值都作为单独的参数传入，绝不经过 Shell。停止隧道时，它会停止那个 <code>ssh</code> 及其启动的所有进程；发生崩溃后，MyXterm 会在下次运行时关闭遗留下来的进程。</p>
+
+      <h2 id="limits">MyXterm 的隧道目前还不能做什么</h2>
+      <ul data-i18n="fact">
+        <li><strong>只支持密钥或 agent。</strong>隧道无法询问密码、密钥密码短语或一次性验证码，而且服务器的主机密钥必须已经受信任。请先在终端标签页中连接一次该服务器。</li>
+        <li><strong>测试了什么。</strong>自动化测试使用 <code>ssh</code> 的替身，以及针对一个已关闭的回环端口的真实 <code>ssh</code>。手动方面，在一台实验室虚拟机上检查了本地转发：服务通过隧道作出了响应，停止后没有遗留 <code>ssh</code> 进程。</li>
+        <li><strong>未验证：</strong>Windows（代码能在那里编译，但尚未验证）、IPv6、经由跳板机的隧道、睡眠和唤醒后的行为，以及反复启动和停止的长时间运行。</li>
+        <li><strong>表单中还没有：</strong>隧道分组和监听网络地址。拓扑视图 <span class="st st-planned">计划中</span> <span class="id">TUN-002</span>。</li>
+        <li><strong>不导入 PuTTY 转发。</strong>PuTTY 导入器会报告会话的端口转发，但不会据此创建隧道；参见<a href="/zh-cn/articles/move-putty-sessions-to-mac-linux">迁移 PuTTY 会话</a>。</li>
+      </ul>
+      <p class="actions"><a class="btn btn-primary" href="/zh-cn/download-macos">下载适用于 Mac 的 MyXterm</a> <a class="btn" href="/zh-cn/docs/features">功能与状态</a></p>
+
+      <h2 id="faq">常见问题</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-st-1">
+        <h3 id="faq-st-1">Mac 上有 SSH 隧道的图形界面吗？</h3>
+        <p>macOS 本身没有：内置的方式是 ssh 命令或 ~/.ssh/config。MyXterm 免费开源，它有一个“隧道”标签页，可以保存本地、远程和 SOCKS 转发，并用按钮启动和停止。这是一个年轻的项目，它的隧道只用密钥或 agent 登录。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-st-2">
+        <h3 id="faq-st-2">ssh -L、-R 和 -D 有什么区别？</h3>
+        <p>-L 在你的计算机上监听，并把连接发送到 SSH 服务器能够访问的目标。-R 在 SSH 服务器上监听，并把连接送回你的计算机能够访问的目标。-D 在你的计算机上作为 SOCKS 代理监听，由每个程序自行选择目标。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-st-3">
+        <h3 id="faq-st-3">为什么其他计算机无法访问我转发的端口？</h3>
+        <p>转发的端口默认监听回环地址，所以只有同一台机器上的程序能使用它。这是安全的默认值。要监听网络地址，需要明确的绑定地址或 GatewayPorts 选项，而这会把隧道后面的一切暴露给该网络。</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-st-4">
+        <h3 id="faq-st-4">如何避免 SSH 隧道断开？</h3>
+        <p>设置 ServerAliveInterval，让 ssh 能察觉到失效的连接；设置 ExitOnForwardFailure，让它在没有转发时退出，而不是继续空转。ssh 不会自行重连：需要由隧道管理器或一个小脚本再次启动它。</p>
+      </section>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">全部阅读于 2026 年 12 月 4 日。示例中的地址是文档专用地址（RFC 5737）和 <code>example.com</code>。MyXterm 的状态取自同一天的 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>；<q>部分完成</q>表示该功能已能在应用中使用，但尚未满足其完整的验收标准。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-ssh">OpenSSH，<code>ssh</code> 手册页（<code>-L</code>、<code>-R</code>、<code>-D</code>、<code>-N</code>、<code>-g</code>）：<a href="https://man.openbsd.org/ssh">man.openbsd.org/ssh</a></li>
+        <li id="s-ssh-config">OpenSSH，<code>ssh_config</code> 手册页（<code>LocalForward</code>、<code>RemoteForward</code>、<code>DynamicForward</code>、<code>ExitOnForwardFailure</code>）：<a href="https://man.openbsd.org/ssh_config">man.openbsd.org/ssh_config</a></li>
+        <li id="s-sshd-config">OpenSSH，<code>sshd_config</code> 手册页（<code>GatewayPorts</code>、<code>AllowTcpForwarding</code>、<code>PermitOpen</code>）：<a href="https://man.openbsd.org/sshd_config">man.openbsd.org/sshd_config</a></li>
+        <li id="s-mx-tun">MyXterm 隧道：<a href="https://github.com/adramelech/MyXterm/blob/main/crates/tunnels/src/lib.rs">crates/tunnels/src/lib.rs</a>、<a href="https://github.com/adramelech/MyXterm/blob/main/apps/desktop/src/tunnels_view.rs">apps/desktop/src/tunnels_view.rs</a>，<a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">CHANGELOG.md</a> 中的隧道条目，以及 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> 中的 TUN-001</li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-05">2026-12-05</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/ssh-tunnel-port-forwarding-mac" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/ssh-tunnel-port-forwarding-mac" hreflang="ar" lang="ar">العربية</a></li><li><a href="/de/articles/ssh-tunnel-port-forwarding-mac" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/ssh-tunnel-port-forwarding-mac" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/ssh-tunnel-port-forwarding-mac" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/ssh-tunnel-port-forwarding-mac" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/ssh-tunnel-port-forwarding-mac" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/ssh-tunnel-port-forwarding-mac" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/ssh-tunnel-port-forwarding-mac" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/ssh-tunnel-port-forwarding-mac" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Rust 和 Cargo 是 Rust Foundation 的商标。Docker 是 Docker, Inc. 的商标。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-05">2026-12-05</time></p>
+    </div>
+  </footer>
+</body>
+</html>

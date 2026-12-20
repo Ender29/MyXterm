@@ -450,6 +450,141 @@ class RegionCode(SiteCopy):
         self.assertNotIn("/pt-br/", self.page(plan, "index.html"))
 
 
+class Direction(unittest.TestCase):
+    def test_direction_by_language(self):
+        for code in ("he", "ar", "fa", "ur", "ar-EG"):
+            self.assertEqual(i18n.direction(code), "rtl", code)
+        for code in ("en", "ru", "zh-CN", "pt-BR", "de"):
+            self.assertEqual(i18n.direction(code), "ltr", code)
+
+    def test_new_languages_are_registered_and_published(self):
+        got = {l.code: l for l in i18n.all_languages(i18n.CATALOGS)}
+        for code, folder, name in (("zh-CN", "zh-cn", "简体中文"), ("he", "he", "עברית"), ("ar", "ar", "العربية")):
+            self.assertIn(code, got)
+            self.assertEqual(got[code].folder, folder)
+            self.assertEqual(got[code].name, name)
+            self.assertTrue(got[code].published, f"{code} was published 2026-12-18 with a complete catalog")
+        self.assertEqual(got["he"].dir, "rtl")
+        self.assertEqual(got["ar"].dir, "rtl")
+        self.assertEqual(got["zh-CN"].dir, "ltr")
+        self.assertEqual({l.code for l in i18n.languages(i18n.CATALOGS)}, {"ar", "de", "es", "fr", "he", "pt-BR", "ru", "uk", "zh-CN"})
+
+    def test_latin_runs_are_isolated_in_rtl_text(self):
+        self.assertEqual(i18n.isolate_ltr("נתחבר ל Windows 11."), 'נתחבר ל <bdi dir="ltr">Windows 11</bdi>.')
+        self.assertEqual(i18n.isolate_ltr("גרסה v0.1.4, SHA-256:"), 'גרסה <bdi dir="ltr">v0.1.4</bdi>, <bdi dir="ltr">SHA-256</bdi>:')
+        self.assertEqual(i18n.isolate_ltr("1.2 MB"), '<bdi dir="ltr">1.2 MB</bdi>')
+        self.assertEqual(i18n.isolate_ltr("שלום 2026 עולם"), "שלום 2026 עולם", "a bare number needs no isolate")
+        self.assertEqual(i18n.isolate_ltr("a < b"), '<bdi dir="ltr">a</bdi> &lt; <bdi dir="ltr">b</bdi>')
+
+    def test_ltr_translation_is_not_isolated(self):
+        t = template("<p>Use <code>ssh</code> on Windows 11.</p>")
+        seg = next(s for s in t.segments if s.kind == "html")
+        html_out, _ = render_tgt(t, seg, "Используйте <code>ssh</code> в Windows 11.")
+        self.assertNotIn("<bdi", html_out)
+
+    def test_rtl_translation_isolates_text_and_keeps_code(self):
+        t = template("<p>Use <code>ssh -J a</code> on Windows 11.</p>")
+        seg = next(s for s in t.segments if s.kind == "html")
+        lang = i18n.Language("he", {"code": "he", "pages": ["index"], "strings": {}}, {}, pathlib.Path("he.toml"))
+        ctx = i18n.Ctx(lang, {"he": {"index"}}, i18n.Source(), [])
+        html_out, errs = i18n.PageRender(t, ctx).translated_run(seg, "השתמש ב <code>ssh -J a</code> ב Windows 11.")
+        self.assertEqual(errs, [])
+        self.assertIn("<code>ssh -J a</code>", html_out)
+        self.assertIn('<bdi dir="ltr">Windows 11</bdi>.', html_out)
+        self.assertNotIn("<bdi", html_out.split("<code>")[1].split("</code>")[0])
+
+
+class Publishing(SiteCopy):
+    """`published = false` (the default) keeps a language out of every output; he/ar are right-to-left."""
+
+    def add_language(self, code="he", **config):
+        """A catalog for `code` made from the Russian one (so its pages translate), in the temporary copy."""
+        ru = self.lang()
+        cfg = dict(ru.config, code=code, name="עברית" if code == "he" else "العربية", og_locale="he_IL", **config)
+        cfg.pop("approved_by", None)
+        lang = i18n.Language(code, cfg, ru.entries, self.site / "i18n" / f"{code}.toml")
+        lang.path.write_text(i18n.write_catalog(lang), encoding="utf-8")
+        return lang
+
+    def test_unpublished_language_leaks_nowhere(self):
+        self.add_language(published=False, indexable=True, reviewers=[{"name": "R", "url": "https://github.com/x"}])
+        plan = i18n.make_plan(self.site)
+        self.assertEqual(plan.problems, [])
+        self.assertNotIn("he", [l.code for l in plan.langs])
+        self.assertFalse(any("he" in p.relative_to(self.site).parts[:1] for p in plan.files), "no page is built")
+        for rel, text in ((p.relative_to(self.site).as_posix(), t) for p, t in plan.files.items()):
+            self.assertNotIn('hreflang="he"', text, rel)
+            self.assertNotIn("/he/", text, rel)
+            self.assertNotIn("עברית", text, rel)
+        self.assertNotIn("/he/", plan.files[self.site / "_redirects"])
+        self.assertFalse(any(x.startswith("he/") for v in i18n.sitemap_entries(self.site, plan).values() for x in v))
+        self.assertNotIn("he", [c for c, _ in i18n.indexable_languages(self.site)])
+        self.assertEqual(i18n.verify_output(plan, self.site), [])
+
+    def test_unpublished_language_in_news_llms_and_sitemap(self):
+        self.add_language(published=False, indexable=True, reviewers=[{"name": "R", "url": "https://github.com/x"}])
+        files = {p.relative_to(self.site).as_posix(): t for p, t in i18n.make_plan(self.site).files.items()}
+        self.assertFalse([f for f in files if f.startswith("he/")])
+        old = news.SITE
+        try:
+            news.SITE = self.site
+            self.assertNotIn("he", [l.code for l in news.news_languages()])
+        finally:
+            news.SITE = old
+
+    def test_leftover_folder_of_an_unpublished_language_fails_check(self):
+        self.add_language(published=False)
+        (self.site / "he").mkdir(exist_ok=True)  # the real Hebrew site may already be in the copy
+        (self.site / "he" / "index.html").write_text("<html></html>", encoding="utf-8")
+        problems, _ = i18n.check_problems(TODAY, self.site)
+        self.assertTrue(any("he/index.html should not exist" in p for p in problems), problems)
+
+    def test_extract_keeps_an_unpublished_catalog_current(self):
+        lang = self.add_language(published=False)
+        i18n.cmd_extract(TODAY, self.site)
+        text = lang.path.read_text(encoding="utf-8")
+        self.assertIn("published = false", text)
+
+    def test_published_rtl_language_gets_dir_and_is_switchable(self):
+        self.add_language(published=True, indexable=True, reviewers=[{"name": "R", "url": "https://github.com/x"}])
+        plan = i18n.make_plan(self.site)
+        # the copied Russian catalog has no Hebrew news posts, so some links are English-only here: ignore those
+        self.assertEqual([p for p in i18n.verify_output(plan, self.site) if "English-only" not in p], [])
+        he = self.page(plan, "he/faq.html")
+        self.assertRegex(he, r'<html lang="he" dir="rtl">')
+        h = i18n.heads(he)
+        self.assertEqual((h.lang, h.dir), ("he", "rtl"))
+        self.assertIn('hreflang="he" href="https://myxterm.org/he/faq"', self.page(plan, "faq.html"))
+        self.assertIn("עברית", self.page(plan, "faq.html"))
+        self.assertIn("he/faq", i18n.sitemap_entries(self.site, plan)["faq"])
+        self.assertNotIn(" dir=", self.page(plan, "ru/faq.html").split(">", 2)[1], "LTR pages carry no dir attribute")
+        self.assertIn('<html lang="ru">', self.page(plan, "ru/faq.html"))
+
+    def test_wrong_dir_is_caught(self):
+        self.add_language(published=True, pages=["faq"])
+        plan = i18n.make_plan(self.site)
+        key = self.site / "he" / "faq.html"
+        plan.files[key] = plan.files[key].replace(' dir="rtl"', "", 1)
+        self.assertTrue(any("dir=None" in p for p in i18n.verify_output(plan, self.site)))
+
+    def test_publishing_needs_a_complete_scaffold(self):
+        lang = self.add_language(published=True)
+        lang.config["strings"] = {"language_label": ""}
+        lang.config["months"] = []
+        problems = i18n.publish_problems(lang)
+        self.assertTrue(any("months" in p for p in problems))
+        self.assertTrue(any("news_feed" in p for p in problems))
+        lang.config["published"] = False
+        self.assertEqual(i18n.publish_problems(lang), [])
+
+    def test_shipped_scaffolds_check_clean(self):
+        problems, plan = i18n.check_problems(TODAY, self.site)
+        self.assertEqual(problems, [])
+        self.assertEqual({l.code for l in plan.langs}, {"ar", "de", "es", "fr", "he", "pt-BR", "ru", "uk", "zh-CN"})
+        for code in ("zh-CN", "he", "ar"):
+            self.assertTrue((self.site / "i18n" / f"{code}.toml").exists())
+
+
 class NewsPostLinks(unittest.TestCase):
     """A link to a published news post goes to the same post in the page's language when that translation exists."""
 

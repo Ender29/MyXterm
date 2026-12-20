@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>标签页菜单、终端链接、ZMODEM 和按会话日志 · MyXterm 新闻</title>
+  <meta name="description" content="带有“断开连接”的标签页菜单、显示真实地址的终端链接、ZMODEM、按会话日志、记住 SSH 密码，以及 known_hosts 的修复。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 新闻" href="/zh-cn/news.xml">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/news/tab-menu-terminal-links-and-zmodem">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/news/tab-menu-terminal-links-and-zmodem">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="标签页菜单、终端链接、ZMODEM 和按会话日志">
+  <meta property="og:description" content="带有“断开连接”的标签页菜单、显示真实地址的终端链接、ZMODEM、按会话日志、记住 SSH 密码，以及 known_hosts 的修复。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/news/tab-menu-terminal-links-and-zmodem">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm on a Mac: an SSH session split into two panes beside the Files panel (SFTP).">
+  <meta property="article:published_time" content="2026-12-01">
+  <meta property="article:author" content="https://github.com/adramelech">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="标签页菜单、终端链接、ZMODEM 和按会话日志">
+  <meta name="twitter:description" content="带有“断开连接”的标签页菜单、显示真实地址的终端链接、ZMODEM、按会话日志、记住 SSH 密码，以及 known_hosts 的修复。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "标签页菜单、终端链接、ZMODEM 和按会话日志", "description": "带有“断开连接”的标签页菜单、显示真实地址的终端链接、ZMODEM、按会话日志、记住 SSH 密码，以及 known_hosts 的修复。", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "url": "https://myxterm.org/zh-cn/news/tab-menu-terminal-links-and-zmodem", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/tab-menu-terminal-links-and-zmodem", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "标签页菜单、终端链接、ZMODEM 和按会话日志", "item": "https://myxterm.org/zh-cn/news/tab-menu-terminal-links-and-zmodem"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news" aria-current="page">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/news/tab-menu-terminal-links-and-zmodem" hreflang="en" lang="en">English</a><a class="lang-link" href="/ar/news/tab-menu-terminal-links-and-zmodem" hreflang="ar" lang="ar">العربية</a><a class="lang-link" href="/de/news/tab-menu-terminal-links-and-zmodem" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/news/tab-menu-terminal-links-and-zmodem" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/news/tab-menu-terminal-links-and-zmodem" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/news/tab-menu-terminal-links-and-zmodem" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/news/tab-menu-terminal-links-and-zmodem" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/news/tab-menu-terminal-links-and-zmodem" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/news/tab-menu-terminal-links-and-zmodem" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/news">新闻</a> / 标签页菜单、终端链接、ZMODEM 和按会话日志</p>
+      <article class="doc post">
+<h1>标签页菜单、终端链接、ZMODEM 和按会话日志</h1>
+<p class="doc-meta">发布于 <time datetime="2026-12-01">2026年12月1日</time> · <a href="/zh-cn/news.xml">Atom 订阅源</a></p>
+<p>以下全部内容都在2026年12月1日合并进了主分支。新功能都是初步实现，标记为部分完成。所有这些都包含在 <a href="https://github.com/adramelech/MyXterm/releases/tag/preview-f1fe4e2">12 月 1 日的预览版 f1fe4e2</a> 中。</p>
+<h2 id="新增">新增</h2>
+<h3 id="每个标签页都有的菜单">每个标签页都有的菜单</h3>
+<p>右键点击标签页，或在标签页上按 Shift+F10（<a href="https://github.com/adramelech/MyXterm/pull/57">#57</a>）：</p>
+<ul>
+<li><strong>复制会话</strong>、<strong>重命名</strong>（macOS 上是 ⌘⇧R，其他系统是 Ctrl+Shift+F2）、<strong>编辑会话…</strong>、<strong>打开文件</strong>、<strong>向右拆分</strong>、<strong>复制 SSH 命令</strong>。</li>
+<li><strong>断开连接</strong> 会结束连接，但保留标签页及其输出。只有按 R 或点击“重新连接”按钮才会再次连接。</li>
+<li><strong>关闭其他标签页</strong>，或关闭左侧、右侧的标签页。PROD 主机始终会点名列出。</li>
+<li>拖动标签页可以调整顺序，也可以使用“标签页左移”和“标签页右移”。</li>
+</ul>
+<h3 id="终端链接与命令标记">终端链接与命令标记</h3>
+<p>OSC 8 链接（<code>ls --hyperlink</code>、<code>gcc</code>、<code>git</code>）会在打开之前显示它们的真实地址（<a href="https://github.com/adramelech/MyXterm/pull/53">#53</a>）。网页链接用 ⌘-点击或 Ctrl-点击打开；ssh、mailto 和 rdp 链接会先询问；javascript 和 data 链接永远不会打开。借助 Shell 发出的 OSC 133 标记，你可以在提示符之间跳转，失败的命令会有标记，还可以使用 <strong>复制上一条命令的输出</strong>（<a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/LINKS_AND_PROMPTS.md">Shell 配置说明</a>）。</p>
+<h3 id="日志-zmodem-和密码">日志、ZMODEM 和密码</h3>
+<ul>
+<li>会话编辑器新增了 <strong>日志</strong> 标签页：自动记录或从不记录、文件夹、带实时预览的文件名、追加或新建文件、纯文本或原始字节、时间戳。键入的输入永远不会被记录。<strong>编辑 &gt; 将输出保存到文件…</strong> 或 <strong>将输出保存为 HTML…</strong> 会保存回滚缓冲区（<a href="https://github.com/adramelech/MyXterm/pull/58">#58</a>）。</li>
+<li>在服务器、交换机或串口控制台上运行 <code>sz</code> 或 <code>rz</code>，窗格会提示通过终端本身接收或发送文件（<a href="https://github.com/adramelech/MyXterm/pull/60">#60</a>）。接收的文件绝不会替换已有文件。</li>
+<li>在 macOS 和 Linux 上使用默认的系统 ssh 时，询问密码的提示会显示一张带有 <strong>记住此密码</strong> 的卡片，默认从不勾选（<a href="https://github.com/adramelech/MyXterm/pull/25">#25</a>）。与 MobaXterm 一样，保存后的会话会自动登录，但仅限已在 known_hosts 中的主机。</li>
+</ul>
+<h3 id="x11-与网站">X11 与网站</h3>
+<ul>
+<li>X11 在你刚装好 XQuartz 后就能直接使用正在运行的 XQuartz，无需注销，并提供 <strong>启动 XQuartz</strong>。窗格提示不再遮挡终端（<a href="https://github.com/adramelech/MyXterm/pull/62">#62</a>）。</li>
+<li>网站新增了<a href="/zh-cn/articles/">文章</a>、<a href="/zh-cn/docs/guides/">文档</a>下的指南，以及一个包含 12 款工具的<a href="/zh-cn/alternatives">对比</a>页面，其中有 mRemoteNG、Remmina、WindTerm 和 electerm（<a href="https://github.com/adramelech/MyXterm/pull/64">#64</a>、<a href="https://github.com/adramelech/MyXterm/pull/68">#68</a>）。语言菜单的名称现在包含它可见的文字，这是 Lighthouse 提出的问题（<a href="https://github.com/adramelech/MyXterm/pull/65">#65</a>）。</li>
+</ul>
+<h2 id="修复">修复</h2>
+<ul>
+<li><strong>Windows：MyXterm 保存 known_hosts 时打开的连接可能失败。</strong> 写入方现在会锁定一个单独的文件，并一步换入新的 known_hosts；无法读取的 known_hosts 会让连接停止，而不是被当作“没有已知主机”（<a href="https://github.com/adramelech/MyXterm/pull/67">#67</a>）。该问题由 Windows CI 发现。</li>
+<li>会话编辑器可以再次滚动，文本框在框内任意位置点击都能获得焦点，命令面板中的“编辑所选会话…”也恢复正常（<a href="https://github.com/adramelech/MyXterm/pull/57">#57</a>）。</li>
+<li>保存的输出中绝不会包含隐藏的命令标记（<a href="https://github.com/adramelech/MyXterm/commit/03be1dc">03be1dc</a>）。</li>
+</ul>
+<h2 id="尚未测试">尚未测试</h2>
+<p>已在 macOS 屏幕上看到：终端链接、标签页菜单、从菜单中重命名和断开连接，以及关闭左侧或右侧的标签页。尚未在屏幕上看到：拖动标签页、⌘⇧R、“日志”标签页、保存输出、X11 提示栏、ZMODEM 卡片和记住密码的卡片。尚未测试：Windows 和 Linux 桌面、通过真实 Telnet 的 ZMODEM、对真实主机执行“断开连接”，以及配合 Windows 系统 ssh 记住密码（这一点没有变化，它仍会在终端里询问）。</p>
+<p>试用过了吗？欢迎通过 <a href="https://github.com/adramelech/MyXterm/issues">Issue</a> 告诉我们哪些能用。</p>
+<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/x11-forwarding-and-ssh-keys" rel="prev">更早： X11 转发、SSH 密钥标签页，以及在干净系统上就能开始的下载</a> <a href="/zh-cn/news/first-user-feedback-and-plans" rel="next">更新： 首批用户已经开始试用 MyXterm，这是他们提出的需求</a> <a href="/zh-cn/news">全部新闻</a></nav>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/news/tab-menu-terminal-links-and-zmodem" hreflang="en" lang="en">English</a></li><li><a href="/ar/news/tab-menu-terminal-links-and-zmodem" hreflang="ar" lang="ar">العربية</a></li><li><a href="/de/news/tab-menu-terminal-links-and-zmodem" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/news/tab-menu-terminal-links-and-zmodem" hreflang="es" lang="es">Español</a></li><li><a href="/fr/news/tab-menu-terminal-links-and-zmodem" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/news/tab-menu-terminal-links-and-zmodem" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/news/tab-menu-terminal-links-and-zmodem" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/news/tab-menu-terminal-links-and-zmodem" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/news/tab-menu-terminal-links-and-zmodem" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/news/tab-menu-terminal-links-and-zmodem" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-01">2026-12-01</time></p>
+    </div>
+  </footer>
+</body>
+</html>

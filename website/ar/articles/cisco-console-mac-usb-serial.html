@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>وحدة تحكم Cisco من Mac: كبل USB التسلسلي | MyXterm</title>
+  <meta name="description" content="وحدة تحكم Cisco من Mac: كبلات USB التسلسلية، و/dev/cu.*، والإعدادات 9600 8N1، وإرسال BREAK والتسجيل بـ screen، والأمر نفسه في MyXterm.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/articles/cisco-console-mac-usb-serial">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/cisco-console-mac-usb-serial">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/cisco-console-mac-usb-serial">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="وحدة تحكم Cisco من Mac: كبل USB التسلسلي | MyXterm">
+  <meta property="og:description" content="وحدة تحكم Cisco من Mac: كبلات USB التسلسلية، و/dev/cu.*، والإعدادات 9600 8N1، وإرسال BREAK والتسجيل بـ screen، والأمر نفسه في MyXterm.">
+  <meta property="og:url" content="https://myxterm.org/ar/articles/cisco-console-mac-usb-serial">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="وحدة تحكم Cisco من Mac: كبل USB التسلسلي | MyXterm">
+  <meta name="twitter:description" content="وحدة تحكم Cisco من Mac: كبلات USB التسلسلية، و/dev/cu.*، والإعدادات 9600 8N1، وإرسال BREAK والتسجيل بـ screen، والأمر نفسه في MyXterm.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="مقالات MyXterm" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "المقالات", "item": "https://myxterm.org/ar/articles/"}, {"@type": "ListItem", "position": 3, "name": "وحدة تحكم Cisco من جهاز Mac", "item": "https://myxterm.org/ar/articles/cisco-console-mac-usb-serial"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "وحدة تحكم Cisco من جهاز Mac: كبل USB تسلسلي وإعدادات وطرفية مجانية", "description": "وحدة تحكم Cisco من Mac: كبلات USB التسلسلية، و/dev/cu.*، والإعدادات 9600 8N1، وإرسال BREAK والتسجيل بـ screen، والأمر نفسه في MyXterm.", "datePublished": "2026-12-04", "dateModified": "2026-12-05", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/cisco-console-mac-usb-serial", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما إعدادات وحدة التحكم لمبدّل أو جهاز توجيه Cisco؟", "acceptedAnswer": {"@type": "Answer", "text": "9600 باود و8 بتات بيانات وبلا تماثل وبت إيقاف واحد وبلا تحكم في التدفق، وتُكتب 9600 8N1. إذا كان الخرج غير مقروء فالأرجح أن الجهاز مضبوط على سرعة أخرى: جرّب 115200 تاليًا."}}, {"@type": "Question", "name": "هل أحتاج إلى برنامج تشغيل لكبل وحدة تحكم USB على جهاز Mac؟", "acceptedAnswer": {"@type": "Answer", "text": "يعتمد ذلك على الشريحة في الكبل. يتضمن macOS برنامج تشغيل Apple لشرائح FTDI، وتذكر Cisco أن منافذ USB لوحدات التحكم لديها لا تحتاج إلى أي برنامج على Mac. أما كبلات Prolific PL2303 فتحتاج إلى تطبيق PL2303 Serial المجاني من Prolific عبر Mac App Store، وتحتاج شرائح Silicon Labs إلى برنامج تشغيل Silicon Labs."}}, {"@type": "Question", "name": "هل يوجد PuTTY لجهاز Mac لوحدة تحكم تسلسلية؟", "acceptedAnswer": {"@type": "Answer", "text": "لا ينشر فريق PuTTY إصدارًا لـ Mac ويقول إنه يشكّ في أنه سيفعل يومًا. وعلى Mac يؤدي الأمر screen المدمج المهمة نفسها: اكتب screen واسم المنفذ والسرعة في Terminal."}}, {"@type": "Question", "name": "كيف أرسل BREAK من جهاز Mac؟", "acceptedAnswer": {"@type": "Answer", "text": "في screen اضغط Ctrl-A ثم B. وفي MyXterm، لعلامة التبويب التسلسلية زر Send BREAK واختصار لوحة مفاتيح. ولبقية برامج الطرفية مفتاحها الخاص؛ وتنشر Cisco جدولًا بها."}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/">الوثائق</a></li>
+          <li><a href="/ar/articles/" aria-current="true">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/articles/cisco-console-mac-usb-serial" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/articles/cisco-console-mac-usb-serial" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/cisco-console-mac-usb-serial" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/cisco-console-mac-usb-serial" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/cisco-console-mac-usb-serial" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/cisco-console-mac-usb-serial" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/cisco-console-mac-usb-serial" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/cisco-console-mac-usb-serial" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/articles/cisco-console-mac-usb-serial" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/">الرئيسية</a> / <a href="/ar/articles/">مقالات</a> / وحدة تحكم <bdi dir="ltr">Cisco</bdi> من جهاز <bdi dir="ltr">Mac</bdi></p>
+      <article class="doc guide">
+      <h1>وحدة تحكم <bdi dir="ltr">Cisco</bdi> من جهاز <bdi dir="ltr">Mac</bdi>: كبل <bdi dir="ltr">USB</bdi> تسلسلي وإعدادات وطرفية مجانية</h1>
+      <p class="guide-meta">بقلم <bdi dir="ltr">Pavel Stegnii</bdi> · نُشر في <time datetime="2026-12-04">04/12/2026</time> · <a href="/ar/articles/">كل المقالات</a></p>
+      <div class="tldr">
+        <p><strong>الجواب المختصر.</strong> وصّل كبل وحدة التحكم، وابحث عن المنفذ بالأمر <code>ls /dev/cu.*</code>، ثم شغّل <code>screen /dev/cu.usbserial-XXXX 9600</code> في <bdi dir="ltr">Terminal</bdi>. الإعدادات هي 9600 باود و8 بتات بيانات وبلا تماثل <bdi dir="ltr">(parity)</bdi> وبت إيقاف واحد وبلا تحكم في التدفق. يتضمن <bdi dir="ltr">macOS</bdi> برنامج تشغيل خاصًا بكبلات <bdi dir="ltr">FTDI</bdi>؛ أما شرائح <bdi dir="ltr">Prolific</bdi> و<bdi dir="ltr">Silicon Labs</bdi> فتحتاج إلى برنامج تشغيل من الشركة المصنّعة للشريحة. في <code>screen</code>، يرسل <bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">B</bdi> إشارة <bdi dir="ltr">BREAK</bdi>، ويبدأ <bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">H</bdi> تسجيلًا.</p>
+      </div>
+
+      <p>تحتاج وحدة تحكم <bdi dir="ltr">Cisco</bdi> من جهاز <bdi dir="ltr">Mac</bdi> إلى ثلاثة أشياء: كبلًا تستطيع شريحته أن تتواصل معها <bdi dir="ltr">macOS</bdi>، واسم المنفذ الصحيح، وبرنامج طرفية. والأول هو ما يستغرق معظم الوقت. يتناول هذا المقال الثلاثة باستخدام ما يأتي مع <bdi dir="ltr">macOS</bdi>، ثم يعرض المهمة نفسها في <bdi dir="ltr">MyXterm</bdi>، بما في ذلك ما لم نختبره بعد.</p>
+
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#cable">الكبل وشريحته</a></li><li><a href="#port">العثور على المنفذ</a></li><li><a href="#screen">الاتصال باستخدام <bdi dir="ltr">screen</bdi></a></li><li><a href="#settings"><bdi dir="ltr">9600 8N1</bdi></a></li><li><a href="#break"><bdi dir="ltr">BREAK</bdi></a></li><li><a href="#log">تسجيل الجلسة</a></li><li><a href="#myxterm">في <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+
+      <h2 id="cable">الكبل والشريحة التي بداخله</h2>
+      <p>هناك طريقتان للوصول إلى منفذ وحدة التحكم من جهاز <bdi dir="ltr">Mac</bdi>. الطريقة التقليدية هي كبل <bdi dir="ltr">rollover</bdi> الأزرق الفاتح بمقبس <bdi dir="ltr">RJ-45</bdi>، يُوصَّل عبر محوّل <bdi dir="ltr">USB</bdi> تسلسلي أو يُستخدم ككبل واحد من <bdi dir="ltr">USB</bdi> إلى <bdi dir="ltr">RJ-45</bdi>. والأحدث هي منفذ <bdi dir="ltr">USB</bdi> لوحدة التحكم في الجهاز نفسه (<bdi dir="ltr">Mini-B</bdi> في الطرازات الأقدم و<bdi dir="ltr">USB-C</bdi> في الحديثة)، ولا يحتاج إلا إلى كبل <bdi dir="ltr">USB</bdi> عادي.</p>
+      <p>وفي الحالتين تحوّل شريحة صغيرة <bdi dir="ltr">USB</bdi> إلى اتصال تسلسلي، وهي التي تحدد ما إذا كنت بحاجة إلى برنامج تشغيل:</p>
+      <ul data-i18n="fact">
+        <li><strong><bdi dir="ltr">FTDI</bdi>.</strong> لا شيء يلزم تثبيته. تشحن <bdi dir="ltr">Apple</bdi> برنامج تشغيل <bdi dir="ltr">FTDI</bdi> خاصًا بها مع النظام منذ <bdi dir="ltr">OS X 10.9</bdi> <a class="src" href="#s-apple-ftdi">[3]</a>.</li>
+        <li><strong><bdi dir="ltr">Prolific PL2303</bdi>.</strong> ثبّت تطبيق <q><bdi dir="ltr">PL2303 Serial</bdi></q> المجاني من <bdi dir="ltr">Prolific</bdi> عبر <bdi dir="ltr">Mac App Store</bdi>؛ ويتطلب <bdi dir="ltr">macOS 11</bdi> أو أحدث <a class="src" href="#s-prolific">[4]</a>. وهو امتداد نظام، لذا يطلب منك <bdi dir="ltr">macOS</bdi> السماح به قبل أن يظهر المنفذ.</li>
+        <li><strong>منفذ <bdi dir="ltr">USB</bdi> لوحدة التحكم في الجهاز نفسه.</strong> يذكر دليل العتاد من <bdi dir="ltr">Cisco</bdi> لمبدّلات <bdi dir="ltr">C9350</bdi> أن جهاز <bdi dir="ltr">Mac</bdi> لا يحتاج إلى برنامج تشغيل لأجهزة <bdi dir="ltr">Cisco USB</bdi>. وحيث يستخدم المنفذ شريحة <bdi dir="ltr">Silicon Labs</bdi>، يذكر الدليل نفسه تنزيل برنامج التشغيل من <bdi dir="ltr">Silicon Labs</bdi> <a class="src" href="#s-cisco-usb">[2]</a>.</li>
+      </ul>
+      <p>إذا كنت لا تعرف أي شريحة في كبلك، فوصّله وافتح تطبيق <bdi dir="ltr">System Information</bdi>: يذكر قسم <bdi dir="ltr">USB</bdi> اسم الشركة المصنّعة. لا تأخذ برامج التشغيل إلا من الشركة المصنّعة للشريحة أو من <bdi dir="ltr">App Store</bdi>. وإذا ظهر الكبل في <bdi dir="ltr">System Information</bdi> ولم يظهر قط كمنفذ، فبرنامج التشغيل مفقود أو لم يُسمح به بعد. وإذا لم يظهر إطلاقًا، فاشتبه في الكبل.</p>
+
+      <h2 id="port">العثور على المنفذ: <bdi dir="ltr">/dev/cu</bdi>.*</h2>
+      <p>اعرض الأجهزة التسلسلية قبل توصيل الكبل وبعده. السطر الجديد هو منفذك:</p>
+      <pre data-i18n="skip"><code>ls /dev/cu.*</code></pre>
+      <p>يعتمد الاسم على برنامج التشغيل: <code>/dev/cu.usbserial-…</code> لمعظم المحوّلات، و<code>/dev/cu.usbmodem…</code> لكثير من منافذ <bdi dir="ltr">USB</bdi> المدمجة لوحدات التحكم، و<code>/dev/cu.SLAB_USBtoUART</code> لشرائح <bdi dir="ltr">Silicon Labs</bdi>.</p>
+      <p>يظهر كل محوّل مرتين، باسم <code>/dev/cu.…</code> وباسم <code>/dev/tty.…</code>. يذكر دليل <bdi dir="ltr">Cisco</bdi> الاسم <code>tty.</code> <a class="src" href="#s-cisco-usb">[2]</a>. فضّل الاسم <code>cu.</code>: فهو جهاز الاتصال الصادر <bdi dir="ltr">(call-out)</bdi> ويُفتح فورًا، بينما قد ينتظر جهاز <code>tty.</code> إشارة حامل <bdi dir="ltr">(carrier)</bdi> لا يرسلها منفذ وحدة التحكم أبدًا.</p>
+
+      <h2 id="screen">الاتصال باستخدام <bdi dir="ltr">screen</bdi> الموجود أصلًا على جهاز <bdi dir="ltr">Mac</bdi></h2>
+      <p>لا تحتاج إلى تثبيت برنامج طرفية لتبدأ. أما <bdi dir="ltr">PuTTY</bdi>، الجواب المعتاد على <bdi dir="ltr">Windows</bdi>، فليس له إصدار لـ <bdi dir="ltr">Mac</bdi> من فريقه نفسه <a class="src" href="#s-putty-faq">[7]</a>. يتضمن <bdi dir="ltr">macOS</bdi> الأمر <code>screen</code>، ودليل <bdi dir="ltr">Cisco</bdi> نفسه يستخدمه لمستخدمي <bdi dir="ltr">Mac</bdi> <a class="src" href="#s-cisco-usb">[2]</a>. أعطه المنفذ والسرعة:</p>
+      <pre data-i18n="skip"><code>screen /dev/cu.usbserial-A1B2C3 9600</code></pre>
+      <p>اضغط <bdi dir="ltr">Enter</bdi> مرة أو مرتين لإظهار المحث. كل ما عدا ذلك في <code>screen</code> يبدأ بـ <bdi dir="ltr">Ctrl-A</bdi> <a class="src" href="#s-screen">[6]</a>:</p>
+      <ul>
+        <li><strong><bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">K</bdi></strong> يغلق النافذة ويحرر المنفذ. افعل هذا بدلًا من إغلاق نافذة <bdi dir="ltr">Terminal</bdi>: فـ <code>screen</code> المتروك يعمل يُبقي المنفذ مفتوحًا، وتقول المحاولة التالية إن المنفذ مشغول.</li>
+        <li><strong><bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">B</bdi></strong> يرسل <bdi dir="ltr">BREAK</bdi>.</li>
+        <li><strong><bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">H</bdi></strong> يبدأ التسجيل أو يوقفه.</li>
+      </ul>
+
+      <h2 id="settings">الإعدادات: <bdi dir="ltr">9600 8N1</bdi> وبلا تحكم في التدفق</h2>
+      <p>تعطي ملاحظة <bdi dir="ltr">Cisco</bdi> حول إعدادات الطرفية قيم منفذ وحدة التحكم: 9600 بت في الثانية و8 بتات بيانات وبلا تماثل <bdi dir="ltr">(parity)</bdi> وبت إيقاف واحد وبلا تحكم في التدفق <a class="src" href="#s-cisco-term">[1]</a>. وهذا هو معنى <q><bdi dir="ltr">9600 8N1</bdi></q>.</p>
+      <p>تصف الملاحظة نفسها شكل الإعدادات الخاطئة: أحرف غير مقروءة على الشاشة، أو جهاز توجيه يتوقف عن قبول ضغطات المفاتيح ويبدو معلّقًا. وتذكر أيضًا أن سرعة وحدة التحكم يمكن تغييرها في إعدادات الجهاز، فلا تنجح 9600 دائمًا، وتسرد السرعات الأخرى التي يمكن تجربتها: 1200 و2400 و4800، وعلى بعض المنصات 19200 و38400 و57600 و115200 <a class="src" href="#s-cisco-term">[1]</a>. عمليًا، جرّب 115200 بعد 9600.</p>
+
+      <h2 id="break"><bdi dir="ltr">BREAK</bdi> لاستعادة كلمة المرور</h2>
+      <p>تبدأ استعادة كلمة المرور على جهاز توجيه <bdi dir="ltr">Cisco</bdi> بمقاطعة الإقلاع بإشارة <bdi dir="ltr">BREAK</bdi>، فينتقل الجهاز إلى <bdi dir="ltr">ROM monitor</bdi>. و<bdi dir="ltr">BREAK</bdi> ليست حرفًا، بل حالة على الخط، ولذلك لكل برنامج طرفية طريقته الخاصة في إرسالها. تنشر <bdi dir="ltr">Cisco</bdi> جدولًا بها، من <bdi dir="ltr">Ctrl-Break</bdi> في برامج <bdi dir="ltr">Windows</bdi> إلى <bdi dir="ltr">Command-B</bdi> في طرفية <bdi dir="ltr">Mac</bdi> التقليدية <a class="src" href="#s-cisco-break">[5]</a>.</p>
+      <p>في <code>screen</code> المفتاح هو <bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">B</bdi> <a class="src" href="#s-screen">[6]</a>. يحدد إجراء الاستعادة الخاص بطرازك وقت الضغط عليه. وإذا لم يحدث شيء، فتأكد من أنك على منفذ وحدة التحكم وليس المنفذ الإضافي <bdi dir="ltr">(auxiliary)</bdi>، وأرسلها مجددًا خلال الثواني الأولى من الإقلاع.</p>
+
+      <h2 id="log">تسجيل الجلسة</h2>
+      <p>غالبًا ما تكون جلسة وحدة التحكم السجل الوحيد لفشل في الإقلاع أو لعملية استعادة. ابدأ التسجيل قبل تشغيل الجهاز: <bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">H</bdi> داخل <code>screen</code>، أو شغّل <code>screen</code> مع <code>-L</code>. يُكتب الخرج في ملف باسم <code>screenlog.0</code> في المجلد الذي بدأت منه <a class="src" href="#s-screen">[6]</a>.</p>
+      <pre data-i18n="skip"><code>screen -L /dev/cu.usbserial-A1B2C3 9600</code></pre>
+      <p>يحتوي السجل على كل ما طبعه الجهاز. وبعد <code>show running-config</code> يشمل ذلك تجزئات كلمات المرور وسلاسل <bdi dir="ltr">SNMP (communities)</bdi>، فاحفظ الملف بالعناية نفسها التي تحفظ بها الإعدادات.</p>
+
+      <h2 id="myxterm">المهمة نفسها في <bdi dir="ltr">MyXterm</bdi></h2>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مدير اتصالات وطرفية مجاني ومفتوح المصدر <bdi dir="ltr">(Apache-2.0)</bdi> لأنظمة <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi> و<bdi dir="ltr">Windows</bdi>. <strong>الإصدار <data class="rel" value="v0.1.3">v0.1.3</data> هو الإصدار المستقر الحالي. بنيات <bdi dir="ltr">macOS</bdi> موقّعة وموثّقة <bdi dir="ltr">(notarized)</bdi>؛ أما بنيات <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi> فغير موقّعة رقميًا حتى الآن.</strong></p>
+      <p data-i18n="fact">فيه نوع جلسة تسلسلية، فتجلس وحدة التحكم في علامة تبويب بجانب جلسات <bdi dir="ltr">SSH</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SER-001</bdi></span>. هذا ما هو موجود اليوم <a class="src" href="#s-mx-serial">[8]</a>:</p>
+      <ul data-i18n="fact">
+        <li><strong>قائمة المنافذ.</strong> يعرض محرر الجلسة المنافذ التسلسلية مع معرّفي المورّد والمنتج في <bdi dir="ltr">USB</bdi> واسم المنتج. على <bdi dir="ltr">macOS</bdi> لا يعرض إلا أجهزة <code>/dev/cu.*</code>. لا يوجد كشف للتوصيل أثناء التشغيل <bdi dir="ltr">(hot-plug)</bdi> بعد: اضغط <bdi dir="ltr">Refresh</bdi> بعد توصيل الكبل.</li>
+        <li><strong>إعدادات الخط.</strong> السرعات 9600 و19200 و38400 و57600 و115200 بنقرة واحدة، أو أي معدل تكتبه؛ وبتات البيانات والتماثل <bdi dir="ltr">(parity)</bdi> وبتات الإيقاف؛ والتحكم في التدفق: معطّل أو <bdi dir="ltr">RTS/CTS</bdi> أو <bdi dir="ltr">XON/XOFF</bdi>. تضبط الإعدادات المسبقة لأجهزة <bdi dir="ltr">Cisco</bdi> و<bdi dir="ltr">Juniper</bdi> و<bdi dir="ltr">Arista</bdi> و<bdi dir="ltr">FortiGate</bdi> القيمة <bdi dir="ltr">9600 8N1</bdi>.</li>
+        <li><strong><bdi dir="ltr">BREAK</bdi>.</strong> زر <bdi dir="ltr">Send BREAK</bdi> في شريط هوية الجزء، وكذلك على ⌘⌥<bdi dir="ltr">B</bdi>. مدتها 250 مللي ثانية ما لم تحدد طولًا آخر للجلسة.</li>
+        <li><strong>السجلات.</strong> للجلسة التسلسلية صفحة <bdi dir="ltr">Logging</bdi> نفسها الخاصة بجلسة <bdi dir="ltr">SSH</bdi>: بدء تلقائي، وقالب لاسم الملف، وختم زمني على كل سطر. لا يُكتب إلا ما يرسله الجهاز، وليس ما تكتبه أنت <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">TERM-014</bdi></span>.</li>
+        <li><strong>الملفات.</strong> يعمل <bdi dir="ltr">ZMODEM</bdi> على علامة تبويب تسلسلية للأجهزة التي تدعمه <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">XFER-101</bdi></span>.</li>
+      </ul>
+      <p data-i18n="fact"><strong>ما لم نختبره.</strong> اختُبر الاتصال التسلسلي على زوج منافذ افتراضي على <bdi dir="ltr">macOS</bdi>، وليس بمحوّل <bdi dir="ltr">USB</bdi> حقيقي ولا بجهاز <bdi dir="ltr">Cisco</bdi> حقيقي. ولم يُتحقق من وصول <bdi dir="ltr">BREAK</bdi> إلى الجهاز، ولا من التسجيل على علامة تبويب تسلسلية، ولا من الاتصال التسلسلي على <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi>. أما تأخير اللصق لوحدات التحكم البطيئة فهو <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">TERM-104</bdi></span>، ولا يوجد <bdi dir="ltr">XMODEM</bdi>. إلى أن يكتمل هذا الاختبار يبقى <code>screen</code> هو الأداة المجرَّبة. وإذا جرّبت <bdi dir="ltr">MyXterm</bdi> على عتاد حقيقي فنرجو أن <a href="https://github.com/adramelech/MyXterm/issues">تخبرنا بما حدث</a>.</p>
+      <p class="actions"><a class="btn btn-primary" href="/ar/download-macos">تنزيل <bdi dir="ltr">MyXterm</bdi> لنظام <bdi dir="ltr">Mac</bdi></a> <a class="btn" href="/ar/docs/guides/network-engineer-ssh-serial-telnet">دليل مهندسي الشبكات</a></p>
+      <p>يتناول <a href="/ar/docs/guides/network-engineer-ssh-serial-telnet">دليل مهندسي الشبكات</a> ما يلي وحدة التحكم: <bdi dir="ltr">Telnet</bdi> وخوارزميات <bdi dir="ltr">SSH</bdi> القديمة وعارضات الصفحات <bdi dir="ltr">(pagers)</bdi> ونقل الملفات إلى الجهاز.</p>
+
+      <h2 id="faq">الأسئلة الشائعة</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-cc-1">
+        <h3 id="faq-cc-1">ما إعدادات وحدة التحكم لمبدّل أو جهاز توجيه <bdi dir="ltr">Cisco</bdi>؟</h3>
+        <p>9600 باود و8 بتات بيانات وبلا تماثل وبت إيقاف واحد وبلا تحكم في التدفق، وتُكتب <bdi dir="ltr">9600 8N1</bdi>. إذا كان الخرج غير مقروء فالأرجح أن الجهاز مضبوط على سرعة أخرى: جرّب 115200 تاليًا.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-cc-2">
+        <h3 id="faq-cc-2">هل أحتاج إلى برنامج تشغيل لكبل وحدة تحكم <bdi dir="ltr">USB</bdi> على جهاز <bdi dir="ltr">Mac</bdi>؟</h3>
+        <p>يعتمد ذلك على الشريحة في الكبل. يتضمن <bdi dir="ltr">macOS</bdi> برنامج تشغيل <bdi dir="ltr">Apple</bdi> لشرائح <bdi dir="ltr">FTDI</bdi>، وتذكر <bdi dir="ltr">Cisco</bdi> أن منافذ <bdi dir="ltr">USB</bdi> لوحدات التحكم لديها لا تحتاج إلى أي برنامج على <bdi dir="ltr">Mac</bdi>. أما كبلات <bdi dir="ltr">Prolific PL2303</bdi> فتحتاج إلى تطبيق <bdi dir="ltr">PL2303 Serial</bdi> المجاني من <bdi dir="ltr">Prolific</bdi> عبر <bdi dir="ltr">Mac App Store</bdi>، وتحتاج شرائح <bdi dir="ltr">Silicon Labs</bdi> إلى برنامج تشغيل <bdi dir="ltr">Silicon Labs</bdi>.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-cc-3">
+        <h3 id="faq-cc-3">هل يوجد <bdi dir="ltr">PuTTY</bdi> لجهاز <bdi dir="ltr">Mac</bdi> لوحدة تحكم تسلسلية؟</h3>
+        <p>لا ينشر فريق <bdi dir="ltr">PuTTY</bdi> إصدارًا لـ <bdi dir="ltr">Mac</bdi> ويقول إنه يشكّ في أنه سيفعل يومًا. وعلى <bdi dir="ltr">Mac</bdi> يؤدي الأمر <bdi dir="ltr">screen</bdi> المدمج المهمة نفسها: اكتب <bdi dir="ltr">screen</bdi> واسم المنفذ والسرعة في <bdi dir="ltr">Terminal</bdi>.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-cc-4">
+        <h3 id="faq-cc-4">كيف أرسل <bdi dir="ltr">BREAK</bdi> من جهاز <bdi dir="ltr">Mac</bdi>؟</h3>
+        <p>في <bdi dir="ltr">screen</bdi> اضغط <bdi dir="ltr">Ctrl-A</bdi> ثم <bdi dir="ltr">B</bdi>. وفي <bdi dir="ltr">MyXterm</bdi>، لعلامة التبويب التسلسلية زر <bdi dir="ltr">Send BREAK</bdi> واختصار لوحة مفاتيح. ولبقية برامج الطرفية مفتاحها الخاص؛ وتنشر <bdi dir="ltr">Cisco</bdi> جدولًا بها.</p>
+      </section>
+
+      <h2 id="sources">المصادر</h2>
+      <p data-i18n="fact" class="small muted">قُرئت جميعها في 4 ديسمبر 2026. تغيّر الجهات المصنّعة صفحاتها وبرامج تشغيلها؛ فتحقق من المصدر قبل الاعتماد عليه. حالات <bdi dir="ltr">MyXterm</bdi> مأخوذة من <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a> في اليوم نفسه؛ وتعني <q>جزئي</q> أن الميزة تعمل في التطبيق لكنها لم تستوفِ معايير القبول الكاملة بعد.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-cisco-term"><bdi dir="ltr">Cisco</bdi>, <bdi dir="ltr">Troubleshoot and Apply Correct Terminal Emulator Settings for Console Connections</bdi>: <a href="https://www.cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html"><bdi dir="ltr">cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html</bdi></a></li>
+        <li id="s-cisco-usb"><bdi dir="ltr">Cisco C9350 Series Smart Switches Hardware Installation Guide</bdi>, <bdi dir="ltr">Access the CLI through the console port</bdi>: <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/cisco9350/hig/c9350-smart-hig/configuring-the-switch/accessing-the-cli-through-the-console-port.html"><bdi dir="ltr">cisco.com/c/en/us/td/docs/switches/lan/cisco9350/hig/c9350-smart-hig/configuring-the-switch/accessing-the-cli-through-the-console-port.html</bdi></a></li>
+        <li id="s-apple-ftdi"><bdi dir="ltr">Apple</bdi>, <bdi dir="ltr">Technical Note TN2315</bdi>, <bdi dir="ltr">Introducing the Apple AppleUSBFTDI kernel driver</bdi>: <a href="https://developer.apple.com/library/archive/technotes/tn2315/_index.html"><bdi dir="ltr">developer.apple.com/library/archive/technotes/tn2315</bdi></a></li>
+        <li id="s-prolific"><bdi dir="ltr">Prolific Technology</bdi>, <bdi dir="ltr">PL2303 Serial on the Mac App Store</bdi>: <a href="https://apps.apple.com/us/app/pl2303-serial/id1624835354"><bdi dir="ltr">apps.apple.com/us/app/pl2303-serial/id1624835354</bdi></a></li>
+        <li id="s-cisco-break"><bdi dir="ltr">Cisco</bdi>, <bdi dir="ltr">Possible Key Combinations for Break Sequence During Password Recovery</bdi>: <a href="https://www.cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/linked/breakkey.htm"><bdi dir="ltr">cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/linked/breakkey.htm</bdi></a></li>
+        <li id="s-screen">دليل <bdi dir="ltr">GNU Screen</bdi> (نوافذ <bdi dir="ltr">tty</bdi>، <code>break</code>، <code>log</code>، <code>-L</code>، <code>kill</code>): <a href="https://www.gnu.org/software/screen/manual/screen.html"><bdi dir="ltr">gnu.org/software/screen/manual/screen.html</bdi></a></li>
+        <li id="s-putty-faq"><bdi dir="ltr">PuTTY FAQ</bdi>, <bdi dir="ltr">A.3.2 (Mac version)</bdi>: <a href="https://www.chiark.greenend.org.uk/~sgtatham/putty/faq.html"><bdi dir="ltr">chiark.greenend.org.uk</bdi>/<bdi dir="ltr">~sgtatham/putty/faq.html</bdi></a></li>
+        <li id="s-mx-serial">دعم <bdi dir="ltr">MyXterm</bdi> للاتصال التسلسلي: <a href="https://github.com/adramelech/MyXterm/blob/main/crates/serial/src/lib.rs"><bdi dir="ltr">crates/serial/src/lib.rs</bdi></a>، والبند <q><bdi dir="ltr">Serial and Telnet sessions</bdi></q> في <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md"><bdi dir="ltr">CHANGELOG.md</bdi></a>، و<bdi dir="ltr">SER-001</bdi> في <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a></li>
+      </ol>
+      <p class="updated">آخر تحديث <time datetime="2026-12-05">05/12/2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/articles/">المقالات</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/articles/cisco-console-mac-usb-serial" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/cisco-console-mac-usb-serial" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/articles/cisco-console-mac-usb-serial" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/cisco-console-mac-usb-serial" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/cisco-console-mac-usb-serial" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/cisco-console-mac-usb-serial" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/cisco-console-mac-usb-serial" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/cisco-console-mac-usb-serial" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/cisco-console-mac-usb-serial" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/cisco-console-mac-usb-serial" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">Rust</bdi> و<bdi dir="ltr">Cargo</bdi> علامتان تجاريتان لمؤسسة <bdi dir="ltr">Rust Foundation. Docker</bdi> علامة تجارية لشركة <bdi dir="ltr">Docker</bdi>, <bdi dir="ltr">Inc</bdi>.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-05">05/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

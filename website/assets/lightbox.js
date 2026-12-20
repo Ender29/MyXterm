@@ -40,7 +40,9 @@
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      show(index + (event.key === 'ArrowRight' ? 1 : -1));
+      // ArrowRight means the next screenshot in an LTR page and the previous one in an RTL page.
+      const forward = getComputedStyle(document.documentElement).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      show(index + (event.key === forward ? 1 : -1));
     }
   });
   dialog.addEventListener('close', () => opener?.focus());

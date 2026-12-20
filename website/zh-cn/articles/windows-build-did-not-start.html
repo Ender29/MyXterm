@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>为什么我们的 Windows 版本在干净的 Windows 上启动失败 | MyXterm</title>
+  <meta name="description" content="我们的 Windows 下载包在一台干净的 Windows Server 上以 0xC0000135 退出。RUSTFLAGS 如何覆盖了 +crt-static，CI 为什么没发现，以及我们新增的检查。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/windows-build-did-not-start">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/windows-build-did-not-start">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/windows-build-did-not-start">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="为什么我们的 Windows 版本在干净的 Windows 上启动失败 | MyXterm">
+  <meta property="og:description" content="我们的 Windows 下载包在一台干净的 Windows Server 上以 0xC0000135 退出。RUSTFLAGS 如何覆盖了 +crt-static，CI 为什么没发现，以及我们新增的检查。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/windows-build-did-not-start">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="为什么我们的 Windows 版本在干净的 Windows 上启动失败 | MyXterm">
+  <meta name="twitter:description" content="我们的 Windows 下载包在一台干净的 Windows Server 上以 0xC0000135 退出。RUSTFLAGS 如何覆盖了 +crt-static，CI 为什么没发现，以及我们新增的检查。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "干净 Windows 上的 Windows 版本", "item": "https://myxterm.org/zh-cn/articles/windows-build-did-not-start"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "为什么我们的 Windows 版本在干净的 Windows 上启动不了", "description": "我们的 Windows 下载包在一台干净的 Windows Server 上以 0xC0000135 退出。RUSTFLAGS 如何覆盖了 +crt-static，CI 为什么没发现，以及我们新增的检查。", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/windows-build-did-not-start", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/windows-build-did-not-start" hreflang="en" lang="en">English</a><a class="lang-link" href="/ar/articles/windows-build-did-not-start" hreflang="ar" lang="ar">العربية</a><a class="lang-link" href="/de/articles/windows-build-did-not-start" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/windows-build-did-not-start" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/windows-build-did-not-start" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/windows-build-did-not-start" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/windows-build-did-not-start" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/windows-build-did-not-start" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/windows-build-did-not-start" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / 干净 Windows 上的 Windows 版本</p>
+      <article class="doc guide">
+      <h1>为什么我们的 Windows 版本在干净的 Windows 上启动不了</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-01">2026-12-01</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p><strong>简短版本。</strong>由我们的发布工作流构建的每个 Windows 下载包都依赖 <code>VCRUNTIME140.dll</code>，所以在没有安装 Visual C++ 可再发行组件包的 Windows 上，它会在绘制任何界面之前以 0xC0000135 退出。我们的 <code>.cargo/config.toml</code> 要求使用静态 C 运行库，但发布工作流设置了 <code>RUSTFLAGS</code>，而 Cargo 一旦见到它，就会忽略配置文件中的标志。CI 一直没发现，因为构建机器上装有可再发行组件包。2026年11月30日，一台没有它的实验室服务器发现了这个问题。</p>
+      </div>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#symptom">现象</a></li><li><a href="#cause">原因</a></li><li><a href="#ci">为什么 CI 是绿的</a></li><li><a href="#fix">修复</a></li><li><a href="#after">修复之后</a></li><li><a href="#lessons">我们在测试方式上做了哪些改变</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="symptom">现象</h2>
+      <p>2026年11月30日，我们在实验室的一台 Windows Server 2022 虚拟机（build 20348）上装了 OpenSSH Server，以便从 Mac 通过 SSH 运行 Windows 检查。我们运行的第一件事，是最新发布构建中的便携版 zip。<code>myxterm.exe --version</code> 什么也没有输出，退出码为 0xC0000135。<code>--self-check</code> 也是一样。</p>
+      <p>0xC0000135 是 <code>STATUS_DLL_NOT_FOUND</code>：Windows 无法加载程序导入的某个 DLL，所以程序连第一行代码都没有执行。<code>myxterm.exe</code> 的导入表里列出了 <code>VCRUNTIME140.dll</code>，这是随 Visual C++ 可再发行组件包提供的 Microsoft C 运行库。全新安装的 Windows Server 上没有它。zip、MSI 和 Microsoft Store 软件包使用的是同一个 exe，所以三者都受影响。</p>
+      <p class="small muted">PowerShell 会把这个退出码显示为 <code>-1073741515</code>：同样的 32 位，按有符号数来读。</p>
+
+      <h2 id="cause">原因：一个环境变量</h2>
+      <p>用 MSVC 工具链为 Windows 构建的 Rust 程序，除非你要求 <code>+crt-static</code>，否则会以动态方式链接 C 运行库 <a class="src" href="#s-rust-crt">[3]</a>。我们已经在 <code>.cargo/config.toml</code> 里提出了这个要求：</p>
+      <pre data-i18n="skip"><code>[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]</code></pre>
+      <p>发布工作流给每个作业都设置了 <code>RUSTFLAGS: -D warnings</code>，这样一来有警告就会让构建失败。Cargo 只会从一个来源读取额外的编译器标志。如果设置了 <code>RUSTFLAGS</code>，配置文件中的 <code>rustflags</code> 不会被合并进来，而是被忽略 <a class="src" href="#s-cargo-config">[4]</a>。因此，我们的发布构建只用了 <code>-D warnings</code>，没有别的标志，C 运行库也就被链接成了 DLL。</p>
+      <figure class="diagram">
+        <svg data-i18n="diagram" role="img" aria-labelledby="dgw-title dgw-desc" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+          <title id="dgw-title">静态 C 运行库标志是在哪里丢失的</title>
+          <desc id="dgw-desc">Cargo 使用工作流中的 RUSTFLAGS，忽略 .cargo/config.toml 中的 rustflags。于是 exe 导入了 VCRUNTIME140.dll。它在装有 Visual C++ 可再发行组件包的构建机器上能启动，在干净的 Windows 上则失败。</desc>
+          <defs><marker id="dgw-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="dg-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="dg-box" x="20" y="20" width="320" height="64" rx="8"/>
+          <text class="dg-mono" x="36" y="46" data-i18n="skip">.cargo/config.toml</text>
+          <text class="dg-small" x="36" y="70">要求 +crt-static：被忽略</text>
+          <rect class="dg-accent" x="380" y="20" width="320" height="64" rx="8"/>
+          <text class="dg-mono" x="396" y="46" data-i18n="skip">RUSTFLAGS="-D warnings"</text>
+          <text class="dg-small" x="396" y="70">由发布工作流设置：生效</text>
+          <line class="dg-line" x1="540" y1="84" x2="400" y2="122" marker-end="url(#dgw-ah)"/>
+          <line class="dg-dash" x1="180" y1="84" x2="320" y2="122"/>
+          <rect class="dg-box" x="200" y="124" width="320" height="56" rx="8"/>
+          <text class="dg-mono" x="216" y="148" data-i18n="skip">myxterm.exe</text>
+          <text class="dg-small" x="216" y="170">导入 VCRUNTIME140.dll</text>
+          <line class="dg-line" x1="300" y1="180" x2="190" y2="220" marker-end="url(#dgw-ah)"/>
+          <line class="dg-line" x1="420" y1="180" x2="530" y2="220" marker-end="url(#dgw-ah)"/>
+          <rect class="dg-ok" x="20" y="222" width="320" height="60" rx="8"/>
+          <text class="dg-ok-text" x="36" y="248">构建机器：能启动</text>
+          <text class="dg-small" x="36" y="270">已安装可再发行组件包</text>
+          <rect class="dg-prod" x="380" y="222" width="320" height="60" rx="8"/>
+          <text class="dg-prod-text" x="396" y="248">干净的 Windows：0xC0000135</text>
+          <text class="dg-small" x="396" y="270">系统中没有 VCRUNTIME140.dll</text>
+        </svg>
+        <figcaption>配置文件里的标志输给了环境变量，而且只有没有这个运行库的机器才能发现。</figcaption>
+      </figure>
+      <p>我们早就知道这个陷阱。两天前，也就是 11月28日，同一台实验室服务器上的第一次运行就失败了，提示 <q>VCRUNTIME140.dll was not found</q>。那次修复（提交 <a href="https://github.com/adramelech/MyXterm/commit/ae3070e">ae3070e</a>）把这个标志加进了配置文件、主 CI 工作流以及发布工作流的 <code>RUSTFLAGS</code>，并让主 CI 在 exe 仍然导入该 DLL 时失败。同一天，发布工作流经过重写，加入了 .deb、.rpm、AppImage、.dmg 和 .msi 软件包（提交 <a href="https://github.com/adramelech/MyXterm/commit/503740a">503740a</a>），而这次重写把那行 <code>RUSTFLAGS</code> 换成了单纯的 <code>-D warnings</code>。发布工作流里没有导入检查，所以没有任何东西报错。</p>
+
+      <h2 id="ci">为什么 CI 是绿的</h2>
+      <p>发布工作流确实启动了 exe：构建完成后，它在 Windows runner 上运行了 <code>myxterm.exe --version</code>。这一步通过了，因为托管的 Windows runner 上装有 Visual C++ 可再发行组件包。在装齐了所有运行库的机器上做启动测试，几乎证明不了什么：它说明不了没有这些运行库的机器上会怎样。</p>
+
+      <h2 id="fix">修复</h2>
+      <p>Pull request #48 于 2026年11月30日合并 <a class="src" href="#s-pr48">[1]</a>，在 <code>release-build.yml</code> 中改了两处：</p>
+      <ul>
+        <li>Windows 发布构建自己把该标志加进 <code>RUSTFLAGS</code>，与 <code>-D warnings</code> 放在一起。</li>
+        <li>如果 <code>myxterm.exe</code> 或 RDP 辅助程序里仍然出现 <code>VCRUNTIME140.dll</code>，打包步骤就会失败。它不需要运行 exe，所以 runner 上已安装的运行库无法掩盖这个问题。</li>
+      </ul>
+      <pre data-i18n="skip"><code>if [[ "$RUNNER_OS" == Windows ]]; then
+  export RUSTFLAGS="$RUSTFLAGS -C target-feature=+crt-static"
+fi
+...
+for exe in target/release/myxterm.exe target/release/myxterm-rdp-engine.exe; do
+  if [ -f "$exe" ] &amp;&amp; grep -a -i -q 'vcruntime140\.dll' "$exe"; then
+    echo "::error::$exe imports VCRUNTIME140.dll: it would not start on a clean Windows"; exit 1
+  fi
+done</code></pre>
+      <p>在二进制文件中搜索 DLL 名称的做法比较粗糙，但主 CI 本来就在用同样的检查，它不需要 runner 上额外的工具，而且出错的方向是对的：误报会拦住一次发布，漏报则不可能悄悄溜过去。</p>
+
+      <h2 id="after">修复之后</h2>
+      <p>我们在同一台实验室服务器上运行了该 pull request 的构建 <a class="src" href="#s-lab">[2]</a>：</p>
+      <ul>
+        <li><code>--version</code> 退出码为 0。</li>
+        <li><code>--self-check</code> 在已登录的桌面会话中 7 项检查全部通过，包括启动 RDP 辅助程序，以及在 Credential Manager 中存储、读回并删除一个测试条目。</li>
+        <li>通过 SSH 密钥登录时，Credential Manager 检查会以 <code>ERROR_NO_SUCH_LOGON_SESSION</code> 失败。Windows 不会给使用密钥的网络登录提供凭据库，所以 MyXterm 拒绝在那里存储机密，也不会退回到文件。这是预期的行为，现在我们也知道它是什么样子了。</li>
+      </ul>
+
+      <h2 id="lessons">我们在测试方式上做了哪些改变</h2>
+      <ul>
+        <li><strong>干净的机器是测试环境的一部分。</strong>实验室里的 Windows 服务器没有安装 Visual C++ 可再发行组件包，我们特意保持这样，就是为了做这项检查。</li>
+        <li><strong>修复需要在缺陷出货的地方测试。</strong>11月28日的修复只把导入检查加到了主 CI。下载包来自发布工作流，所以回归就是从那里漏过去的。现在两个工作流都会检查。</li>
+        <li><strong>检查产物，而不是 runner。</strong>导入检查看的是我们实际发布的东西。在构建机器上启动一次只是冒烟测试，不能当作证明。</li>
+        <li><strong>可被覆盖的设置也要有测试。</strong>配置文件里的标志可能被环境变量悄悄替换，光在旁边写一句注释不够，还要检查输出结果。</li>
+      </ul>
+      <p>在修复之前，发布工作流产出的每个 Windows 下载包都有这个缺陷。如果你试过其中一个但没能启动，当前的预览版已经包含修复；<a href="/zh-cn/download-windows">Windows 下载页面</a>提供这些版本。</p>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">阅读日期：2026年12月1日。Pull request、提交和实验室日志都在 MyXterm 仓库中。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-pr48">Pull request #48，<q>Windows release builds need no Visual C++ runtime again</q>：<a href="https://github.com/adramelech/MyXterm/pull/48">github.com/adramelech/MyXterm/pull/48</a>，提交 <a href="https://github.com/adramelech/MyXterm/commit/c3cc388">c3cc388</a></li>
+        <li id="s-lab">2026年11月30日实验室日志，第 1 节：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/testing/LAB_2026-11-30.md">docs/testing/LAB_2026-11-30.md</a></li>
+        <li id="s-rust-crt">The Rust Reference，静态和动态 C 运行库：<a href="https://doc.rust-lang.org/reference/linkage.html#static-and-dynamic-c-runtimes">doc.rust-lang.org/reference/linkage.html</a></li>
+        <li id="s-cargo-config">The Cargo Book，配置，<code>build.rustflags</code>：<a href="https://doc.rust-lang.org/cargo/reference/config.html#buildrustflags">doc.rust-lang.org/cargo/reference/config.html</a></li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-01">2026-12-01</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/windows-build-did-not-start" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/windows-build-did-not-start" hreflang="ar" lang="ar">العربية</a></li><li><a href="/de/articles/windows-build-did-not-start" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/windows-build-did-not-start" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/windows-build-did-not-start" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/windows-build-did-not-start" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/windows-build-did-not-start" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/windows-build-did-not-start" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/windows-build-did-not-start" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/windows-build-did-not-start" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Microsoft、Windows、Windows Server、Visual C++ 和 PowerShell 是 Microsoft Corporation 的商标。Rust 和 Cargo 是 Rust Foundation 的商标。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-01">2026-12-01</time></p>
+    </div>
+  </footer>
+</body>
+</html>

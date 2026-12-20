@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>SSH والاتصال التسلسلي وTelnet لمهندسي الشبكات | MyXterm</title>
+  <meta name="description" content="إعدادات وحدة التحكم ومحوّلات USB التسلسلية وTelnet وخوارزميات SSH القديمة والأوامر الجماعية وسجلات الجلسات وSCP لأجهزة التوجيه والمبدّلات.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/ar/docs/guides/network-engineer-ssh-serial-telnet">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/docs/guides/network-engineer-ssh-serial-telnet">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/docs/guides/network-engineer-ssh-serial-telnet">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="SSH والاتصال التسلسلي وTelnet لمهندسي الشبكات | MyXterm">
+  <meta property="og:description" content="إعدادات وحدة التحكم ومحوّلات USB التسلسلية وTelnet وخوارزميات SSH القديمة والأوامر الجماعية وسجلات الجلسات وSCP لأجهزة التوجيه والمبدّلات.">
+  <meta property="og:url" content="https://myxterm.org/ar/docs/guides/network-engineer-ssh-serial-telnet">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MyXterm على جهاز Mac: جلسة SSH مقسّمة إلى جزأين بجانب لوحة Files (SFTP).">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SSH والاتصال التسلسلي وTelnet لمهندسي الشبكات | MyXterm">
+  <meta name="twitter:description" content="إعدادات وحدة التحكم ومحوّلات USB التسلسلية وTelnet وخوارزميات SSH القديمة والأوامر الجماعية وسجلات الجلسات وSCP لأجهزة التوجيه والمبدّلات.">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "الوثائق", "item": "https://myxterm.org/ar/docs/"}, {"@type": "ListItem", "position": 3, "name": "الأدلة", "item": "https://myxterm.org/ar/docs/guides/"}, {"@type": "ListItem", "position": 4, "name": "SSH والاتصال التسلسلي وTelnet لمهندسي الشبكات", "item": "https://myxterm.org/ar/docs/guides/network-engineer-ssh-serial-telnet"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "Article", "headline": "SSH والاتصال التسلسلي وTelnet لمهندسي الشبكات: إعداد عملي", "description": "إعدادات وحدة التحكم ومحوّلات USB التسلسلية وTelnet وخوارزميات SSH القديمة والأوامر الجماعية وسجلات الجلسات وSCP لأجهزة التوجيه والمبدّلات.", "datePublished": "2026-12-01", "dateModified": "2026-12-06", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/docs/guides/network-engineer-ssh-serial-telnet", "image": "https://myxterm.org/assets/crops/highlight-detail.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما إعدادات الطرفية التي أستخدمها لمنفذ وحدة التحكم في Cisco؟", "acceptedAnswer": {"@type": "Answer", "text": "9600 بت في الثانية، و8 بتات بيانات، وبلا تكافؤ، وبت إيقاف واحد، وبلا تحكم في التدفق، وتُكتب غالبًا 9600 8N1. هذا ما توصي به مذكرة Cisco لاستكشاف الأخطاء في وحدات التحكم الخاصة بأجهزة التوجيه."}}, {"@type": "Question", "name": "لماذا يقول SSH إنه لم يجد طريقة تبادل مفاتيح مطابقة (no matching key exchange method found)؟", "acceptedAnswer": {"@type": "Answer", "text": "لأن الجهاز لا يعرض سوى خوارزميات لم يعد OpenSSH لديك يفعّلها افتراضيًا. أضف الخوارزمية القديمة لذلك المضيف وحده، مثل KexAlgorithms +diffie-hellman-group1-sha1 في كتلة Host، ولا تضعها أبدًا تحت Host *."}}, {"@type": "Question", "name": "كيف أشغّل الأمر نفسه على عدة مبدّلات بأمان؟", "acceptedAnswer": {"@type": "Answer", "text": "جمّد قائمة الأهداف، وشغّل على جهاز تجريبي واحد أولًا، واقرأ مخرجاته، ثم تابع على دفعات صغيرة، وتوقف عند أي خطأ أو مخرجات غير متوقعة. وللتغييرات التي قد تقطع اتصالك استخدم commit مؤكدًا أو إعادة تشغيل مجدولة."}}, {"@type": "Question", "name": "كيف أنسخ ملفًا إلى مبدّل لا يدعم SFTP؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم SCP إذا كان الجهاز يدعمه. ومع OpenSSH 9.0 أو أحدث أضف -O ليستخدم scp البروتوكول القديم. وTFTP وZMODEM خياران آخران. قارن المجموع الاختباري بعد النقل."}}, {"@type": "Question", "name": "هل استخدام Telnet آمن؟", "acceptedAnswer": {"@type": "Answer", "text": "يرسل Telnet كل شيء، بما فيه كلمات المرور، كنص صريح. لا تستخدمه إلا في شبكة إدارة معزولة أو مختبر محلي، ويفضل عبر مضيف وسيط في تلك الشبكة، ولا تستخدمه أبدًا مع كلمة مرور تستخدمها في مكان آخر."}}, {"@type": "Question", "name": "ما أدوات الطرفية التي تدعم وحدات التحكم التسلسلية وTelnet؟", "acceptedAnswer": {"@type": "Answer", "text": "تذكر PuTTY وSecureCRT وXshell وWindTerm وMobaXterm وTabby وelecterm كلا الاتصال التسلسلي وTelnet؛ أما mRemoteNG فتذكر Telnet دون الاتصال التسلسلي. وفي SecureCRT وXshell وWindTerm وMobaXterm وmRemoteNG أيضًا طريقة مدمجة لإرسال أمر واحد إلى عدة جلسات مفتوحة. ولدى MyXterm الاتصال التسلسلي وTelnet كذلك، لكن دعمه للاتصال التسلسلي لم يُختبر بعد على عتاد USB حقيقي."}}]}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/ar/"><bdi dir="ltr">MyXterm</bdi></a>
+      <nav class="site-nav" aria-label="الرئيسية">
+        <ul>
+          <li><a href="/ar/docs/" aria-current="true">الوثائق</a></li>
+          <li><a href="/ar/articles/">المقالات</a></li>
+          <li><a href="/ar/alternatives">مقارنة</a></li>
+          <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+          <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+          <li><a href="/ar/news">الأخبار</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="اللغة: العربية AR"><span class="lang-name" lang="ar">العربية</span><span class="lang-code" aria-hidden="true">AR</span></summary><nav aria-label="اللغة"><a class="lang-link" href="/docs/guides/network-engineer-ssh-serial-telnet" hreflang="en" lang="en">English</a><a class="lang-link" href="/de/docs/guides/network-engineer-ssh-serial-telnet" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/docs/guides/network-engineer-ssh-serial-telnet" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/docs/guides/network-engineer-ssh-serial-telnet" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/docs/guides/network-engineer-ssh-serial-telnet" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/docs/guides/network-engineer-ssh-serial-telnet" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/docs/guides/network-engineer-ssh-serial-telnet" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/docs/guides/network-engineer-ssh-serial-telnet" hreflang="uk" lang="uk">Українська</a><a class="lang-link" href="/zh-cn/docs/guides/network-engineer-ssh-serial-telnet" hreflang="zh-CN" lang="zh-CN">简体中文</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/ar/download">تنزيل</a>
+      <details class="mobile-menu"><summary>القائمة</summary><nav aria-label="القائمة الرئيسية للجوال"><a href="/ar/docs/">الوثائق</a><a href="/ar/articles/">المقالات</a><a href="/ar/alternatives">مقارنة</a><a href="/ar/faq">الأسئلة الشائعة</a><a href="/ar/roadmap">خارطة الطريق</a><a href="/ar/news">الأخبار</a><a href="https://github.com/adramelech/MyXterm"><bdi dir="ltr">GitHub</bdi></a><div><button class="theme-toggle" type="button" aria-label="المظهر: النظام" title="المظهر: النظام" data-label-light="المظهر: فاتح" data-label-dark="المظهر: داكن"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">واجهة التطبيق ومتتبّع المشكلات على GitHub باللغة الإنجليزية. نقرأ المشكلات بالإنجليزية (ويمكنك الكتابة بالروسية أيضًا).</p>
+      <p class="breadcrumbs"><a href="/ar/">الرئيسية</a> / <a href="/ar/docs/">التوثيق</a> / <a href="/ar/docs/guides/">الأدلة</a> / <bdi dir="ltr">SSH</bdi> والاتصال التسلسلي و<bdi dir="ltr">Telnet</bdi> لمهندسي الشبكات</p>
+      <article class="doc guide">
+      <h1><bdi dir="ltr">SSH</bdi> والاتصال التسلسلي و<bdi dir="ltr">Telnet</bdi> لمهندسي الشبكات: إعداد عملي</h1>
+      <p class="guide-meta">بقلم <bdi dir="ltr">Pavel Stegnii</bdi> · نُشر في <time datetime="2026-12-01">01/12/2026</time> · <a href="/ar/docs/guides/">كل الأدلة</a></p>
+      <div class="tldr">
+        <p><strong>الجواب المختصر.</strong> تتطلب أجهزة الشبكات من الطرفية أكثر مما تتطلبه الخوادم: وحدة تحكم تسلسلية مع <bdi dir="ltr">BREAK</bdi> حقيقي، و<bdi dir="ltr">Telnet</bdi> لخوادم وحدات التحكم والأجهزة القديمة، وخوارزميات <bdi dir="ltr">SSH</bdi> القديمة تُفعَّل لكل جهاز على حدة (وليس عامًا أبدًا)، وطريقة لتشغيل أمر واحد على أجهزة كثيرة تبدأ بجهاز تجريبي واحد، وسجلات جلسات مفعّلة قبل أن تحتاجها، و<bdi dir="ltr">SCP</bdi> عندما يرفض الجهاز <bdi dir="ltr">SFTP</bdi>.</p>
+      </div>
+
+      <p>يفترض عميل <bdi dir="ltr">SSH</bdi> لمسؤول النظام أن الطرف الآخر جهاز <bdi dir="ltr">Linux</bdi>: صدفة و<bdi dir="ltr">SFTP</bdi> و<bdi dir="ltr">OpenSSH</bdi> حديث. وتنقض أجهزة الشبكات كل هذه الافتراضات. المبدّل الذي تنقذه ليس له عنوان <bdi dir="ltr">IP</bdi> بعد. وجدار الحماية في الفرع يتكلم لهجة <bdi dir="ltr">SSH</bdi> من 2012. والراوتر يقبل <bdi dir="ltr">SCP</bdi> لكنه يرد على <bdi dir="ltr">SFTP</bdi> بـ “<bdi dir="ltr">subsystem request failed</bdi>”. والتغيير الذي توشك على إجرائه قد يقطع الجلسة نفسها التي تكتبه فيها.</p>
+      <p>يستعرض هذا الدليل الإعداد الذي يصلح لمثل هذا اليوم، بالأوامر والإعدادات التي ستكتبها فعلًا.</p>
+
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#serial">وحدات التحكم التسلسلية</a></li><li><a href="#telnet"><bdi dir="ltr">Telnet</bdi></a></li><li><a href="#legacy"><bdi dir="ltr">SSH</bdi> القديم</a></li><li><a href="#pagers">التصفح الصفحي للمخرجات</a></li><li><a href="#bulk">أمر واحد على عدة أجهزة</a></li><li><a href="#logs">سجلات الجلسات</a></li><li><a href="#files">نقل الملفات</a></li><li><a href="#x11"><bdi dir="ltr">X11</bdi></a></li><li><a href="#tools">ما تقدمه الأدوات</a></li><li><a href="#checklist">قائمة التحقق</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+
+      <h2 id="serial">وحدات التحكم التسلسلية: الكابل الذي تلجأ إليه حين لا ينفع غيره</h2>
+      <p>منفذ وحدة التحكم <bdi dir="ltr">(console port)</bdi> هو الطريقة التي تهيّئ بها الجهاز عند أول تشغيل، وتستعيد بها كلمة المرور، وتراقب بها إقلاعه بعد ترقية فاشلة. تذكر مذكرة <bdi dir="ltr">Cisco</bdi> الخاصة باستكشاف الأخطاء الإعدادات الملائمة لمعظم الأجهزة: 9600 بت في الثانية، و8 بتات بيانات، وبلا تكافؤ، وبت إيقاف واحد، وبلا تحكم في التدفق <a class="src" href="#s-cisco">[1]</a>. يختصرها الناس إلى “<bdi dir="ltr">9600 8N1</bdi>”. إذا ظهرت رموز مشوشة فجرّب 115200، فبعض المنصات تأتي بهذه السرعة، وقد يكون أحدهم غيّر السرعة.</p>
+      <figure class="diagram">
+        <svg data-i18n="diagram" role="img" aria-labelledby="dg5-title dg5-desc" viewBox="0 0 720 270" xmlns="http://www.w3.org/2000/svg">
+          <title id="dg5-title">طريقتان للوصول إلى منفذ وحدة التحكم</title>
+          <desc id="dg5-desc">مباشرة: حاسوب محمول، ومحوّل <bdi dir="ltr">USB</bdi> إلى تسلسلي، وكابل <bdi dir="ltr">Rollover</bdi>، ومنفذ وحدة التحكم في الجهاز. عن بُعد: يتصل الحاسوب المحمول عبر <bdi dir="ltr">SSH</bdi> أو <bdi dir="ltr">Telnet</bdi> بخادم وحدات التحكم، الذي له خطوط تسلسلية إلى عدة أجهزة.</desc>
+          <defs><marker id="dg5-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="dg-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <text class="dg-head" x="20" y="28">مباشر</text>
+          <rect class="dg-box" x="20" y="40" width="150" height="60" rx="8"/><text x="95" y="75" text-anchor="middle">حاسوب محمول</text>
+          <rect class="dg-box" x="210" y="40" width="150" height="60" rx="8"/><text x="285" y="66" text-anchor="middle"><bdi dir="ltr">USB</bdi>-تسلسلي</text><text class="dg-small" x="285" y="86" text-anchor="middle">محوّل</text>
+          <rect class="dg-box" x="400" y="40" width="130" height="60" rx="8"/><text x="465" y="66" text-anchor="middle"><bdi dir="ltr">Rollover</bdi></text><text class="dg-small" x="465" y="86" text-anchor="middle">كابل</text>
+          <rect class="dg-accent" x="570" y="40" width="130" height="60" rx="8"/><text x="635" y="66" text-anchor="middle">وحدة التحكم</text><text class="dg-small" x="635" y="86" text-anchor="middle">منفذ</text>
+          <line class="dg-line" x1="170" y1="70" x2="206" y2="70" marker-end="url(#dg5-ah)"/>
+          <line class="dg-line" x1="360" y1="70" x2="396" y2="70" marker-end="url(#dg5-ah)"/>
+          <line class="dg-line" x1="530" y1="70" x2="566" y2="70" marker-end="url(#dg5-ah)"/>
+          <text class="dg-head" x="20" y="146">عن بُعد</text>
+          <rect class="dg-box" x="20" y="158" width="150" height="60" rx="8"/><text x="95" y="193" text-anchor="middle">حاسوب محمول</text>
+          <rect class="dg-box" x="290" y="158" width="170" height="60" rx="8"/><text x="375" y="184" text-anchor="middle">خادم وحدات التحكم</text><text class="dg-small" x="375" y="204" text-anchor="middle">منفذ <bdi dir="ltr">TCP</bdi> واحد لكل خط</text>
+          <line class="dg-line" x1="170" y1="188" x2="286" y2="188" marker-end="url(#dg5-ah)"/>
+          <text class="dg-small" x="230" y="176" text-anchor="middle"><bdi dir="ltr">SSH</bdi> أو <bdi dir="ltr">Telnet</bdi></text>
+          <rect class="dg-accent" x="520" y="140" width="180" height="30" rx="6"/><text class="dg-small" x="610" y="160" text-anchor="middle">وحدة تحكم <bdi dir="ltr">core-sw-01</bdi></text>
+          <rect class="dg-accent" x="520" y="176" width="180" height="30" rx="6"/><text class="dg-small" x="610" y="196" text-anchor="middle">وحدة تحكم <bdi dir="ltr">fw-edge-01</bdi></text>
+          <rect class="dg-accent" x="520" y="212" width="180" height="30" rx="6"/><text class="dg-small" x="610" y="232" text-anchor="middle">وحدة تحكم <bdi dir="ltr">rtr-wan-01</bdi></text>
+          <line class="dg-line" x1="460" y1="180" x2="516" y2="155" marker-end="url(#dg5-ah)"/>
+          <line class="dg-line" x1="460" y1="188" x2="516" y2="191" marker-end="url(#dg5-ah)"/>
+          <line class="dg-line" x1="460" y1="196" x2="516" y2="227" marker-end="url(#dg5-ah)"/>
+        </svg>
+        <figcaption>مباشرة عبر محوّل <bdi dir="ltr">USB</bdi>، أو عن بُعد عبر خادم وحدات التحكم الذي يربط كل خط تسلسلي بمنفذ شبكة.</figcaption>
+      </figure>
+      <p>المحوّل هو أكثر ما يضيّع الوقت:</p>
+      <ul>
+        <li><strong><bdi dir="ltr">macOS</bdi>:</strong> استخدم الجهاز <code>/dev/cu.usbserial-…</code> لا <code>/dev/tty.usbserial-…</code>. فالجهاز <code>tty.</code> ينتظر إشارة حامل لا يرسلها منفذ وحدة التحكم أبدًا، فتتعلق الجلسة.</li>
+        <li><strong><bdi dir="ltr">Linux</bdi>:</strong> يكون المحوّل عادةً <code>/dev/ttyUSB0</code>، أو <code>/dev/ttyACM0</code> لوحدات التحكم عبر <bdi dir="ltr">USB</bdi> المدمجة في الجهاز. تعني “<bdi dir="ltr">Permission denied</bdi>” أن مستخدمك ليس في المجموعة المالكة له: <code>dialout</code> في <bdi dir="ltr">Debian</bdi> و<bdi dir="ltr">Ubuntu</bdi>، و<code>uucp</code> في <bdi dir="ltr">Arch</bdi>. أضف نفسك إليها ثم سجّل الخروج وأعد الدخول.</li>
+        <li><strong><bdi dir="ltr">Windows</bdi>:</strong> هو منفذ <bdi dir="ltr">COM</bdi>، ويتغير رقمه عند التوصيل بمنفذ <bdi dir="ltr">USB</bdi> آخر. افتح <bdi dir="ltr">Device Manager</bdi> قبل أن تلوم الكابل.</li>
+      </ul>
+      <p>إشارة <bdi dir="ltr">BREAK</bdi> أهم مما تبدو. في كثير من أجهزة التوجيه تنقلك <bdi dir="ltr">BREAK</bdi> أثناء الإقلاع إلى <bdi dir="ltr">ROM monitor</bdi>، وهنا تبدأ استعادة كلمة المرور. أما الطرفية التي لا ترسل <bdi dir="ltr">BREAK</bdi> صحيحة (وهي حالة على الخط وليست حرفًا) فتتركك أمام جهاز لا يمكنك الدخول إليه.</p>
+
+      <h2 id="telnet"><bdi dir="ltr">Telnet</bdi> ما زال موجودًا، فاحصره</h2>
+      <p>ستصادف <bdi dir="ltr">Telnet</bdi> في خوادم وحدات التحكم، وفي المحاكيات المخبرية، وفي معدات أقدم من بعض زملائك. وهو يرسل كل شيء، بما فيه كلمات المرور، كنص صريح. هذا مقبول في شبكة إدارة معزولة أو مختبر على جهازك. وغير مقبول عبر شبكة <bdi dir="ltr">LAN</bdi> في المكتب.</p>
+      <p>قواعد عملية: صِل إلى الأجهزة التي تدعم <bdi dir="ltr">Telnet</bdi> فقط عبر مضيف وسيط في شبكة الإدارة بدل الاتصال المباشر؛ واجعل علامة التبويب تعرض “غير مشفّر” حتى لا يظنها أحد <bdi dir="ltr">SSH</bdi>؛ ولا تعِد استخدام كلمة مرور على جهاز <bdi dir="ltr">Telnet</bdi> إذا كنت تستخدمها في أي مكان مشفّر.</p>
+
+      <h2 id="legacy"><bdi dir="ltr">SSH</bdi> القديم على الأجهزة القديمة</h2>
+      <p>يعطّل <bdi dir="ltr">OpenSSH</bdi> الحديث خوارزميات ما زالت الأجهزة القديمة بحاجة إليها. فمنذ <bdi dir="ltr">OpenSSH 8.8</bdi> (26 سبتمبر 2021) تُعطَّل افتراضيًا توقيعات <bdi dir="ltr">RSA</bdi> مع <bdi dir="ltr">SHA-1</bdi> (<code>ssh-rsa</code>) <a class="src" href="#s-ssh88">[2]</a>، وقد أُسقطت قبل ذلك عمليات تبادل مفاتيح أقدم. والنتيجة رفض قبل أن ترى مطالبة تسجيل الدخول:</p>
+      <pre><code>Unable to negotiate with 192.0.2.50 port 22: no matching key exchange method found.
+Their offer: diffie-hellman-group1-sha1</code></pre>
+      <p>الحل هو إضافة الخوارزمية القديمة لذلك المضيف وحده. تُلحق العلامة <code>+</code> الخوارزمية بالقائمة الافتراضية بدل استبدالها، فتبقى الخوارزميات الحديثة هي المفضلة <a class="src" href="#s-legacy">[3]</a>:</p>
+      <pre><code>Host branch-fw-01
+    HostName 192.0.2.50
+    KexAlgorithms +diffie-hellman-group1-sha1
+    HostKeyAlgorithms +ssh-rsa
+    PubkeyAcceptedAlgorithms +ssh-rsa</code></pre>
+      <p>لا تضع ذلك تحت <code>Host *</code>، فأنت بذلك تضعف كل اتصال لإصلاح جهاز واحد. ويصف <bdi dir="ltr">OpenSSH</bdi> نفسه <bdi dir="ltr">group1</bdi> بأنها ضعيفة، ويقول إن إعادة تفعيل هذه الخوارزميات حل مؤقت إلى أن يُرقّى الجهاز <a class="src" href="#s-legacy">[3]</a>. احتفظ بقائمة بالأجهزة التي تحتاج إلى ذلك؛ فهي أيضًا قائمة الترقيات لديك.</p>
+
+      <h2 id="pagers">عطّل التصفح الصفحي قبل أن تلتقط أي مخرجات</h2>
+      <p>تعرض واجهات <bdi dir="ltr">CLI</bdi> في أجهزة الشبكات المخرجات الطويلة صفحةً صفحة مع <code>--More--</code>، وهذا يفسد النسخ والتسجيل والسكربتات. عطّله للجلسة: <code>terminal length 0</code> في <bdi dir="ltr">Cisco IOS</bdi> وما يشبهه، و<code>set cli screen-length 0</code> في <bdi dir="ltr">Junos</bdi>، أو مرّر أمرًا واحدًا عبر <code>| no-more</code> في <bdi dir="ltr">Junos</bdi>. وإذا كانت طرفيتك تستطيع إرسال أمر بعد تسجيل الدخول فضع أمر التصفح الصفحي هناك.</p>
+
+      <h2 id="bulk">أمر واحد على عدة أجهزة: الجهاز التجريبي أولًا</h2>
+      <p>عاجلًا أو آجلًا ستحتاج إلى فحص الشيء نفسه أو تغييره على أربعين مبدّلًا. وهناك أداتان مختلفتان تمامًا لذلك، والخلط بينهما هو ما تبدأ به الأعطال.</p>
+      <ul>
+        <li><strong>الكتابة المتزامنة</strong> ترسل ضغطات المفاتيح إلى عدة جلسات مفتوحة في وقت واحد. وهي مفيدة للعمل التفاعلي على جهازين أو ثلاثة متشابهة. لكنها خطرة في التغييرات: فأنت لا ترى المخرجات الأربعين، وأي خطأ كتابي يصل إلى الجميع دفعة واحدة.</li>
+        <li><strong><bdi dir="ltr">Run on N hosts</bdi></strong> ترسل أمرًا واحدًا إلى قائمة وتجمع النتائج لكل جهاز. وهذا ما تريده للتغييرات، بشرط أن تبدأ صغيرًا.</li>
+      </ul>
+      <figure class="diagram">
+        <svg data-i18n="diagram" role="img" aria-labelledby="dg6-title dg6-desc" viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg">
+          <title id="dg6-title">تشغيل يبدأ بجهاز تجريبي على عدة أجهزة</title>
+          <desc id="dg6-desc">عاين قائمة الأهداف، ثم شغّل على جهاز تجريبي واحد، واقرأ نتيجته، ثم تابع على دفعات إلى بضعة أجهزة ثم إلى الباقي. وأي مخرجات غير متوقعة في أي خطوة توقف التشغيل.</desc>
+          <defs><marker id="dg6-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="dg-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="dg-box" x="20" y="40" width="140" height="80" rx="8"/><text class="dg-head" x="90" y="74" text-anchor="middle">معاينة</text><text class="dg-small" x="90" y="98" text-anchor="middle">40 هدفًا، مجمّدة</text>
+          <rect class="dg-accent" x="200" y="40" width="140" height="80" rx="8"/><text class="dg-head" x="270" y="74" text-anchor="middle">جهاز تجريبي</text><text class="dg-small" x="270" y="98" text-anchor="middle">جهاز واحد</text>
+          <rect class="dg-box" x="380" y="40" width="140" height="80" rx="8"/><text class="dg-head" x="450" y="74" text-anchor="middle">الدفعة 2</text><text class="dg-small" x="450" y="98" text-anchor="middle">4 أجهزة</text>
+          <rect class="dg-box" x="560" y="40" width="140" height="80" rx="8"/><text class="dg-head" x="630" y="74" text-anchor="middle">الدفعة 3</text><text class="dg-small" x="630" y="98" text-anchor="middle">الأجهزة الـ35 الأخرى</text>
+          <line class="dg-line" x1="160" y1="80" x2="196" y2="80" marker-end="url(#dg6-ah)"/>
+          <line class="dg-line" x1="340" y1="80" x2="376" y2="80" marker-end="url(#dg6-ah)"/>
+          <line class="dg-line" x1="520" y1="80" x2="556" y2="80" marker-end="url(#dg6-ah)"/>
+          <text class="dg-ok-text" x="360" y="28" text-anchor="middle">تقرأ النتيجة ثم تضغط <bdi dir="ltr">Continue</bdi></text>
+          <line class="dg-warn" x1="270" y1="120" x2="270" y2="186"/>
+          <line class="dg-warn" x1="450" y1="120" x2="450" y2="186"/>
+          <line class="dg-warn" x1="630" y1="120" x2="630" y2="186"/>
+          <rect class="dg-prod" x="200" y="186" width="500" height="44" rx="8"/>
+          <text class="dg-prod-text" x="450" y="214" text-anchor="middle">خطأ أو انتهاء مهلة أو مخرجات غير متوقعة: توقف</text>
+        </svg>
+        <figcaption>شغّل على جهاز واحد، وافحصه، ثم وسّع النطاق. الفكرة نفسها في الإصدار التجريبي المحدود <bdi dir="ltr">(canary release)</bdi>، مطبقة على تغيير في <bdi dir="ltr">CLI</bdi>.</figcaption>
+      </figure>
+      <p>جمّد قائمة الأهداف قبل أن تبدأ، حتى لا يغيّر أي تعديل على قائمة الجرد في منتصف التشغيل من يستلم الأمر. وافحص مخرجات الجهاز التجريبي بنفسك، لا حالة الخروج فقط؛ ففي أجهزة الشبكات قد يطبع أمر “نجح” رسالة <code>% Invalid input</code>. وجمّع النتائج حسب تطابق المخرجات، فيبرز الجهازان الثلاثة التي أجابت بشكل مختلف عن السبعة والثلاثين المتفقة.</p>
+      <p>للتغييرات التي قد تقطع اتصالك، وفّر للجهاز طريقة للتراجع. في <bdi dir="ltr">Junos</bdi> يتراجع الأمر <code>commit confirmed 10</code> عن التغيير بعد 10 دقائق ما لم تؤكده <a class="src" href="#s-junos">[4]</a>. وفي <bdi dir="ltr">Cisco IOS</bdi> العادة القديمة هي <code>reload in 10</code> قبل التغيير و<code>reload cancel</code> بعده. وإذا كتبت ذلك في سكربت فإن <code>serial</code> في <bdi dir="ltr">Ansible</bdi> يقبل قائمة بأحجام الدفعات، مثل <code>1</code> ثم <code>"10%"</code> ثم <code>"100%"</code> <a class="src" href="#s-ansible">[5]</a>.</p>
+
+      <h2 id="logs">سجلات الجلسات: فعّلها قبل أن تحتاج إليها</h2>
+      <p>تسأل تذاكر التغيير عما فعلته وما ردّ به الجهاز. والذاكرة ليست دليلًا. سجّل كل جلسة في ملف باسم يسهّل العثور عليه لاحقًا، مثل <code>2026-12-01_ams1-fw-prod-01.log</code>، مع ختم زمني على كل سطر. وهناك أمران يفسدان التسجيل: يتوقف السجل بصمت عند امتلاء القرص، وتنتهي كلمات المرور المكتوبة عند مطالبة ما في الملف. على ميزة التسجيل أن تفشل بوضوح في الحالة الأولى، وألا تسجل إلا ما أرسله الجهاز في الحالة الثانية.</p>
+      <figure class="detail-figure post-figure"><a class="zoom detail-frame" href="/assets/shots1120/terminal-highlight-dark.png" aria-label="عرض النافذة كاملة: سجل الطرفية مع إبراز أسطر انقطاع الارتباط والأخطاء وانتهاء المهلة."><img src="/assets/crops/highlight-detail.png" width="760" height="250" loading="lazy" decoding="async" alt="مخرجات طرفية مع أسطر مبرزة: واجهة تغيّرت حالتها إلى down بالأحمر، وجار BGP أُنشئ اتصاله بالأخضر، وتحذيرات بالكهرماني، وأخطاء timed out."></a><figcaption>إبراز الكلمات المفتاحية في <bdi dir="ltr">MyXterm</bdi>: تبرز الأخطاء وتغيّرات الحالة والتحذيرات في سجل متحرك. بيانات عرض تجريبية مصطنعة. <span class="view-hint">عرض النافذة كاملة</span></figcaption></figure>
+
+      <h2 id="files">إدخال الملفات إلى الجهاز وإخراجها منه</h2>
+      <p>ترقية البرنامج الثابت أو سحب ملف إعدادات يعنيان نقل ملفات، وأجهزة الشبكات متشددة في طريقة ذلك.</p>
+      <div class="table-wrap" role="region" aria-label="طرق نقل الملفات لأجهزة الشبكات" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">الطريقة</th><th scope="col">متى تناسب</th><th scope="col">انتبه إلى</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><bdi dir="ltr">SFTP</bdi></th><td data-label="متى">الخوادم، وكثير من جدران الحماية، والأجهزة الأحدث</td><td data-label="انتبه">كثير من المبدّلات وأجهزة التوجيه لا تشغّل نظام <bdi dir="ltr">SFTP</bdi> الفرعي إطلاقًا.</td></tr>
+            <tr><th scope="row"><bdi dir="ltr">SCP</bdi></th><td data-label="متى">أجهزة تدعم <bdi dir="ltr">SSH</bdi> بلا <bdi dir="ltr">SFTP</bdi></td><td data-label="انتبه">منذ <bdi dir="ltr">OpenSSH 9.0</bdi> (8 أبريل 2022) يستخدم <code>scp</code> بروتوكول <bdi dir="ltr">SFTP</bdi> افتراضيًا؛ أضف <code>-O</code> للبروتوكول القديم الذي تتوقعه هذه الأجهزة <a class="src" href="#s-ssh90">[6]</a>.</td></tr>
+            <tr><th scope="row"><bdi dir="ltr">TFTP</bdi></th><td data-label="متى">يسحب الجهاز الملف من خادم، مثل <code>copy running-config tftp:</code></td><td data-label="انتبه">بلا مصادقة وبلا تشفير. شغّل الخادم أثناء النقل فقط، وفي شبكة الإدارة.</td></tr>
+            <tr><th scope="row"><bdi dir="ltr">ZMODEM</bdi></th><td data-label="متى">ملف عبر الجلسة المفتوحة لديك، بما فيها وحدة التحكم التسلسلية</td><td data-label="انتبه">بطيء على وحدة تحكم بسرعة 9600 بت في الثانية؛ ويجب أن تدعمه طرفيتك.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>أيًا كانت الطريقة، قارن المجموع الاختباري بعد النقل. تستطيع منصات كثيرة طباعته، مثل أمر <bdi dir="ltr">Cisco</bdi> <code>verify /md5 flash:</code> متبوعًا باسم الملف. وصورة برنامج ثابت ناقصة ببضعة بايتات طريقة سيئة لاكتشاف أن الرابط انقطع.</p>
+
+      <h2 id="x11"><bdi dir="ltr">X11</bdi> بإيجاز</h2>
+      <p>أحيانًا تكون الأداة التي تحتاج إليها رسومية وموجودة على جهاز وسيط: عارض التقاط، أو واجهة إدارة قديمة من المورّد. يستطيع <bdi dir="ltr">SSH</bdi> تمرير <bdi dir="ltr">X11</bdi> لذلك. فضّل التمرير غير الموثوق (<code>ssh -X</code>)، فهو يحد مما يستطيع البرنامج البعيد فعله بشاشتك، على التمرير الموثوق (<code>ssh -Y</code>). في <bdi dir="ltr">macOS</bdi> تحتاج إلى <bdi dir="ltr">XQuartz</bdi>، وفي <bdi dir="ltr">Windows</bdi> إلى خادم <bdi dir="ltr">X</bdi> مثل <bdi dir="ltr">VcXsrv</bdi> أو <bdi dir="ltr">WSLg</bdi>.</p>
+
+      <h2 id="tools">ما تقدمه الأدوات الشائعة لمهندسي الشبكات</h2>
+      <p>لدى معظم فرق الشبكات أداة مفضلة أصلًا: <bdi dir="ltr">PuTTY</bdi> لأنها كانت موجودة، و<bdi dir="ltr">SecureCRT</bdi> لأن المهندس الأقدم اشتراها، و<bdi dir="ltr">MobaXterm</bdi> لأنها تفعل كل شيء على <bdi dir="ltr">Windows</bdi>. وفيما يلي ما تقوله صفحات كل مورّد عن الأمور الأربعة التي يعتمد عليها هذا الدليل أكثر من غيرها.</p>
+      <p data-i18n="fact" class="small muted">اطّلعنا عليها في 2 ديسمبر 2026، إلا حيث تذكر <a href="#sources">المصادر</a> تاريخًا آخر. الشرطة تعني أن الصفحات التي قرأناها لا تذكر ذلك، لا أن الأداة تفتقر إليه.</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="الاتصال التسلسلي وTelnet وتسجيل الجلسات والأوامر متعددة الجلسات في أدوات الطرفية الشائعة" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">الأداة</th><th scope="col">تسلسلي</th><th scope="col"><bdi dir="ltr">Telnet</bdi></th><th scope="col">سجلات الجلسات</th><th scope="col">أمر واحد إلى عدة جلسات</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="/ar/putty-alternative"><bdi dir="ltr">PuTTY</bdi></a></th><td data-label="تسلسلي">خط تسلسلي محلي <a class="src" href="#s-putty-ch3">[7]</a></td><td data-label="Telnet">نعم <a class="src" href="#s-putty-ch3">[7]</a></td><td data-label="السجلات">كل مخرجات الجلسة، أو المخرجات القابلة للطباعة فقط، أو حزم <bdi dir="ltr">SSH</bdi>؛ وأسماء ملفات بالتاريخ والوقت والمضيف (<code>&amp;Y</code> و<code>&amp;D</code> و<code>&amp;T</code> و<code>&amp;H</code>) <a class="src" href="#s-putty-ch4">[8]</a></td><td data-label="عدة جلسات">-</td></tr>
+            <tr><th scope="row"><a href="/ar/securecrt-alternative"><bdi dir="ltr">SecureCRT</bdi></a></th><td data-label="تسلسلي">نعم <a class="src" href="#s-crt">[9]</a></td><td data-label="Telnet"><bdi dir="ltr">Telnet</bdi> و<bdi dir="ltr">Telnet/TLS</bdi> <a class="src" href="#s-crt">[9]</a></td><td data-label="السجلات">بدء السجل عند الاتصال؛ وأسماء ملفات تتضمن المضيف والجلسة والمجلد والتاريخ (<code>%H</code> و<code>%S</code> و<code>%F</code> و<code>%Y</code>)؛ وختم زمني على كل سطر <a class="src" href="#s-crt-log">[10]</a></td><td data-label="عدة جلسات">الخيار <bdi dir="ltr">Send Commands to All Sessions</bdi> في نافذة <bdi dir="ltr">Command</bdi> <a class="src" href="#s-crt-cmd">[11]</a>؛ و<bdi dir="ltr">Command Manager</bdi> وشريط الأزرار وسكربتات بلغات <bdi dir="ltr">VBScript</bdi> و<bdi dir="ltr">JScript</bdi> و<bdi dir="ltr">PerlScript</bdi> و<bdi dir="ltr">Python</bdi> <a class="src" href="#s-crt">[9]</a></td></tr>
+            <tr><th scope="row"><a href="/ar/xshell-alternative"><bdi dir="ltr">Xshell</bdi></a></th><td data-label="تسلسلي">نعم <a class="src" href="#s-xshell">[12]</a></td><td data-label="Telnet">نعم <a class="src" href="#s-xshell">[12]</a></td><td data-label="السجلات">تسجيل الجلسات مع حفظ تلقائي وعدة تنسيقات <a class="src" href="#s-xshell">[12]</a></td><td data-label="عدة جلسات">يرسل <bdi dir="ltr">Compose Pane</bdi> أسطرًا إلى عدة جلسات؛ وبرمجة نصية بـ <bdi dir="ltr">VB</bdi> و<bdi dir="ltr">JScript</bdi> و<bdi dir="ltr">Python</bdi> <a class="src" href="#s-xshell">[12]</a></td></tr>
+            <tr><th scope="row"><a href="/ar/windterm-alternative"><bdi dir="ltr">WindTerm</bdi></a></th><td data-label="تسلسلي">نعم <a class="src" href="#s-windterm">[13]</a></td><td data-label="Telnet">نعم <a class="src" href="#s-windterm">[13]</a></td><td data-label="السجلات">تسجيل الجلسات يدويًا وتلقائيًا <a class="src" href="#s-windterm">[13]</a></td><td data-label="عدة جلسات"><bdi dir="ltr">Sync Input</bdi> <a class="src" href="#s-windterm">[13]</a></td></tr>
+            <tr><th scope="row"><a href="/ar/mobaxterm-alternative"><bdi dir="ltr">MobaXterm</bdi></a></th><td data-label="تسلسلي">نوع جلسة تسلسلية <a class="src" href="#s-moba">[14]</a></td><td data-label="Telnet">نعم <a class="src" href="#s-moba">[14]</a></td><td data-label="السجلات">خيار لنسخ كل نشاط الطرفية إلى ملف نصي <a class="src" href="#s-moba">[14]</a></td><td data-label="عدة جلسات"><bdi dir="ltr">MultiExec</bdi>: يعرض كل الطرفيات ويكتب في جميعها في وقت واحد <a class="src" href="#s-moba">[14]</a></td></tr>
+            <tr><th scope="row"><a href="/ar/tabby-alternative"><bdi dir="ltr">Tabby</bdi></a></th><td data-label="تسلسلي">طرفية تسلسلية مدمجة <a class="src" href="#s-tabby">[15]</a></td><td data-label="Telnet">نعم <a class="src" href="#s-tabby">[15]</a></td><td data-label="السجلات">عبر المكوّن الإضافي <bdi dir="ltr">save-output</bdi> <a class="src" href="#s-tabby">[15]</a></td><td data-label="عدة جلسات">عبر المكوّن الإضافي <bdi dir="ltr">quick-cmds</bdi>، إلى علامة تبويب واحدة أو إلى جميعها <a class="src" href="#s-tabby">[15]</a></td></tr>
+            <tr><th scope="row"><a href="/ar/mremoteng-alternative"><bdi dir="ltr">mRemoteNG</bdi></a></th><td data-label="تسلسلي">غير موجود في قائمة بروتوكولاته <a class="src" href="#s-mremoteng">[16]</a></td><td data-label="Telnet">نعم <a class="src" href="#s-mremoteng">[16]</a></td><td data-label="السجلات">-</td><td data-label="عدة جلسات">شريط أدوات <bdi dir="ltr">Multi SSH</bdi> <a class="src" href="#s-mrem-menu">[17]</a></td></tr>
+            <tr><th scope="row"><a href="/ar/electerm-alternative"><bdi dir="ltr">electerm</bdi></a></th><td data-label="تسلسلي">نعم <a class="src" href="#s-electerm">[18]</a></td><td data-label="Telnet">نعم <a class="src" href="#s-electerm">[18]</a></td><td data-label="السجلات">-</td><td data-label="عدة جلسات">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-i18n="fact">كل ميزة متعددة الجلسات في هذا الجدول هي من النوع البثّي الموصوف أعلاه: ترسل ما تكتبه إلى جلسات مفتوحة أصلًا. ولا تصف أي من الصفحات التي قرأناها تشغيلًا يبدأ بجهاز تجريبي ولا نتائج مجمّعة لكل جهاز، فللتغييرات اكتب سكربتًا (في <bdi dir="ltr">SecureCRT</bdi> و<bdi dir="ltr">Xshell</bdi> برمجة نصية مدمجة) أو استخدم أداة مثل <bdi dir="ltr">Ansible</bdi>. أما نقل الملفات عبر وحدة التحكم فيذكر <bdi dir="ltr">WindTerm</bdi> و<bdi dir="ltr">Xshell</bdi> بروتوكولات <bdi dir="ltr">XModem</bdi> و<bdi dir="ltr">YModem</bdi> و<bdi dir="ltr">ZModem</bdi> <a class="src" href="#s-windterm">[13]</a> <a class="src" href="#s-xshell">[12]</a>؛ ويذكر <bdi dir="ltr">Tabby</bdi> و<bdi dir="ltr">electerm</bdi> بروتوكول <bdi dir="ltr">Zmodem</bdi> <a class="src" href="#s-tabby">[15]</a> <a class="src" href="#s-electerm">[18]</a>.</p>
+      <p>استُبعدت <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">Royal TS</bdi> و<bdi dir="ltr">Remote Desktop Manager</bdi> و<bdi dir="ltr">Remmina</bdi> عمدًا: فهي مبنية حول مهام أخرى (المزامنة بين الأجهزة، والمشاركة بين الفرق، وسطح المكتب البعيد). <a href="/ar/alternatives">اطلع على المقارنة الكاملة</a> للأدوات الاثنتي عشرة، مع الأسعار والمنصات.</p>
+
+      <h2 id="checklist">قائمة التحقق، وموقع <bdi dir="ltr">MyXterm</bdi> منها</h2>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مدير اتصالات وطرفية مجاني ومفتوح المصدر <bdi dir="ltr">(Apache-2.0)</bdi> لأنظمة <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi> و<bdi dir="ltr">Windows</bdi>. <strong><data class="rel" value="v0.1.3">v0.1.3</data> هو الإصدار المستقر الحالي. إصدارات <bdi dir="ltr">macOS</bdi> موقّعة وموثّقة من <bdi dir="ltr">Apple (notarized)</bdi>؛ أما إصدارات <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi> فغير موقّعة رقميًا بعد.</strong> وقد اختُبر دعمه للاتصال التسلسلي على زوج منافذ افتراضي، ولم يُختبر بعد على عتاد <bdi dir="ltr">USB</bdi> حقيقي، ولم يُجرَّب <bdi dir="ltr">SCP</bdi> بعد على جهاز شبكة حقيقي.</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="قائمة تحقق مهندس الشبكات وحالة MyXterm" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">المهمة</th><th scope="col">ما تحتاج إليه من الأداة</th><th scope="col"><bdi dir="ltr">MyXterm</bdi> اليوم</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">الوصول إلى وحدة التحكم</th><td data-label="الحاجة">اتصال تسلسلي مع إعدادات الخط و<bdi dir="ltr">BREAK</bdi> وإعدادات مسبقة للمورّدين</td><td data-label="MyXterm">اتصال تسلسلي مع <bdi dir="ltr">BREAK</bdi> وإعدادات مسبقة لأجهزة <bdi dir="ltr">Cisco</bdi> و<bdi dir="ltr">Juniper</bdi> و<bdi dir="ltr">Arista</bdi> و<bdi dir="ltr">FortiGate</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SER-001</bdi></span></td></tr>
+            <tr><th scope="row">الأجهزة القديمة والمخبرية</th><td data-label="الحاجة"><bdi dir="ltr">Telnet</bdi>، مع وسم واضح بأنه غير مشفّر</td><td data-label="MyXterm"><bdi dir="ltr">Telnet</bdi> مع شريط هوية “<bdi dir="ltr">TELNET</bdi> · <bdi dir="ltr">unencrypted</bdi>” <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">PROTO-001</bdi></span>؛ و<bdi dir="ltr">Telnet</bdi> عبر مضيف وسيط <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">TUN-101</bdi></span></td></tr>
+            <tr><th scope="row"><bdi dir="ltr">SSH</bdi> القديم</th><td data-label="الحاجة">خوارزميات قديمة لكل مضيف، ولا تُفعَّل بصمت أبدًا</td><td data-label="MyXterm">ترتيب الخوارزميات لكل جلسة <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SSH-106</bdi></span>؛ وتفعيل الخوارزميات القديمة صراحةً لكل مضيف <span class="st st-planned">مخطط</span> <span class="id"><bdi dir="ltr">SSH-015</bdi></span></td></tr>
+            <tr><th scope="row">الأوامر الجماعية</th><td data-label="الحاجة">معاينة، وجهاز تجريبي، ونتائج لكل جهاز</td><td data-label="MyXterm">تشغيل أمر على مضيفات مع جهاز تجريبي ونتائج مجمّعة <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">AUTO-002</bdi></span>؛ وبث الإدخال عبر أجزاء مقسّمة <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">AUTO-003</bdi></span></td></tr>
+            <tr><th scope="row">الأدلة</th><td data-label="الحاجة">سجلات بأختام زمنية وقوالب أسماء؛ وفشل واضح</td><td data-label="MyXterm">تسجيل الجلسات <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">TERM-014</bdi></span>؛ وإبراز الكلمات المفتاحية <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">TERM-015</bdi></span></td></tr>
+            <tr><th scope="row">الملفات</th><td data-label="الحاجة"><bdi dir="ltr">SFTP</bdi>، واحتياطي <bdi dir="ltr">SCP</bdi>، و<bdi dir="ltr">ZMODEM</bdi></td><td data-label="MyXterm"><bdi dir="ltr">SFTP</bdi> على اتصال علامة التبويب <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SFTP-003</bdi></span>؛ ووضع <bdi dir="ltr">SCP</bdi> للأجهزة بلا <bdi dir="ltr">SFTP</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SFTP-002</bdi></span>؛ و<bdi dir="ltr">ZMODEM</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">XFER-101</bdi></span></td></tr>
+            <tr><th scope="row">خطوات تسجيل الدخول</th><td data-label="الحاجة">إرسال أمر التصفح الصفحي بعد تسجيل الدخول</td><td data-label="MyXterm">سكربتات تسجيل الدخول <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">AUTO-107</bdi></span></td></tr>
+            <tr><th scope="row">الأدوات الرسومية</th><td data-label="الحاجة">تمرير <bdi dir="ltr">X11</bdi>، وغير موثوق افتراضيًا</td><td data-label="MyXterm">تمرير <bdi dir="ltr">X11</bdi> <span class="st st-partial">جزئي</span> <span class="id"><bdi dir="ltr">SSH-018</bdi></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>إذا كنت ما زلت تختار أداة، فابدأ بـ<a href="/ar/articles/what-is-a-connection-manager">ما هو مدير الاتصالات</a> وبكيفية <a href="/ar/docs/guides/manage-many-ssh-sessions">تنظيم قائمة جرد كبيرة</a>. وتقارن صفحات الأدوات <bdi dir="ltr">MyXterm</bdi> بما تستخدمه فرق الشبكات اليوم: <a href="/ar/securecrt-alternative"><bdi dir="ltr">SecureCRT</bdi></a> و<a href="/ar/putty-alternative"><bdi dir="ltr">PuTTY</bdi></a> و<a href="/ar/xshell-alternative"><bdi dir="ltr">Xshell</bdi></a> و<a href="/ar/mobaxterm-alternative"><bdi dir="ltr">MobaXterm</bdi></a> و<a href="/ar/windterm-alternative"><bdi dir="ltr">WindTerm</bdi></a> و<a href="/ar/tabby-alternative"><bdi dir="ltr">Tabby</bdi></a> و<a href="/ar/mremoteng-alternative"><bdi dir="ltr">mRemoteNG</bdi></a> و<a href="/ar/electerm-alternative"><bdi dir="ltr">electerm</bdi></a>.</p>
+
+      <h2 id="faq">الأسئلة الشائعة</h2>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-network-1">
+        <h3 id="faq-network-1">ما إعدادات الطرفية التي أستخدمها لمنفذ وحدة التحكم في <bdi dir="ltr">Cisco</bdi>؟</h3>
+        <p>9600 بت في الثانية، و8 بتات بيانات، وبلا تكافؤ، وبت إيقاف واحد، وبلا تحكم في التدفق، وتُكتب غالبًا <bdi dir="ltr">9600 8N1</bdi>. هذا ما توصي به مذكرة <bdi dir="ltr">Cisco</bdi> لاستكشاف الأخطاء في وحدات التحكم الخاصة بأجهزة التوجيه.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-network-2">
+        <h3 id="faq-network-2">لماذا يقول <bdi dir="ltr">SSH</bdi> إنه لم يجد طريقة تبادل مفاتيح مطابقة <bdi dir="ltr">(no matching key exchange method found)</bdi>؟</h3>
+        <p>لأن الجهاز لا يعرض سوى خوارزميات لم يعد <bdi dir="ltr">OpenSSH</bdi> لديك يفعّلها افتراضيًا. أضف الخوارزمية القديمة لذلك المضيف وحده، مثل <bdi dir="ltr">KexAlgorithms</bdi> +<bdi dir="ltr">diffie-hellman-group1-sha1</bdi> في كتلة <bdi dir="ltr">Host</bdi>، ولا تضعها أبدًا تحت <bdi dir="ltr">Host</bdi> *.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-network-3">
+        <h3 id="faq-network-3">كيف أشغّل الأمر نفسه على عدة مبدّلات بأمان؟</h3>
+        <p>جمّد قائمة الأهداف، وشغّل على جهاز تجريبي واحد أولًا، واقرأ مخرجاته، ثم تابع على دفعات صغيرة، وتوقف عند أي خطأ أو مخرجات غير متوقعة. وللتغييرات التي قد تقطع اتصالك استخدم <bdi dir="ltr">commit</bdi> مؤكدًا أو إعادة تشغيل مجدولة.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-network-4">
+        <h3 id="faq-network-4">كيف أنسخ ملفًا إلى مبدّل لا يدعم <bdi dir="ltr">SFTP</bdi>؟</h3>
+        <p>استخدم <bdi dir="ltr">SCP</bdi> إذا كان الجهاز يدعمه. ومع <bdi dir="ltr">OpenSSH 9.0</bdi> أو أحدث أضف -<bdi dir="ltr">O</bdi> ليستخدم <bdi dir="ltr">scp</bdi> البروتوكول القديم. و<bdi dir="ltr">TFTP</bdi> و<bdi dir="ltr">ZMODEM</bdi> خياران آخران. قارن المجموع الاختباري بعد النقل.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-network-5">
+        <h3 id="faq-network-5">هل استخدام <bdi dir="ltr">Telnet</bdi> آمن؟</h3>
+        <p>يرسل <bdi dir="ltr">Telnet</bdi> كل شيء، بما فيه كلمات المرور، كنص صريح. لا تستخدمه إلا في شبكة إدارة معزولة أو مختبر محلي، ويفضل عبر مضيف وسيط في تلك الشبكة، ولا تستخدمه أبدًا مع كلمة مرور تستخدمها في مكان آخر.</p>
+      </section>
+      <section data-i18n="fact" class="faq" aria-labelledby="faq-network-6">
+        <h3 id="faq-network-6">ما أدوات الطرفية التي تدعم وحدات التحكم التسلسلية و<bdi dir="ltr">Telnet</bdi>؟</h3>
+        <p>تذكر <bdi dir="ltr">PuTTY</bdi> و<bdi dir="ltr">SecureCRT</bdi> و<bdi dir="ltr">Xshell</bdi> و<bdi dir="ltr">WindTerm</bdi> و<bdi dir="ltr">MobaXterm</bdi> و<bdi dir="ltr">Tabby</bdi> و<bdi dir="ltr">electerm</bdi> كلا الاتصال التسلسلي و<bdi dir="ltr">Telnet</bdi>؛ أما <bdi dir="ltr">mRemoteNG</bdi> فتذكر <bdi dir="ltr">Telnet</bdi> دون الاتصال التسلسلي. وفي <bdi dir="ltr">SecureCRT</bdi> و<bdi dir="ltr">Xshell</bdi> و<bdi dir="ltr">WindTerm</bdi> و<bdi dir="ltr">MobaXterm</bdi> و<bdi dir="ltr">mRemoteNG</bdi> أيضًا طريقة مدمجة لإرسال أمر واحد إلى عدة جلسات مفتوحة. ولدى <bdi dir="ltr">MyXterm</bdi> الاتصال التسلسلي و<bdi dir="ltr">Telnet</bdi> كذلك، لكن دعمه للاتصال التسلسلي لم يُختبر بعد على عتاد <bdi dir="ltr">USB</bdi> حقيقي.</p>
+      </section>
+      <h2 id="sources">المصادر</h2>
+      <p data-i18n="fact" class="small muted">قُرئت المصادر من 1 إلى 6 في 1 ديسمبر 2026، ومن 7 إلى 18 في 2 ديسمبر 2026. يغيّر المورّدون صفحاتهم؛ فتحقق من المصدر قبل أن تقرر. حالات <bdi dir="ltr">MyXterm</bdi> مأخوذة من <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">features.toml</bdi></a> في اليوم نفسه؛ و<q>جزئي</q> تعني أن الميزة تعمل في التطبيق لكنها لا تستوفي بعد معايير القبول الكاملة.</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-cisco"><bdi dir="ltr">Cisco</bdi>, <bdi dir="ltr">Troubleshoot and Apply Correct Terminal Emulator Settings for Console Connections</bdi>: <a href="https://www.cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html"><bdi dir="ltr">cisco.com/c/en/us/support/docs/dial-access/asynchronous-connections/9321-terminal-settings.html</bdi></a></li>
+        <li id="s-ssh88">ملاحظات إصدار <bdi dir="ltr">OpenSSH 8.8</bdi>: <a href="https://www.openssh.org/txt/release-8.8"><bdi dir="ltr">openssh.org/txt/release-8.8</bdi></a></li>
+        <li id="s-legacy"><bdi dir="ltr">OpenSSH</bdi>, <bdi dir="ltr">Using OpenSSH with legacy SSH implementations</bdi>: <a href="https://www.openssh.org/legacy.html"><bdi dir="ltr">openssh.org/legacy.html</bdi></a></li>
+        <li id="s-junos">مرجع الأمر <code>commit</code> في <bdi dir="ltr">Junos</bdi> (<bdi dir="ltr">commit</bdi> مؤكد): <a href="https://www.juniper.net/documentation/en_US/junos13.2/topics/reference/command-summary/commit.html"><bdi dir="ltr">juniper.net/documentation/en_US/junos13.2/topics/reference/command-summary/commit.html</bdi></a></li>
+        <li id="s-ansible"><bdi dir="ltr">Ansible</bdi>, <bdi dir="ltr">Controlling playbook execution (serial batches)</bdi>: <a href="https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html"><bdi dir="ltr">docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html</bdi></a></li>
+        <li id="s-ssh90">ملاحظات إصدار <bdi dir="ltr">OpenSSH 9.0</bdi> (يستخدم <bdi dir="ltr">scp</bdi> بروتوكول <bdi dir="ltr">SFTP</bdi>): <a href="https://www.openssh.org/txt/release-9.0"><bdi dir="ltr">openssh.org/txt/release-9.0</bdi></a></li>
+        <li id="s-putty-ch3">دليل <bdi dir="ltr">PuTTY</bdi>، الفصل 3 (§3.6 الخط التسلسلي، §<bdi dir="ltr">3.8 Telnet</bdi>): <a href="https://the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter3.html"><bdi dir="ltr">the.earth.li</bdi>/<bdi dir="ltr">~sgtatham/putty/latest/htmldoc/Chapter3.html</bdi></a></li>
+        <li id="s-putty-ch4">دليل <bdi dir="ltr">PuTTY</bdi>، §4.2 (التسجيل) و§4.2.1 (أسماء ملفات السجل): <a href="https://the.earth.li/~sgtatham/putty/latest/htmldoc/Chapter4.html"><bdi dir="ltr">the.earth.li</bdi>/<bdi dir="ltr">~sgtatham/putty/latest/htmldoc/Chapter4.html</bdi></a></li>
+        <li id="s-crt">صفحة منتج <bdi dir="ltr">SecureCRT</bdi>: <a href="https://www.vandyke.com/products/securecrt/"><bdi dir="ltr">vandyke.com/products/securecrt</bdi></a></li>
+        <li id="s-crt-log"><bdi dir="ltr">VanDyke</bdi>, <bdi dir="ltr">How to configure SecureCRT to automatically log session data to a file</bdi>: <a href="https://www.vandyke.com/support/tips/configure-automated-logging-in-securecrt.html"><bdi dir="ltr">vandyke.com/support/tips/configure-automated-logging-in-securecrt.html</bdi></a></li>
+        <li id="s-crt-cmd"><bdi dir="ltr">VanDyke</bdi>, <bdi dir="ltr">Using the Command window to send commands to multiple SecureCRT sessions</bdi>: <a href="https://www.vandyke.com/support/tips/chatsendcom.html"><bdi dir="ltr">vandyke.com/support/tips/chatsendcom.html</bdi></a></li>
+        <li id="s-xshell">ميزات <bdi dir="ltr">Xshell</bdi> ومواصفاته: <a href="https://www.netsarang.com/en/xshell-all-features/"><bdi dir="ltr">netsarang.com/en/xshell-all-features</bdi></a></li>
+        <li id="s-windterm">مستودع <bdi dir="ltr">WindTerm</bdi> وملف <bdi dir="ltr">README</bdi>: <a href="https://github.com/kingToolbox/WindTerm"><bdi dir="ltr">github.com/kingToolbox/WindTerm</bdi></a></li>
+        <li id="s-moba">توثيق <bdi dir="ltr">MobaXterm</bdi> (§1.2 أنواع الجلسات، §<bdi dir="ltr">1.3 MultiExec</bdi>، §3.2.12 التسجيل، §<bdi dir="ltr">4.2 Telnet</bdi>): <a href="https://mobaxterm.mobatek.net/documentation.html"><bdi dir="ltr">mobaxterm.mobatek.net/documentation.html</bdi></a></li>
+        <li id="s-tabby">مستودع <bdi dir="ltr">Tabby</bdi> وملف <bdi dir="ltr">README</bdi> (مع قائمة المكوّنات الإضافية): <a href="https://github.com/Eugeny/tabby"><bdi dir="ltr">github.com/Eugeny/tabby</bdi></a></li>
+        <li id="s-mremoteng">مستودع <bdi dir="ltr">mRemoteNG</bdi> وملف <bdi dir="ltr">README</bdi>: <a href="https://github.com/mRemoteNG/mRemoteNG"><bdi dir="ltr">github.com/mRemoteNG/mRemoteNG</bdi></a></li>
+        <li id="s-mrem-menu">توثيق <bdi dir="ltr">mRemoteNG</bdi>، مرجع القوائم (<bdi dir="ltr">View</bdi> و<bdi dir="ltr">Multi SSH Toolbar</bdi>): <a href="https://mremoteng.readthedocs.io/en/latest/user_interface/menu_container.html"><bdi dir="ltr">mremoteng.readthedocs.io/en/latest/user_interface/menu_container.html</bdi></a></li>
+        <li id="s-electerm">مستودع <bdi dir="ltr">electerm</bdi> وملف <bdi dir="ltr">README</bdi>: <a href="https://github.com/electerm/electerm"><bdi dir="ltr">github.com/electerm/electerm</bdi></a></li>
+      </ol>
+      <p class="updated">آخر تحديث <time datetime="2026-12-06">06/12/2026</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>مجاني ومفتوح المصدر إلى الأبد. بلا حسابات. بلا قياس عن بُعد.</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="الموقع">
+          <h2 class="footer-h">الموقع</h2>
+          <ul>
+            <li><a href="/ar/download">تنزيل</a></li>
+            <li><a href="/ar/docs/">الوثائق</a></li>
+            <li><a href="/ar/alternatives">مقارنة</a></li>
+            <li><a href="/ar/free">مجاني دائمًا</a></li>
+            <li><a href="/ar/mobaxterm-alternative">بديل لـ <bdi dir="ltr">MobaXterm</bdi></a></li>
+            <li><a href="/ar/docs/guides/">الأدلة</a></li>
+            <li><a href="/ar/termius-securecrt-alternative">بديل لـ <bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi></a></li>
+            <li><a href="/ar/faq">الأسئلة الشائعة</a></li>
+            <li><a href="/ar/news">الأخبار</a></li>
+            <li><a href="/ar/docs/changelog">ملاحظات الإصدار</a></li>
+            <li><a href="/ar/roadmap">خارطة الطريق</a></li>
+            <li><a href="/ar/docs/security">الأمان</a></li>
+            <li><a href="/ar/privacy">الخصوصية</a></li>
+            <li><a href="/llms.txt"><bdi dir="ltr">llms.txt</bdi></a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h"><bdi dir="ltr">GitHub</bdi></h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">المستودع</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues"><bdi dir="ltr">Issues</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">Discussions</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases"><bdi dir="ltr">Releases</bdi></a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">سياسة الأمان</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="اللغة">
+          <h2 class="footer-h">اللغة</h2>
+          <ul><li><a href="/docs/guides/network-engineer-ssh-serial-telnet" hreflang="en" lang="en">English</a></li><li><a href="/ar/docs/guides/network-engineer-ssh-serial-telnet" hreflang="ar" lang="ar" aria-current="true">العربية</a></li><li><a href="/de/docs/guides/network-engineer-ssh-serial-telnet" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/docs/guides/network-engineer-ssh-serial-telnet" hreflang="es" lang="es">Español</a></li><li><a href="/fr/docs/guides/network-engineer-ssh-serial-telnet" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/docs/guides/network-engineer-ssh-serial-telnet" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/docs/guides/network-engineer-ssh-serial-telnet" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/docs/guides/network-engineer-ssh-serial-telnet" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/docs/guides/network-engineer-ssh-serial-telnet" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/docs/guides/network-engineer-ssh-serial-telnet" hreflang="zh-CN" lang="zh-CN">简体中文</a></li></ul>
+          <p class="small lang-credits">لم يراجع هذه الترجمة متحدث أصلي بعد. ساعد في تحسينها على GitHub: <a href="/ar/docs/contributing#translations">كيف تساعد في الترجمة</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
+      <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
+      <p><bdi dir="ltr">Cisco</bdi> و<bdi dir="ltr">Juniper</bdi> و<bdi dir="ltr">Junos</bdi> و<bdi dir="ltr">Arista</bdi> و<bdi dir="ltr">FortiGate</bdi> و<bdi dir="ltr">Ansible</bdi> و<bdi dir="ltr">PuTTY</bdi> و<bdi dir="ltr">SecureCRT</bdi> و<bdi dir="ltr">Xshell</bdi> و<bdi dir="ltr">WindTerm</bdi> و<bdi dir="ltr">Tabby</bdi> و<bdi dir="ltr">mRemoteNG</bdi> و<bdi dir="ltr">electerm</bdi> و<bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">Royal TS</bdi> و<bdi dir="ltr">Remote Desktop Manager</bdi> و<bdi dir="ltr">Remmina</bdi> علامات تجارية لأصحابها؛ و <bdi dir="ltr">MyXterm</bdi> غير تابع لأي منها ولا مدعوم أو مرعي من أي منها. وهي مذكورة فقط لوصف التوافق والاختلافات.</p>
+      <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-06">06/12/2026</time></p>
+    </div>
+  </footer>
+</body>
+</html>

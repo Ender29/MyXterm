@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>“MyXterm.app 已损坏”：macOS 到底检查了什么 | MyXterm</title>
+  <meta name="description" content="macOS 为什么说我们的应用已损坏：只有链接器签名、未密封的应用包，Gatekeeper 的检查内容，修复方法，以及公证为什么重要。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/macos-app-is-damaged">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/macos-app-is-damaged">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/macos-app-is-damaged">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content=""MyXterm.app is damaged": what macOS checks | MyXterm">
+  <meta property="og:description" content="macOS 为什么说我们的应用已损坏：只有链接器签名、未密封的应用包，Gatekeeper 的检查内容，修复方法，以及公证为什么重要。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/macos-app-is-damaged">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content=""MyXterm.app is damaged": what macOS checks | MyXterm">
+  <meta name="twitter:description" content="macOS 为什么说我们的应用已损坏：只有链接器签名、未密封的应用包，Gatekeeper 的检查内容，修复方法，以及公证为什么重要。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "“MyXterm.app 已损坏”", "item": "https://myxterm.org/zh-cn/articles/macos-app-is-damaged"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "“MyXterm.app 已损坏”：macOS 到底检查了什么", "description": "macOS 为什么说我们的应用已损坏：只有链接器签名、未密封的应用包，Gatekeeper 的检查内容，修复方法，以及公证为什么重要。", "datePublished": "2026-12-01", "dateModified": "2026-12-01", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/macos-app-is-damaged", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/macos-app-is-damaged" hreflang="en" lang="en">English</a><a class="lang-link" href="/ar/articles/macos-app-is-damaged" hreflang="ar" lang="ar">العربية</a><a class="lang-link" href="/de/articles/macos-app-is-damaged" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/macos-app-is-damaged" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/macos-app-is-damaged" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/macos-app-is-damaged" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/macos-app-is-damaged" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/macos-app-is-damaged" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/macos-app-is-damaged" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / “MyXterm.app 已损坏”</p>
+      <article class="doc guide">
+      <h1>“MyXterm.app 已损坏”：macOS 到底检查了什么</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-01">2026-12-01</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p><strong>简短版本。</strong>下载的文件并没有损坏。我们的应用包里只有链接器给可执行文件加上的签名，包内的资源从未被密封。<code>codesign</code> 把这种情况称为无效签名；对从互联网下载的文件，macOS 会表述为<q>已损坏</q>，而且无法强制打开。Pull request #54 会正确地（ad hoc）为应用包签名，并在签名验证不通过时让构建失败。真正的解决办法是 Developer ID 签名加公证，这需要付费的 Apple 开发者账户，而我们目前还没有。</p>
+      </div>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#symptom">现象</a></li><li><a href="#bundle">应用包签名覆盖什么</a></li><li><a href="#check">首次打开时 macOS 检查什么</a></li><li><a href="#fix">修复</a></li><li><a href="#notarize">为什么公证才是真正的解决办法</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="symptom">现象</h2>
+      <p>2026年11月30日，我们把从本站下载的 macOS 预览版拿到另一台 Mac 上，它打不开。macOS 提示：</p>
+      <blockquote><p>“MyXterm.app”已损坏，无法打开。你应该将它移到废纸篓。</p></blockquote>
+      <p>对话框里没有“仍要打开”（Open Anyway）按钮，“隐私与安全性”（Privacy &amp; Security）里也没有。在构建它的那台 Mac 上，同一个应用却能正常打开。这个差别是第一条线索：构建它的 Mac 从没把它当作下载文件。</p>
+
+      <h2 id="bundle">应用包签名覆盖什么</h2>
+      <p>macOS 应用其实是一个文件夹。可执行文件位于 <code>Contents/MacOS</code>，旁边是 <code>Info.plist</code>、资源，以及我们这里用于 RDP 的辅助程序。已签名的应用包还包含 <code>Contents/_CodeSignature/CodeResources</code>：它列出其他每个文件及其哈希，并由签名密封。</p>
+      <p>在 Apple 芯片上，链接器会给它写出的每个可执行文件加上 ad hoc 签名，因为 arm64 代码必须签名才能运行 <a class="src" href="#s-apple-dist">[3]</a>。我们的构建脚本把这个可执行文件复制进应用包就结束了。可执行文件的签名声明，它所在的应用包应当有被密封的资源；而应用包里并没有。</p>
+      <figure class="diagram">
+        <svg data-i18n="diagram" role="img" aria-labelledby="dgm-title dgm-desc" viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <title id="dgm-title">修复前后的应用包</title>
+          <desc id="dgm-desc">修复前：只有主可执行文件带有链接器的 ad hoc 签名，辅助程序未签名，也没有 CodeResources 文件，所以资源没有被密封。修复后：先给辅助程序签名，再给应用包签名，这会写入 CodeResources 并密封每个文件。</desc>
+          <rect class="dg-prod" x="20" y="16" width="330" height="248" rx="8"/>
+          <text class="dg-prod-text" x="36" y="44">修复前</text>
+          <text class="dg-mono" x="36" y="80" data-i18n="skip">MyXterm.app/Contents/</text>
+          <text class="dg-mono" x="52" y="106" data-i18n="skip">Info.plist</text>
+          <text class="dg-mono" x="52" y="132" data-i18n="skip">MacOS/myxterm</text>
+          <text class="dg-small" x="52" y="150">只有链接器的 ad hoc 签名</text>
+          <text class="dg-mono" x="52" y="178" data-i18n="skip">MacOS/myxterm-rdp-engine</text>
+          <text class="dg-small" x="52" y="196">我们没有签名</text>
+          <text class="dg-mono" x="52" y="224" data-i18n="skip">_CodeSignature/</text>
+          <text class="dg-small" x="52" y="242">缺失：资源未密封</text>
+          <rect class="dg-ok" x="370" y="16" width="330" height="248" rx="8"/>
+          <text class="dg-ok-text" x="386" y="44">Pull request #54 之后</text>
+          <text class="dg-mono" x="386" y="80" data-i18n="skip">MyXterm.app/Contents/</text>
+          <text class="dg-mono" x="402" y="106" data-i18n="skip">Info.plist</text>
+          <text class="dg-mono" x="402" y="132" data-i18n="skip">MacOS/myxterm</text>
+          <text class="dg-small" x="402" y="150">随应用包一起签名</text>
+          <text class="dg-mono" x="402" y="178" data-i18n="skip">MacOS/myxterm-rdp-engine</text>
+          <text class="dg-small" x="402" y="196">先签名，ad hoc</text>
+          <text class="dg-mono" x="402" y="224" data-i18n="skip">_CodeSignature/CodeResources</text>
+          <text class="dg-small" x="402" y="242">每个文件都按哈希密封</text>
+        </svg>
+        <figcaption>同样的文件，按正确的顺序签名。Ad hoc 指不使用证书签名：它能证明文件完好，但不能证明是谁制作的。</figcaption>
+      </figure>
+      <p><code>codesign</code> 会直接报告结果。下面是它对 CI 构建出的应用包给出的输出 <a class="src" href="#s-pr54">[1]</a>：</p>
+      <pre data-i18n="skip"><code>$ codesign --verify --deep --strict --verbose=2 MyXterm.app
+MyXterm.app: code has no resources but signature indicates they must be present</code></pre>
+
+      <h2 id="check">首次打开时 macOS 检查什么</h2>
+      <p>浏览器会给下载的每个文件加上 <code>com.apple.quarantine</code> 扩展属性。第一次打开带隔离属性的应用时，Gatekeeper 会检查它的签名，以及 Apple 是否已对它公证 <a class="src" href="#s-apple-gk">[4]</a>。在你自己的 Mac 上构建的应用不会有这个属性，所以这个应用在构建用的 Mac 上能打开。</p>
+      <p>如果应用完好但没有公证，Gatekeeper 会提示无法验证开发者，“隐私与安全性”（Privacy &amp; Security）里会提供“仍要打开”（Open Anyway）。如果应用的签名验证不通过，它会提示应用已损坏，并且不提供任何选项。我们的应用包属于第二种：并不是有字节被改动，而是签名描述的那些文件并没有被密封。</p>
+
+      <h2 id="fix">修复</h2>
+      <p>Pull request #54 于 2026年11月30日合并 <a class="src" href="#s-pr54">[1]</a>，修改了 <code>cargo xtask bundle-macos</code>，也就是组装 <code>MyXterm.app</code> 的那一步：</p>
+      <ol>
+        <li>以 ad hoc 方式为 RDP 辅助程序签名。</li>
+        <li>以 ad hoc 方式为应用包签名，这会同时签名主可执行文件并写入 <code>CodeResources</code>。按 Apple 的建议，先签名内部的代码，再签名外层容器，而不是使用 <code>--deep</code> <a class="src" href="#s-apple-dist">[3]</a>。</li>
+        <li>运行 <code>codesign --verify --deep --strict</code>，验证不通过就让构建失败。</li>
+      </ol>
+      <p>对 CI 构建出的应用，签名之后 <code>codesign --verify</code> 报告应用包<q>valid on disk</q>，并且<q>satisfies its Designated Requirement</q>，密封的资源涵盖 4 个文件。<code>spctl</code> 问的是 Gatekeeper 会问的问题，它仍然拒绝该应用。这在预料之中：应用尚未公证。</p>
+      <p>这样一来，下载的副本应该会出现普通的<q>无法验证</q>提示，并在“隐私与安全性”（Privacy &amp; Security）中提供“仍要打开”，正如我们的 <a href="/zh-cn/download-macos">macOS 下载页面</a>所述。我们还没有在屏幕上见到新下载的副本弹出这个对话框；在见到之前，请把它当作预期行为，而不是已确认的事实。</p>
+
+      <h2 id="notarize">为什么公证才是真正的解决办法</h2>
+      <p>ad hoc 签名能证明文件在签名之后没有被改动，但不能说明是谁签的名。Developer ID 签名把应用与 Apple 已验证过的开发者绑定在一起，公证则再加上 Apple 对上传应用的自动检查；之后 Gatekeeper 会在常规的<q>从互联网下载</q>询问之后直接打开它 <a class="src" href="#s-apple-notary">[5]</a>。两者都需要加入 Apple Developer Program，这要花钱，所以由项目所有者决定。在此之前，macOS 版本使用 ad hoc 签名，并会如实说明。</p>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">阅读日期：2026年12月1日。Pull request、提交和实验室日志都在 MyXterm 仓库中。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-pr54">Pull request #54，<q>macOS app downloads no longer reported as damaged</q>：<a href="https://github.com/adramelech/MyXterm/pull/54">github.com/adramelech/MyXterm/pull/54</a>，提交 <a href="https://github.com/adramelech/MyXterm/commit/256a984">256a984</a></li>
+        <li id="s-changelog">MyXterm 变更日志中关于 macOS 下载的条目：<a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">CHANGELOG.md</a></li>
+        <li id="s-apple-dist">Apple 开发者文档，为 Mac 创建分发签名的代码：<a href="https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac">developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac</a></li>
+        <li id="s-apple-gk">Apple 平台安全指南，macOS 中的 Gatekeeper 和运行时保护：<a href="https://support.apple.com/guide/security/gatekeeper-and-runtime-protection-sec5599b66df/web">support.apple.com/guide/security/sec5599b66df</a></li>
+        <li id="s-apple-notary">Apple 开发者文档，分发前对 macOS 软件进行公证：<a href="https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution">developer.apple.com/documentation/security/notarizing-macos-software-before-distribution</a></li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-01">2026-12-01</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/macos-app-is-damaged" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/macos-app-is-damaged" hreflang="ar" lang="ar">العربية</a></li><li><a href="/de/articles/macos-app-is-damaged" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/macos-app-is-damaged" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/macos-app-is-damaged" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/macos-app-is-damaged" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/macos-app-is-damaged" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/macos-app-is-damaged" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/macos-app-is-damaged" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/macos-app-is-damaged" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Apple、macOS、Gatekeeper 和 Xcode 是 Apple Inc. 的商标。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-01">2026-12-01</time></p>
+    </div>
+  </footer>
+</body>
+</html>

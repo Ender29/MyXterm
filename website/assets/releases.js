@@ -518,7 +518,48 @@
     try { setStrings(JSON.parse(node.textContent), document.documentElement.lang); } catch (e) { /* keep English */ }
   }
 
+  // ---------- GitHub stars (home page) ----------
+  // The HTML carries a static number; this refreshes it from the repository API, cached in sessionStorage for an hour.
+  // Fails silently: the static number stays. Only a plain non-negative integer is ever shown (textContent).
+  var STARS_API = "https://api.github.com/repos/" + REPO;
+  var STARS_KEY = "myxterm-stars-v1";
+  var STARS_MS = 60 * 60 * 1000;
+
+  function formatCount(n) {
+    try { return new Intl.NumberFormat(LANG).format(n); } catch (e) { return String(n); }
+  }
+
+  function showStars(node, n) {
+    if (typeof n !== "number" || !isFinite(n) || n < 0 || Math.floor(n) !== n) return;
+    node.textContent = formatCount(n);
+    node.setAttribute("value", String(n));
+  }
+
+  function starsStart() {
+    var node = document.querySelector("data.gh-stars-n");
+    if (!node || typeof fetch !== "function") return;
+    pageStrings();
+    var seed = parseInt(node.getAttribute("value"), 10);
+    if (isFinite(seed)) node.textContent = formatCount(seed);
+    var cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(STARS_KEY)); } catch (e) { /* no storage */ }
+    if (cached && typeof cached.n === "number" && typeof cached.at === "number" && Date.now() - cached.at < STARS_MS) {
+      showStars(node, cached.n);
+      return;
+    }
+    fetch(STARS_API, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var n = j && j.stargazers_count;
+        if (typeof n !== "number") return;
+        showStars(node, n);
+        try { sessionStorage.setItem(STARS_KEY, JSON.stringify({ n: n, at: Date.now() })); } catch (e) { /* no storage */ }
+      })
+      .catch(function () { /* keep the static number */ });
+  }
+
   function start() {
+    starsStart();
     var status = document.getElementById("release-status");
     if (!status) return;
     pageStrings();

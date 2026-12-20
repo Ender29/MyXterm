@@ -13,6 +13,7 @@
 code = "ru"
 name = "Русский"
 og_locale = "ru_RU"
+published = true
 indexable = true
 approved_by = { name = "Pavel Stegnii", url = "https://github.com/adramelech", date = 2026-11-28 }
 pages = [
@@ -293,6 +294,16 @@ pages = ["index"]
 src = "Free, open-source SSH client and connection manager for macOS, Linux and Windows"
 tgt = "Бесплатный SSH-клиент и менеджер подключений с открытым кодом для macOS, Linux и Windows"
 
+[segments.42185e10ad67]
+pages = ["index"]
+src = "The open-source workstation for network and infrastructure engineers."
+tgt = "Открытая рабочая станция для сетевых инженеров и инженеров инфраструктуры."
+
+[segments.c7f57fa76cd0]
+pages = ["index"]
+src = '''<a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> on GitHub</a>'''
+tgt = '''<a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> на GitHub</a>'''
+
 [segments.e280fbe0b8e3]
 pages = ["index"]
 fact = true
@@ -310,11 +321,11 @@ pages = ["index"]
 src = '''<a href="https://github.com/adramelech/MyXterm" class="text-action">View on GitHub</a> · <a href="/download#build">Build from source</a>'''
 tgt = '''<a href="https://github.com/adramelech/MyXterm" class="text-action">Открыть на GitHub</a> · <a href="/download#build">Собрать из исходного кода</a>'''
 
-[segments.f04297e78791]
+[segments.a5cec7b9b8e3]
 pages = ["index"]
 fact = true
-src = '''<data/> <data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux; 0.1.1 is covered by automated tests only, 0.1.2's fixes were partly checked by hand on all three, and most of 0.1.3's changes have automated tests only so far. <a href="/docs/changelog#v0.1.0-limitations">Known limitations</a>'''
-tgt = '''<data/> <data/>&nbsp;— текущий стабильный релиз. Сборки для macOS подписаны и нотаризованы; сборки для Windows и Linux пока не подписаны. Релизы до 0.1.0 тестировались вручную на macOS (Apple silicon), Windows 11 / Windows Server 2022 и Linux; 0.1.1 покрыт только автоматическими тестами, исправления 0.1.2 частично проверены вручную на всех трёх, а большинство изменений 0.1.3 пока проверены только автоматическими тестами. <a href="/docs/changelog#v0.1.0-limitations">Известные ограничения</a>'''
+src = '''<data/> <data/> is the current stable release. <a href="/docs/changelog">Testing status</a>'''
+tgt = '''<data/> <data/> — текущий стабильный релиз. <a href="/docs/changelog">Статус тестирования</a>'''
 
 [segments.ca4124417678]
 pages = ["index"]
@@ -930,11 +941,11 @@ fact = true
 src = "Platforms"
 tgt = "Платформы"
 
-[segments.f76391ac1c93]
+[segments.729a49fb19eb]
 pages = ["index"]
 fact = true
-src = "macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Releases up to 0.1.0 were tested by hand on macOS (Apple silicon), Windows 11 / Windows Server 2022 and Linux, 0.1.1 by automated tests only, 0.1.2's fixes partly by hand, 0.1.3 mostly by automated tests; packages are built and tested in CI"
-tgt = "macOS (Apple silicon и Intel, отдельная сборка для каждого), Windows 10/11 x64, Linux x64. Релизы до 0.1.0 тестировались вручную на macOS (Apple silicon), Windows 11 / Windows Server 2022 и Linux, 0.1.1&nbsp;— только автоматическими тестами, исправления 0.1.2&nbsp;— частично вручную, 0.1.3&nbsp;— в основном автоматическими тестами; пакеты собираются и тестируются в CI"
+src = '''macOS (Apple silicon and Intel, a separate build for each), Windows 10/11 x64, Linux x64. Packages are built and tested in CI; what was tested by hand is listed per release in the <a href="/docs/changelog">changelog</a>'''
+tgt = '''macOS (Apple silicon и Intel, отдельная сборка для каждой), Windows 10/11 x64, Linux x64. Пакеты собираются и тестируются в CI; что проверено вручную, указано по каждому релизу в <a href="/docs/changelog">журнале изменений</a>'''
 
 [segments.920e413c7d41]
 pages = ["index", "download", "docs/getting-started", "docs/features"]
@@ -4863,6 +4874,11 @@ fact = true
 src = '''<a href="#today">What works today</a>'''
 tgt = '''<a href="#today">Что работает уже сейчас</a>'''
 
+[segments.130fc4ace926]
+pages = ["roadmap"]
+src = '''<a href="#next-0-1-5">Coming in 0.1.5</a>'''
+tgt = '''<a href="#next-0-1-5">Будет в 0.1.5</a>'''
+
 [segments.acc0d1d80bf4]
 pages = ["roadmap"]
 src = '''<a href="#done-0-1-3">Done (in 0.1.3)</a>'''
@@ -5260,6 +5276,60 @@ fact = true
 src = '''<a href="/docs/features">Full feature status, feature by feature</a>'''
 tgt = '''<a href="/docs/features">Полное состояние, по каждой функции</a>'''
 
+[segments.cc957bc743e5]
+pages = ["roadmap"]
+fact = true
+src = "Coming in 0.1.5 (0.1.4 folded in)"
+tgt = "Будет в 0.1.5 (вместе с 0.1.4)"
+
+[segments.d799a4b055a5]
+pages = ["roadmap"]
+fact = true
+src = '''There is no separate 0.1.4: everything planned for it ships together with the 0.1.5 work as 0.1.5, after one full test by hand on Windows, macOS and Linux instead of two. 0.1.5 is planned for the end of December 2026, and the exact day will be announced in the <a href="/news">news</a>. As of 19 December 2026 none of it is released, and most of it has automated tests only.'''
+tgt = '''Отдельной 0.1.4 не будет: всё, что для неё планировалось, выходит вместе с работой над 0.1.5 как 0.1.5, после одной полной ручной проверки на Windows, macOS и Linux вместо двух. 0.1.5 запланирована на конец декабря 2026&nbsp;года, точный день будет объявлен в <a href="/news">новостях</a>. На 19&nbsp;декабря 2026&nbsp;года ничего из этого не выпущено, и бо́льшая часть покрыта только автоматическими тестами.'''
+
+[segments.d3d842ae5a29]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Interface:</strong> Russian, German, Spanish, French, Brazilian Portuguese, Ukrainian and Simplified Chinese, as machine-translated drafts that native speakers can help correct (<a href="https://github.com/adramelech/MyXterm/issues/305">#305</a>); interface size from 100 to 200 % (<a href="https://github.com/adramelech/MyXterm/issues/347">#347</a>); tab width (<a href="https://github.com/adramelech/MyXterm/issues/358">#358</a>) and a menu on the "+" button (<a href="https://github.com/adramelech/MyXterm/issues/356">#356</a>)'''
+tgt = '''<strong>Интерфейс:</strong> русский, немецкий, испанский, французский, бразильский португальский, украинский и упрощённый китайский; переводы сделаны автоматически, это черновики, и носители языка могут помочь их исправить (<a href="https://github.com/adramelech/MyXterm/issues/305">#305</a>); размер интерфейса от 100 до 200 % (<a href="https://github.com/adramelech/MyXterm/issues/347">#347</a>); ширина вкладок (<a href="https://github.com/adramelech/MyXterm/issues/358">#358</a>) и меню на кнопке «+» (<a href="https://github.com/adramelech/MyXterm/issues/356">#356</a>)'''
+
+[segments.cfd35adaff99]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>SSH:</strong> keyboard-interactive before the password, for two-factor sign-in (<a href="https://github.com/adramelech/MyXterm/issues/359">#359</a>); port forwards per session (<a href="https://github.com/adramelech/MyXterm/issues/335">#335</a>); legacy algorithms per session for old switches and routers (<a href="https://github.com/adramelech/MyXterm/issues/346">#346</a>); Files that opens by itself per session (<a href="https://github.com/adramelech/MyXterm/issues/348">#348</a>)'''
+tgt = '''<strong>SSH:</strong> keyboard-interactive раньше пароля, для двухфакторного входа (<a href="https://github.com/adramelech/MyXterm/issues/359">#359</a>); проброс портов для каждой сессии (<a href="https://github.com/adramelech/MyXterm/issues/335">#335</a>); устаревшие алгоритмы для отдельной сессии, для старых коммутаторов и маршрутизаторов (<a href="https://github.com/adramelech/MyXterm/issues/346">#346</a>); автоматическое открытие Files для отдельной сессии (<a href="https://github.com/adramelech/MyXterm/issues/348">#348</a>)'''
+
+[segments.33338c926dae]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Windows:</strong> a shell as administrator in its own marked window, and an ADMIN mark on elevated local shells (<a href="https://github.com/adramelech/MyXterm/issues/360">#360</a>); no extra console window with RDP and VNC tabs (<a href="https://github.com/adramelech/MyXterm/issues/324">#324</a>)'''
+tgt = '''<strong>Windows:</strong> оболочка от имени администратора в отдельном помеченном окне и пометка ADMIN у локальных оболочек с повышенными правами (<a href="https://github.com/adramelech/MyXterm/issues/360">#360</a>); никакого лишнего окна консоли у вкладок RDP и VNC (<a href="https://github.com/adramelech/MyXterm/issues/324">#324</a>)'''
+
+[segments.1ff3345581f3]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Sessions:</strong> icons for sessions and folders (<a href="https://github.com/adramelech/MyXterm/issues/343">#343</a>); a background tint by environment, off by default (<a href="https://github.com/adramelech/MyXterm/issues/330">#330</a>); saved local shells under Local (<a href="https://github.com/adramelech/MyXterm/issues/361">#361</a>); opening a dropped session again reconnects it (<a href="https://github.com/adramelech/MyXterm/issues/327">#327</a>)'''
+tgt = '''<strong>Сессии:</strong> значки для сессий и папок (<a href="https://github.com/adramelech/MyXterm/issues/343">#343</a>); оттенок фона по окружению, по умолчанию выключен (<a href="https://github.com/adramelech/MyXterm/issues/330">#330</a>); сохранённые локальные оболочки в группе Local (<a href="https://github.com/adramelech/MyXterm/issues/361">#361</a>); повторное открытие оборвавшейся сессии переподключает её (<a href="https://github.com/adramelech/MyXterm/issues/327">#327</a>)'''
+
+[segments.a79ca36605e0]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Terminal and files:</strong> command history (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>); right click copies or pastes (<a href="https://github.com/adramelech/MyXterm/issues/344">#344</a>); several entries at once and whole folders in the Files panel (<a href="https://github.com/adramelech/MyXterm/issues/369">#369</a>, <a href="https://github.com/adramelech/MyXterm/issues/326">#326</a>); editing a remote file in your own editor'''
+tgt = '''<strong>Терминал и файлы:</strong> история команд (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>); правый щелчок копирует или вставляет (<a href="https://github.com/adramelech/MyXterm/issues/344">#344</a>); несколько элементов сразу и целые папки в панели Files (<a href="https://github.com/adramelech/MyXterm/issues/369">#369</a>, <a href="https://github.com/adramelech/MyXterm/issues/326">#326</a>); правка удалённого файла в вашем собственном редакторе'''
+
+[segments.e347c46b82f5]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>In review for 0.1.5:</strong> full screen (<a href="https://github.com/adramelech/MyXterm/issues/337">#337</a>) and a mark on background tabs with new output (<a href="https://github.com/adramelech/MyXterm/issues/322">#322</a>)'''
+tgt = '''<strong>На проверке для 0.1.5:</strong> полноэкранный режим (<a href="https://github.com/adramelech/MyXterm/issues/337">#337</a>) и отметка на фоновых вкладках с новым выводом (<a href="https://github.com/adramelech/MyXterm/issues/322">#322</a>)'''
+
+[segments.3320dff8aa77]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Not usable yet:</strong> the groundwork for letting a local coding agent run commands over MCP (<a href="https://github.com/adramelech/MyXterm/issues/357">#357</a>) is not in release builds'''
+tgt = '''<strong>Пока не работает:</strong> основа, чтобы локальный агент для программирования выполнял команды через MCP (<a href="https://github.com/adramelech/MyXterm/issues/357">#357</a>), в выпускные сборки не входит'''
+
 [segments.7403cb4934a4]
 pages = ["roadmap"]
 fact = true
@@ -5608,11 +5678,11 @@ fact = true
 src = "After 0.1.0"
 tgt = "После 0.1.0"
 
-[segments.fd37b31b9111]
+[segments.e471f3927a79]
 pages = ["roadmap"]
 fact = true
-src = "What users asked for in GitHub issues and in comments on the launch posts, with its state on 14 December 2026."
-tgt = "О чём пользователи просили в GitHub Issues и в комментариях к публикациям о запуске; состояние на 14&nbsp;декабря 2026&nbsp;года."
+src = "What users asked for in GitHub issues and in comments on the launch posts, with its state on 19 December 2026."
+tgt = "О чём пользователи просили в GitHub Issues и в комментариях к публикациям о запуске; состояние на 19&nbsp;декабря 2026&nbsp;года."
 
 [segments.0bce59b244dd]
 pages = ["roadmap"]
@@ -5638,11 +5708,11 @@ fact = true
 src = '''Rebind keyboard shortcuts in Settings, and let Ctrl+PgUp / Ctrl+PgDn reach programs such as vim instead of switching tabs (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): Ctrl+PgUp / Ctrl+PgDn fixed in 0.1.3; rebinding shortcuts planned'''
 tgt = '''Переназначение горячих клавиш в настройках; Ctrl+PgUp / Ctrl+PgDn доходят до программ вроде vim, а не переключают вкладки (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>): Ctrl+PgUp / Ctrl+PgDn исправлено в 0.1.3; переназначение клавиш запланировано'''
 
-[segments.05b9a1b474f4]
+[segments.599396eed2a4]
 pages = ["roadmap"]
 fact = true
-src = '''A command history panel with a filter, where a double-click pastes a command (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): planned'''
-tgt = '''Панель истории команд с фильтром: двойной щелчок вставляет команду (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): запланировано'''
+src = '''A command history panel with a filter, where a double-click pastes a command (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): built for 0.1.5, not released yet'''
+tgt = '''Панель истории команд с фильтром: двойной щелчок вставляет команду (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>): сделано для 0.1.5, ещё не выпущено'''
 
 [segments.12255783c505]
 pages = ["roadmap"]
@@ -5835,6 +5905,18 @@ pages = ["roadmap"]
 fact = true
 src = '''0.1.3: the Windows 10 1809 window, a remembered Hosts view, Files panel and sidebar, a font picker and your own terminal colours, opt-in Ctrl+C / Ctrl+V, closing without the question, paste preview, manual session order, become root after sign-in, RDP keep-alive, and VNC in a MyXterm tab (<a href="/docs/changelog#v0.1.3">release notes</a>)'''
 tgt = '''0.1.3: окно в Windows 10 1809, запоминаемые вид Hosts, панель Files и боковая панель, выбор шрифта и свои цвета терминала, Ctrl+C / Ctrl+V по желанию, закрытие без вопроса, предпросмотр вставки, ручной порядок сессий, стать root после входа, keep-alive для RDP и VNC во вкладке MyXterm (<a href="/docs/changelog#v0.1.3">примечания к релизу</a>)'''
+
+[segments.d4fab9b1c23d]
+pages = ["roadmap"]
+fact = true
+src = "End of December 2026"
+tgt = "Конец декабря 2026"
+
+[segments.d5badada5257]
+pages = ["roadmap"]
+fact = true
+src = '''0.1.5, which also carries everything planned for 0.1.4 (there is no separate 0.1.4): the interface in seven languages, interface size, two-factor sign-in, port forwards and legacy algorithms per session, the administrator shell on Windows, session icons and the environment tint; the exact day will be announced in the <a href="/news">news</a>'''
+tgt = '''0.1.5, в которую входит и всё, что планировалось для 0.1.4 (отдельной 0.1.4 не будет): интерфейс на семи языках, размер интерфейса, двухфакторный вход, проброс портов и устаревшие алгоритмы для отдельной сессии, оболочка администратора в Windows, значки сессий и оттенок фона по окружению; точный день будет объявлен в <a href="/news">новостях</a>'''
 
 [segments.7c05274264fb]
 pages = ["roadmap"]

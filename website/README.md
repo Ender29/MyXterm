@@ -417,10 +417,10 @@ Every page of the site exists in every published language: the English pages are
 `scripts/website/i18n.py` writes `website/<lang>/` from them and the catalog `website/i18n/<lang>.toml` (keyed by a
 hash of each English text segment), and `news.py` writes each language's posts, posts block and feed from the
 translated drafts in `scripts/website/news/<lang>/`. `news.py build` runs both, so Cloudflare builds the translated
-pages too, and `news.py check` / `i18n.py check` fail when the committed files differ. Six languages are published:
-German (`/de/`), Spanish (`/es/`), French (`/fr/`), Brazilian Portuguese (`/pt-br/`, hreflang `pt-BR`), Russian
-(`/ru/`) and Ukrainian (`/uk/`), all indexable on the site owner's approval of 2026-11-28; no native reviewer is
-listed for any of them yet. Only `llms*.txt`, the commit lists of the development log and the app's own UI stay
+pages too, and `news.py check` / `i18n.py check` fail when the committed files differ. Nine languages are published: German (`/de/`), Spanish (`/es/`), French (`/fr/`), Brazilian Portuguese (`/pt-br/`,
+hreflang `pt-BR`), Russian (`/ru/`) and Ukrainian (`/uk/`), indexable on the site owner's approval of 2026-11-28, and
+Simplified Chinese (`/zh-cn/`, hreflang `zh-CN`), Hebrew (`/he/`) and Arabic (`/ar/`, both right to left), indexable on
+the owner's approval of 2026-12-18 (see "Adding a language"); no native reviewer is listed for any of them yet. Only `llms*.txt`, the commit lists of the development log and the app's own UI stay
 English.
 
 ```bash
@@ -468,6 +468,74 @@ python3 scripts/website/run_tests.py scripts/website/*_test.py   # all Python te
   name, its code on phones); the footer lists every language as plain links.
 - After deploy, `curl -sI https://myxterm.org/ru` answers 308 to `/ru/` (seen on the preview deployment; the same
   holds for every language folder). Yandex Webmaster for the Russian and Ukrainian pages needs the owner's account.
+
+### Adding a language, and right-to-left languages (he, ar)
+
+`website/i18n/zh-CN.toml`, `he.toml` and `ar.toml` are registered scaffolds: URL folders `/zh-cn/`, `/he/`, `/ar/`,
+`<html lang>` and hreflang `zh-CN`, `he`, `ar`, endonyms 简体中文, עברית, العربية in the switcher. **They are not
+published**: `published = false` (the default for any catalog without the key) means the build writes no page for the
+language and leaves it out of the switchers, hreflang, the sitemap, `llms.txt`, the news, `_redirects` and
+`seo_check`'s language list; `i18n.py check` fails if a `website/<folder>/` exists for it. `extract` and `check` still
+keep its catalog current, so translators can work on it without affecting the live site.
+
+To add a language: copy a scaffold to `website/i18n/<code>.toml` (code `xx` or `xx-YY`; folder is the lower-case code;
+add the folder to `LANGS` in `seo_check.py`); for a right-to-left language add its base code to `RTL_LANGS` in
+`i18n.py` (he, ar, fa, ur are there already). Then:
+
+1. Copy the `pages` list from `uk.toml` into the catalog (a scaffold lists none, so `extract` only adds the UI
+   strings), run `python3 scripts/website/i18n.py extract` and translate every `tgt`, the `[language.strings]` and
+   `months` (12 names). Add the glossary and keyword brief (`glossary.<lang>.md`, `<lang>-keywords.md`).
+2. Translate the news drafts into `scripts/website/news/<folder>/`.
+3. Only when the catalog is complete set `published = true` (`i18n.py check` then requires every UI string, 12
+   months, `og_locale` and `pages`), then `indexable = true` with a reviewer or the owner's approval as above.
+   Run `news.py build` and commit the generated folder.
+
+What the build does for a right-to-left language: `<html lang="he" dir="rtl">` (also on its news posts); each run of
+Latin words, numbers and technical tokens in a translation (`Windows 11`, `MyXterm`, `SHA-256`, `v0.1.4`, `1.2 MB`)
+is wrapped in `<bdi dir="ltr">` automatically, because translators cannot add tags; the English fallback text of a
+stale segment gets `dir="ltr"`. `code`, `kbd`, `samp`, `pre`, feature IDs and version markers are LTR islands in
+`assets/site.css`, screenshots and drawn diagrams (`<svg data-i18n="diagram">`: left-to-right flows, fixed
+coordinates) are not mirrored, and the lightbox arrow keys follow the page direction.
+
+**CSS rule:** `site.css` uses logical properties (`margin-inline-start`, `padding-inline-end`, `inset-inline-end`,
+`border-inline-start`, `text-align: start/end`, `border-start-end-radius`). Never write `left`/`right` for a layout
+that must mirror; use `left`/`right` only where the thing really is physical (for example the `pre` block). An icon
+that points somewhere and has no bidi-mirrored glyph gets class `flip-rtl`. The site has no such icons today:
+breadcrumb separators are the text `/`, and the `▾` in the language menu points down. Fonts: no web fonts (CSP
+`font-src 'self'`); `html:lang(zh|he|ar)` set `--font-ui` to system stacks that cover the script (PingFang SC,
+Microsoft YaHei, Noto Sans CJK SC; Segoe UI, Arial Hebrew, Noto Sans Hebrew; Segoe UI, Geeza Pro, SF Arabic, Noto
+Sans Arabic). Letter-spacing is switched off for these languages (it breaks Arabic joining).
+
+**Rules for translators (he, ar):**
+
+- **Stays LTR and unchanged:** commands, paths, code, terminal output, key names (`<kbd>`), file names, URLs, version
+  strings, feature IDs (`SSH-002`), config keys, and English product names (MyXterm, MobaXterm, Windows, macOS, Linux,
+  GitHub, SSH, SFTP). Keep every `<code>`, `<kbd>` and `<samp>` exactly as in `src`; do not translate inside them.
+  Do not translate or restyle the app's own UI labels shown in screenshots: quote them as they appear in the English
+  app (the app is English-only).
+- **Do not insert direction marks** around names and numbers: the build isolates Latin runs. If a sentence still
+  reads wrong, tell the maintainers; a stray LRM/RLM in a catalog makes diffs unreadable.
+- **Numbers:** use Western digits (0-9) in every language of this site, also in Arabic: they match the product, the
+  code and the screenshots, and CLDR's default numbering system for `ar` is `latn`. Do not mix them with Arabic-Indic
+  digits (٠-٩). Keep decimal and thousands separators as in the English source unless the sentence reads wrong.
+- **Quotes:** follow CLDR, the locale data most software uses. Arabic: `” … “` in logical order, which displays as
+  curly quotes “…”, inner level `’ … ‘`; the guillemets « » are also used in Arabic print and are accepted in
+  reviewed text, but pick one style per language and use it everywhere. Hebrew: `” … ”` (the plain `"…"` also
+  appears in practice), inner `’ … ’`. Simplified Chinese: “…” and ‘…’ with full-width `，。：；？！` and `《》` for titles;
+  a space between Han characters and Latin words or digits is optional, but be consistent (W3C CLREQ). Sources:
+  CLDR `main/<lang>/delimiters.json` (https://github.com/unicode-org/cldr-json), W3C Requirements for Chinese Text
+  Layout (https://www.w3.org/TR/clreq/), W3C Arabic and Hebrew layout requirements (https://www.w3.org/TR/alreq/,
+  https://www.w3.org/TR/hlreq/). Straight quotes `"` inside HTML attributes of `src` are not part of the text.
+- **Arrows and menu paths:** `›`/`‹` are bidi-mirrored characters and flip by themselves (Unicode BidiMirroring.txt,
+  UAX #9), so keep `›` in menu paths ("Tools › SSH keys"). `→`/`←` are not mirrored: where English says "A → B" in
+  prose, write the arrow that points in the reading direction (`←` in he and ar). Never change arrows in
+  `<kbd>` or `<code>` (the key `→` stays `→`).
+- **Plural forms:** `releases.js` uses `entries_<one|few|many|other>` by `Intl.PluralRules`; Arabic also has `zero`
+  and `two`, Hebrew `two`: those fall back to `entries_other`, so write `entries_other` so that it reads well for
+  every count. Chinese has only `other`.
+- **Punctuation:** Arabic comma `،` and question mark `؟` are normal in Arabic; Hebrew uses the Latin punctuation.
+- **Check before you publish:** open the pages in a browser in dark and light themes and at 375 px width: the header,
+  the mobile menu, tables, a docs page with code blocks, a page with a diagram and the footer.
 
 ## Adding an article
 

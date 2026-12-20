@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>Windows 上的 MobaXterm 替代品：该检查什么 | MyXterm</title>
+  <meta name="description" content="打算放弃 Windows 上的 MobaXterm？替代品需要具备标签页、SFTP、RDP、串口、X11、便携版和会话导入，以及 MyXterm 目前的情况。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/mobaxterm-alternative-windows">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/mobaxterm-alternative-windows">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/mobaxterm-alternative-windows">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Windows 上的 MobaXterm 替代品：该检查什么 | MyXterm">
+  <meta property="og:description" content="打算放弃 Windows 上的 MobaXterm？替代品需要具备标签页、SFTP、RDP、串口、X11、便携版和会话导入，以及 MyXterm 目前的情况。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/mobaxterm-alternative-windows">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Windows 上的 MobaXterm 替代品：该检查什么 | MyXterm">
+  <meta name="twitter:description" content="打算放弃 Windows 上的 MobaXterm？替代品需要具备标签页、SFTP、RDP、串口、X11、便携版和会话导入，以及 MyXterm 目前的情况。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "Windows 上的 MobaXterm 替代品", "item": "https://myxterm.org/zh-cn/articles/mobaxterm-alternative-windows"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Windows 上的 MobaXterm 替代品：切换之前该检查什么", "description": "打算放弃 Windows 上的 MobaXterm？替代品需要具备标签页、SFTP、RDP、串口、X11、便携版和会话导入，以及 MyXterm 目前的情况。", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/mobaxterm-alternative-windows", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/mobaxterm-alternative-windows" hreflang="en" lang="en">English</a><a class="lang-link" href="/ar/articles/mobaxterm-alternative-windows" hreflang="ar" lang="ar">العربية</a><a class="lang-link" href="/de/articles/mobaxterm-alternative-windows" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/mobaxterm-alternative-windows" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/mobaxterm-alternative-windows" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/mobaxterm-alternative-windows" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/mobaxterm-alternative-windows" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/mobaxterm-alternative-windows" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/mobaxterm-alternative-windows" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / Windows 上的 MobaXterm 替代品</p>
+      <article class="doc guide">
+      <h1>Windows 上的 MobaXterm 替代品：切换之前该检查什么</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-14">2026-12-14</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p><strong>简短回答。</strong>没有哪一款 Windows 工具能取代 MobaXterm 捆绑的全部功能。标签页、已保存的会话、SFTP 面板、RDP 和串口，在别处都很容易找到。真正难办的是内置的 X 服务器，以及本地终端里的 Unix 命令：在 Windows 上，你需要用 VcXsrv 之类的 X 服务器，或者用 WSL 来替代。先列出你真正用到的功能，再逐项核对每个候选工具。本文给出这份清单，列出常见的替代品，并如实说明 MyXterm 目前的位置。</p>
+      </div>
+
+      <p>人们在 Windows 上寻找 MobaXterm 替代品，通常有三个原因。免费的 Home 版限制为 12 个会话、2 条 SSH 隧道和 4 个宏 <a class="src" href="#s-moba-dl">[1]</a>。它的许可只允许个人在工作中使用自己安装的副本，因此要在团队中推广，就需要付费的 Professional 版 <a class="src" href="#s-moba-lic">[2]</a>。另外，有些团队想要开源的工具，或者希望它也能在 macOS 和 Linux 上运行。如果这些都与你无关，MobaXterm Home 很可能仍然是正确的选择。</p>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#inventory">MobaXterm 为你做了什么</a></li><li><a href="#checklist">该检查什么</a></li><li><a href="#others">Windows 上的其他替代品</a></li><li><a href="#myxterm">MyXterm 在 Windows 上的现状</a></li><li><a href="#limits">MyXterm 不能做什么</a></li><li><a href="#switch">如何切换</a></li><li><a href="#faq">常见问题</a></li><li><a href="#sources">来源</a></li></ul></nav>
+
+      <h2 id="inventory">先列出 MobaXterm 为你做了什么</h2>
+      <p data-i18n="fact">Mobatek 的功能页面显示，它把很多东西集成在一个程序里 <a class="src" href="#s-moba-feat">[3]</a>：带 <code>grep</code>、<code>sed</code>、<code>rsync</code> 等 Unix 命令的标签页式终端；基于 X.org、支持自动 X11 转发的 X 服务器；SSH、Telnet、Rlogin、RDP、VNC、XDMCP、FTP、SFTP 和串口会话；图形化的 SFTP 浏览器；在多台服务器上同时执行一条命令；宏；插件；以及网络守护进程。它提供便携版（Portable edition）和安装版（Installer edition）<a class="src" href="#s-moba-home">[4]</a>。</p>
+      <p>大多数人每天只用其中几项，其余的从来不碰。在比较之前，花五分钟写下你用到的那些。下表列出了离开 MobaXterm 之后，各项功能可以从哪里获得。</p>
+      <div data-i18n="fact" class="table-wrap" role="region" aria-label="MobaXterm 的功能，以及在 Windows 上从哪里获得" tabindex="0">
+        <table class="stack">
+          <thead><tr><th scope="col">你在 MobaXterm 中使用的功能</th><th scope="col">在 Windows 上从哪里获得</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">SSH 标签页和已保存的会话</th><td data-label="在 Windows 上从哪里获得">下面列出的任意工具；如果你习惯使用 <code>~/.ssh/config</code>，也可以用 Windows 自带的 OpenSSH 客户端加 Windows Terminal</td></tr>
+          <tr><th scope="row">终端旁边的 SFTP 浏览器</th><td data-label="在 Windows 上从哪里获得">每个 SSH 标签页都带文件面板的客户端，或者单独的 SFTP 程序</td></tr>
+          <tr><th scope="row">X 服务器和 X11 转发</th><td data-label="在 Windows 上从哪里获得">VcXsrv，或者在 WSL 中运行 Linux 程序用的 WSLg；然后由 SSH 客户端把 X11 转发过去</td></tr>
+          <tr><th scope="row">本地终端里的 Unix 命令</th><td data-label="在 Windows 上从哪里获得">WSL，或者工具较少的 Git Bash</td></tr>
+          <tr><th scope="row">RDP 和 VNC</th><td data-label="在 Windows 上从哪里获得">远程桌面连接（<code>mstsc.exe</code>）加一个 VNC 查看器，或者能在标签页中打开它们的管理器</td></tr>
+          <tr><th scope="row">串口和 Telnet</th><td data-label="在 Windows 上从哪里获得">PuTTY，或者内置 COM 端口和 Telnet 的终端</td></tr>
+          <tr><th scope="row">多主机执行和宏</th><td data-label="在 Windows 上从哪里获得">部分客户端提供的广播输入；对于可重复的变更，请用脚本或自动化工具</td></tr>
+          <tr><th scope="row">TFTP、NFS 和其他守护进程</th><td data-label="在 Windows 上从哪里获得">一台专用的小型服务器，只在需要时启动</td></tr>
+        </tbody>
+        </table>
+      </div>
+
+      <h2 id="checklist">检查 Windows 上的 MobaXterm 替代品时看什么</h2>
+      <ol>
+        <li><strong>标签页、拆分窗格和会话树。</strong>已保存的会话分文件夹存放，输入时就能筛选出主机的过滤器，以及在一个窗口里同时打开多个会话。</li>
+        <li><strong>终端旁边的 SFTP，使用同一个登录。</strong>文件面板应当属于该 SSH 标签页自己的连接，而不是根据提示符去猜主机。</li>
+        <li><strong>为仅剩的几台 Windows 服务器提供 RDP。</strong>最好在标签页里打开，至少也要能从同一个会话列表中启动。</li>
+        <li><strong>串口和 Telnet</strong>：如果你维护网络设备，需要 COM 端口、线路参数设置和真正的 BREAK。</li>
+        <li><strong>X11</strong>，仅当你运行图形化的 Linux 程序时才需要。这时你需要在电脑上有一个 X 服务器，并且客户端能转发到它。</li>
+        <li><strong>无需管理员权限即可安装。</strong>许多 MobaXterm 用户从工具文件夹或 U 盘运行 Portable 版。请确认是否有便携版，或者能通过 Scoop 之类按用户安装的包管理器获得。</li>
+        <li><strong>会话导入。</strong>手工重新输入两百台主机，是迁移半途而废的常见原因。请找能读取 MobaXterm 会话导出文件或 <code>MobaXterm.ini</code> 的导入工具。</li>
+        <li><strong>密码存放在哪里。</strong>应该是 Windows 凭据管理器，或者带主密码的加密密码库，而不是设置文件。</li>
+        <li><strong>工作场景下的许可。</strong>有些免费客户端只允许家庭使用。在公司电脑上安装之前，请先读一读许可条款。</li>
+      </ol>
+
+      <h2 id="others">Windows 上的其他 MobaXterm 替代品</h2>
+      <p>MyXterm 是我们开发的，所以我们并不中立。下面是人们通常会比较的工具，以及它们各自页面上的说法；带来源的完整对比表见<a href="/zh-cn/articles/free-ssh-client-windows">带标签页和 SFTP 的 Windows 免费 SSH 客户端</a>。</p>
+      <ul data-i18n="fact">
+        <li><strong>Windows Terminal 加 OpenSSH。</strong>从 Windows 10 build 1809 起，Windows 以可选功能的形式包含 OpenSSH 客户端，带有 <code>ssh</code>、<code>scp</code>、<code>sftp</code> 和 <code>ssh-agent</code> <a class="src" href="#s-openssh">[5]</a>。主机保存在 <code>~/.ssh/config</code> 中；没有文件面板、RDP 或串口。</li>
+        <li><strong>PuTTY。</strong>MIT 许可，支持 SSH、Telnet 和串口，每个会话一个窗口，文件传输靠命令行。它有<a href="/zh-cn/putty-alternative">单独的页面</a>。</li>
+        <li><strong>Tabby。</strong>GitHub 上为 MIT 许可 <a class="src" href="#s-gh">[6]</a>，有标签页、拆分窗格，SSH 标签页中带 SFTP 面板。</li>
+        <li><strong>WindTerm。</strong>可免费用于商业用途，部分开源 <a class="src" href="#s-windterm">[7]</a>；支持 SSH、Telnet、串口和 SFTP。</li>
+        <li><strong>mRemoteNG。</strong>GPL-2.0，仅限 Windows <a class="src" href="#s-gh">[6]</a>；除 SSH 之外，在 RDP 和 VNC 方面很强，不支持串口。参见 <a href="/zh-cn/mremoteng-alternative">mRemoteNG 对比</a>。</li>
+        <li><strong>MobaXterm Home 本身</strong>，如果 12 个会话够用，并且你自己安装。它是这里唯一内置 X 服务器的。</li>
+      </ul>
+
+      <h2 id="myxterm">MyXterm 在 Windows 上的现状</h2>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.3">0.1.3</data> <span><strong><data class="rel" value="v0.1.3">v0.1.3</data> 是当前的稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未进行代码签名。</strong></span> <span>截至 0.1.0 的各版本已在 Windows 11 和 Windows Server 2022 上手动测试</span></p>
+      <p data-i18n="fact">MyXterm 是一款免费开源（Apache-2.0）的 SSH 客户端和连接管理器。它只有一个版本，没有会话数量限制，没有许可证密钥，也无需账号，公司可以为每位工程师安装。在 Windows 10 和 11（x64）上，它提供：</p>
+      <ul data-i18n="fact">
+        <li><strong>标签页、拆分窗格和会话树</strong>，带文件夹以及 PROD、STG 和 LAB 标签 <span class="st st-partial">部分完成</span> <span class="id">TERM-003</span> <span class="id">TERM-004</span> <span class="id">SESS-002</span>。</li>
+        <li><strong>使用 SSH 标签页自身连接的“文件”面板</strong>和双面板的 Commander <span class="st st-partial">部分完成</span> <span class="id">SFTP-003</span> <span class="id">SFTP-005</span>。</li>
+        <li><strong>本地标签页</strong>，支持 PowerShell、cmd、Git Bash 或任意 WSL 发行版 <span class="st st-partial">部分完成</span> <span class="id">TERM-001</span>。</li>
+        <li><strong>MyXterm 标签页中的 RDP</strong>，仍属实验性 <span class="st st-partial">部分完成</span> <span class="id">PROTO-003</span>，以及自 0.1.3 起可用的标签页内 VNC <span class="st st-in_progress">进行中</span> <span class="id">PROTO-004</span>。</li>
+        <li><strong>COM 端口上的串口控制台</strong>，支持 BREAK 和厂商预设，以及 Telnet <span class="st st-partial">部分完成</span> <span class="id">SER-001</span> <span class="id">PROTO-001</span>。</li>
+        <li><strong>X11 转发</strong>到你自己安装的 X 服务器，例如 VcXsrv <span class="st st-partial">部分完成</span> <span class="id">SSH-018</span>。</li>
+        <li><strong>从 MobaXterm 导入</strong>：从 <code>.mxtsessions</code> 导出文件或 <code>MobaXterm.ini</code> 导入 SSH、RDP 和 VNC 会话及其文件夹 <span class="st st-partial">部分完成</span> <span class="id">SESS-005</span>。</li>
+        <li><strong>密码只保存在 Windows 凭据管理器中</strong> <span class="st st-partial">部分完成</span> <span class="id">VAULT-001</span>。</li>
+      </ul>
+      <p data-i18n="fact">可以安装为便携版 <code>.zip</code>（无需管理员权限；会话和设置保存在程序旁边的文件夹里），也可以安装为面向所有用户的 <code>.msi</code>，或者用 Scoop 安装。Chocolatey 软件包正在等待 Chocolatey 的审核，Microsoft Store 的上架正在等待认证，所以这两种方式目前都还不能安装；待构建版本完成签名后，计划提供 <code>winget</code> 软件包。由于 Windows 文件尚未进行代码签名，首次启动前 SmartScreen 会发出警告。详情见 <a href="/zh-cn/articles/myxterm-on-windows">Windows 上的 MyXterm</a>。</p>
+
+      <h2 id="limits">MyXterm 不能做什么</h2>
+      <p>如果下面某一项是你日常工作的一部分，请继续用 MobaXterm 来完成它，或者从上面的列表中另选一款工具。</p>
+      <ul data-i18n="fact">
+        <li><strong>没有内置的 X 服务器。</strong>MyXterm 会把 X11 转发到你自己安装的 X 服务器。</li>
+        <li><strong>没有宏或脚本</strong> <span class="st st-planned">计划中</span> <span class="id">AUTO-001</span>，没有插件 <span class="st st-planned">计划中</span> <span class="id">PLUG-001</span>，也没有 TFTP 或其他网络守护进程 <span class="st st-planned">计划中</span> <span class="id">SRV-001</span>。</li>
+        <li><strong>RDP 还有不足。</strong>没有远程桌面网关 <span class="st st-planned">计划中</span> <span class="id">PROTO-106</span>，只支持一块显示器 <span class="st st-planned">计划中</span> <span class="id">PROTO-105</span>，也没有驱动器或声音重定向 <span class="st st-planned">计划中</span> <span class="id">PROTO-107</span>。</li>
+        <li><strong>导入会遗漏一些内容。</strong>已保存的密码一律不会读取。Telnet、串口和其他类型的会话会被跳过并计数，需要你手动重新创建。</li>
+        <li><strong>并非在所有系统上都经过人工测试。</strong>串口尚未在 Windows 上用真实适配器试过，标签页内的 VNC 只在 macOS 上试过，并且没有适用于 Windows 的 ARM64 构建。</li>
+        <li><strong>一个年轻的项目。</strong>MobaXterm 已有多年的发布历史；MyXterm 在 2026年12月才发布第一个稳定版。</li>
+      </ul>
+
+      <h2 id="switch">如何在切换时不丢失会话</h2>
+      <ol>
+        <li>在 MobaXterm 中，右键单击最上层的会话文件夹并选择<q>Export sessions from this folder</q>，或者在 MobaXterm 关闭时复制 <code>MobaXterm.ini</code>。</li>
+        <li>从 <a href="/zh-cn/download-windows">Windows 下载页面</a>下载便携版 <code>.zip</code>，核对它的 SHA-256，并解压到你自己的文件夹中。</li>
+        <li>在 MyXterm 的“主机”页面上点击“导入”，然后选择 MobaXterm。阅读摘要：它会说明哪些内容将被保存、哪些会被跳过以及原因。在你点击“导入”之前，不会保存任何内容。</li>
+        <li>连接其中一台导入的主机，并在信任它之前核对它的主机密钥指纹：这台电脑在 MyXterm 中从未见过它。</li>
+        <li>重新创建你仍然需要的 Telnet 和串口会话；如果你运行图形化程序，还要安装 X 服务器。</li>
+        <li>让 MobaXterm 再保留一两周。等你不再打开它时，再把它卸载。</li>
+      </ol>
+      <p>完整的操作步骤，以及导入工具对每种会话读取哪些内容，见<a href="/zh-cn/articles/move-mobaxterm-sessions-to-mac-linux">导出 MobaXterm 会话</a>。逐项功能对比见 <a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a>页面。</p>
+      <p class="actions"><a class="btn btn-primary" href="/zh-cn/download-windows">下载 Windows 版</a> <a class="btn" href="/zh-cn/docs/features">功能与状态</a></p>
+
+      <h2 id="faq">常见问题</h2>
+      <h3>Windows 上有开源的 MobaXterm 替代品吗？</h3>
+      <p>有。PuTTY、Tabby、mRemoteNG 和 MyXterm 是开源的，WindTerm 部分开源。它们都不像 MobaXterm 那样内置 X 服务器。</p>
+      <h3>哪款 MobaXterm 替代品带 X 服务器？</h3>
+      <p>上面这些都没有。请安装 VcXsrv 之类的 X 服务器，或者在 WSL 中使用 WSLg，然后让你的 SSH 客户端把 X11 转发过去。</p>
+      <h3>没有管理员权限，能在 Windows 上使用 MyXterm 吗？</h3>
+      <p>可以，使用便携版 <code>.zip</code> 或 Scoop 即可。只有 <code>.msi</code> 需要管理员权限，因为它是为所有用户安装的。</p>
+      <h3>MyXterm 会导入 MobaXterm 的密码吗？</h3>
+      <p>不会。它从不读取也不解密这些密码。你在 MyXterm 中只需输入一次每个密码，被记住的密码会保存到 Windows 凭据管理器。</p>
+      <p>有什么缺失的功能让你只能继续用 MobaXterm？请到 <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> 告诉我们，或者<a href="https://github.com/adramelech/MyXterm/issues">提交一个 Issue</a>。</p>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">阅读于 2026年12月14日。厂商会更改页面、价格和许可，请在决定之前核对来源。MyXterm 的状态取自同一天的 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>；<q>部分完成</q>表示该功能已能在应用中使用，但尚未满足全部验收标准。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-moba-dl">MobaXterm 的版本、限制和价格：<a href="https://mobaxterm.mobatek.net/download.html">mobaxterm.mobatek.net/download.html</a></li>
+        <li id="s-moba-lic">MobaXterm Home 版许可证，第 5.1 节：<a href="https://mobaxterm.mobatek.net/license.html">mobaxterm.mobatek.net/license.html</a></li>
+        <li id="s-moba-feat">MobaXterm 功能：<a href="https://mobaxterm.mobatek.net/features.html">mobaxterm.mobatek.net/features.html</a></li>
+        <li id="s-moba-home">MobaXterm Home 版下载，Portable 版和 Installer 版：<a href="https://mobaxterm.mobatek.net/download-home-edition.html">mobaxterm.mobatek.net/download-home-edition.html</a></li>
+        <li id="s-openssh">Microsoft Learn，OpenSSH for Windows 概述：<a href="https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-overview">learn.microsoft.com</a></li>
+        <li id="s-gh">GitHub 上显示的许可：<a href="https://github.com/Eugeny/tabby">github.com/Eugeny/tabby</a>、<a href="https://github.com/mRemoteNG/mRemoteNG">github.com/mRemoteNG/mRemoteNG</a>；mRemoteNG 支持的系统见其 README</li>
+        <li id="s-windterm">WindTerm README：<a href="https://github.com/kingToolbox/WindTerm">github.com/kingToolbox/WindTerm</a></li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-14">2026-12-14</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/mobaxterm-alternative-windows" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/mobaxterm-alternative-windows" hreflang="ar" lang="ar">العربية</a></li><li><a href="/de/articles/mobaxterm-alternative-windows" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/mobaxterm-alternative-windows" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/mobaxterm-alternative-windows" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/mobaxterm-alternative-windows" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/mobaxterm-alternative-windows" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/mobaxterm-alternative-windows" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/mobaxterm-alternative-windows" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/mobaxterm-alternative-windows" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>PuTTY、KiTTY、Termius、SecureCRT、Xshell、Royal TS、Royal TSX、Remote Desktop Manager、Tabby、mRemoteNG、Remmina、WindTerm、electerm、Ásbrú Connection Manager、1Password、Bitwarden 和 KeePassXC 是其各自所有者的商标；MyXterm 与它们均无关联，也未获得其认可或赞助。文中提及它们，只是为了说明兼容性和差异。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-14">2026-12-14</time></p>
+    </div>
+  </footer>
+</body>
+</html>
