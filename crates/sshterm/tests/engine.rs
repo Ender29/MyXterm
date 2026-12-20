@@ -780,17 +780,15 @@ fn unattended_unknown_host_key_needs_the_user() {
     let log = pane(rx, type_password(CANARY));
     let err = connect(&t, broker).unwrap_err();
     assert_eq!(err.kind(), myxterm_ssh::ErrorKind::Cancelled, "{err}");
-    wait_for("the pane is told", || !log.debug.lock().unwrap().is_empty());
-    assert!(log.cards().is_empty(), "{:?}", log.cards());
-    assert!(
+    // The pane reads its queue on its own thread: progress lines may arrive first, so wait for the one that matters.
+    wait_for("the pane is told", || {
         log.debug
             .lock()
             .unwrap()
             .iter()
-            .any(|d| d == "NeedsUser(HostKey)"),
-        "{:?}",
-        log.debug.lock().unwrap()
-    );
+            .any(|d| d == "NeedsUser(HostKey)")
+    });
+    assert!(log.cards().is_empty(), "{:?}", log.cards());
     assert!(
         !server.events().iter().any(|e| e.starts_with("auth:")),
         "{:?}",
