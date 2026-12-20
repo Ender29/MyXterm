@@ -18,9 +18,9 @@ default = ["update-checker"]
 # The network update checker (UPD-001). Flatpak builds use --no-default-features: Flatpak delivers updates and the
 # checker is compiled out (no network code for it in the binary).
 update-checker = ["myxterm-update/checker"]
-# The built-in MCP server for AI agents (MCP-001, ADR-0016): the `myxterm mcp` bridge now, the service and UI later.
-# Off by default and in release builds until the UI step and prototypes 2, 5 and 7 are recorded (review R2-M11);
-# CI checks the build with it on.
+# The built-in MCP server for AI agents (MCP-001, ADR-0016): the `myxterm mcp` bridge, the agent service and the AI
+# agents page. Off by default; release builds turn it on for Linux and macOS as a preview from 0.1.5 (and the user
+# still turns it on in Settings). Windows waits for prototype 5 on a lab VM (review R2-M11, W2). CI checks it on.
 agents = ["dep:myxterm-mcp", "dep:myxterm-agent-policy", "dep:myxterm-agent-service"]
 
 [dependencies]
