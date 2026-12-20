@@ -120,6 +120,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64). Each do
 
 ## News
 
+- [MyXterm 0.1.5: tabs in their own windows, automatic reconnect, tunnels and files](https://myxterm.org/news/myxterm-0-1-5) (2026-12-20): MyXterm 0.1.5 moves tabs into their own windows, reconnects lost SSH sessions, signs tunnels in, opens web sessions in a tab and speaks seven languages.
 - [No separate 0.1.4: everything ships together in 0.1.5](https://myxterm.org/news/no-0-1-4-everything-in-0-1-5) (2026-12-19): We skip 0.1.4. Its fixes and the new features ship together as 0.1.5 at the end of December, after one full hand test on Windows, macOS and Linux.
 - [Three new guides: MobaXterm on Windows, MobaXterm keys and SecureCRT licences](https://myxterm.org/news/windows-mobaxterm-securecrt-guides) (2026-12-14): New articles on switching from MobaXterm on Windows, how a MobaXterm Professional key works, and whether there is a free SecureCRT license.
 - [Two SSH engines and the host-key card](https://myxterm.org/news/two-ssh-engines) (2026-12-14): MyXterm can run your system OpenSSH or its own built-in engine. How to choose, what the built-in engine checks, and how sign-in works inside the pane.
