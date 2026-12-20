@@ -656,11 +656,6 @@ src = "Allow AI agents to use MyXterm"
 tgt = "允许 AI 代理使用 MyXterm"
 draft = "machine"
 
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "仅监听 127.0.0.1 · 密钥 / SSH 代理登录"
-draft = "machine"
-
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "此计算机没有用于存放 MyXterm 数据的文件夹"
@@ -1612,6 +1607,11 @@ draft = "machine"
 [msg.19a1ff975bfcabb1]
 src = "host can't contain spaces or control characters"
 tgt = "主机不能包含空格或控制字符"
+draft = "machine"
+
+[msg.19ca7a243ab50ee2]
+src = "the saved session for this tunnel no longer exists"
+tgt = "此隧道的已保存会话已不存在"
 draft = "machine"
 
 [msg.19fa8477e1192b06]
@@ -3981,6 +3981,12 @@ src = "an unnamed host"
 tgt = "未命名的主机"
 draft = "machine"
 
+[msg.3dd14451956c22db]
+ctx = "tunnels"
+src = "Press again"
+tgt = "再按一次"
+draft = "machine"
+
 [msg.3dd41d5492286789]
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
 tgt = "PROD：MyXterm 无法检查或强制要求系统 VNC 应用使用加密。"
@@ -4301,6 +4307,11 @@ draft = "machine"
 [msg.41fc348d6ba88606]
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
 tgt = "取消固定命令栏（标签栏中的 ☰ 可将其找回）"
+draft = "machine"
+
+[msg.4201d793e5824e1f]
+src = "Built-in SSH: password, MFA, key or agent"
+tgt = "内置 SSH：密码、MFA、密钥或代理"
 draft = "machine"
 
 [msg.422124a109f10392]
@@ -5665,6 +5676,11 @@ src = "Files uses the same connection, so you won't be asked again."
 tgt = "“文件”使用同一连接，因此不会再次询问。"
 draft = "machine"
 
+[msg.581021a8cff7f80d]
+src = "Start cancelled; nothing was sent."
+tgt = "已取消启动；未发送任何内容。"
+draft = "machine"
+
 [msg.582a3b521372acaf]
 src = "Edit in local editor: saving there offers to upload it back"
 tgt = "用本地编辑器编辑：在那里保存后会提示上传回来"
@@ -6648,6 +6664,12 @@ src = "Wide"
 tgt = "宽"
 draft = "machine"
 
+[msg.6773cd8b52c7063c]
+ctx = "tunnels"
+src = "Sign in"
+tgt = "登录"
+draft = "machine"
+
 [msg.6788b22944e2393d]
 src = "Type the new password."
 tgt = "请输入新密码。"
@@ -7193,6 +7215,11 @@ draft = "machine"
 ctx = "commander card"
 src = "folders"
 tgt = "文件夹"
+draft = "machine"
+
+[msg.714170a4d4a4afb1]
+src = "listens on 127.0.0.1 only"
+tgt = "仅监听 127.0.0.1"
 draft = "machine"
 
 [msg.715b852f97684339]
@@ -8109,6 +8136,11 @@ src = "System"
 tgt = "跟随系统"
 draft = "machine"
 
+[msg.7f84c7494310eb30]
+src = "System OpenSSH: key or agent, reads ~/.ssh/config"
+tgt = "系统 OpenSSH：密钥或代理，读取 ~/.ssh/config"
+draft = "machine"
+
 [msg.7fb39dc05576645a]
 ctx = "short month"
 src = "Aug"
@@ -8752,6 +8784,11 @@ draft = "machine"
 [msg.8b9a84308c65d81d]
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 tgt = "每个终端窗格的初始字号，8 到 32。缩放只影响当前所在的窗格。"
+draft = "machine"
+
+[msg.8bb1d5328d3da3c9]
+src = "This session uses system OpenSSH. The built-in engine doesn't read ~/.ssh/config: a host alias, ProxyJump or IdentityAgent set only there isn't used, and the host's key is checked against MyXterm's known hosts."
+tgt = "此会话使用系统 OpenSSH。内置引擎不读取 ~/.ssh/config：仅在其中设置的主机别名、ProxyJump 或 IdentityAgent 不会被使用，主机密钥将按 MyXterm 的已知主机进行检查。"
 draft = "machine"
 
 [msg.8be3b910ee8e849b]
@@ -11596,6 +11633,11 @@ src = "Off for a switch or router without SFTP"
 tgt = "交换机或路由器不支持 SFTP 时请关闭"
 draft = "machine"
 
+[msg.b95109d0626324cd]
+src = "Sign-in for tunnel “{name}”"
+tgt = "隧道“{name}”的登录"
+draft = "machine"
+
 [msg.b9b3d94dee68610c]
 src = "Add at least one SSH session."
 tgt = "请至少添加一个 SSH 会话。"
@@ -12173,6 +12215,11 @@ src = "Router"
 tgt = "路由器"
 draft = "machine"
 
+[msg.c16b195860bb62c4]
+src = "“{name}” changed while its sign-in was read; it wasn't started. Start it again."
+tgt = "“{name}”在读取其登录信息时已更改，因此未启动。请重新启动。"
+draft = "machine"
+
 [msg.c17fc93679530ffc]
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 tgt = "Mosh 先通过 ssh 登录（密钥、SSH 代理，或在标签页中输入密码），然后切换到 UDP 60000–61000。主机需要 mosh-server；不支持跳板机。"
@@ -12730,6 +12777,11 @@ draft = "machine"
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "会话现为 {class}"
+draft = "machine"
+
+[msg.c9d75e049d2b4e91]
+src = "Without a saved session a password can't be remembered: automatic starts and reconnects then wait for you to sign in."
+tgt = "没有已保存的会话就无法记住密码：自动启动和重新连接将等待您登录。"
 draft = "machine"
 
 [msg.c9d8de74ab6f08a1]
@@ -14265,6 +14317,11 @@ src = "What will be pinned"
 tgt = "将固定的内容"
 draft = "machine"
 
+[msg.e1a33ba956f32a69]
+src = "PROD: press Start again to start “{name}”; Esc cancels."
+tgt = "PROD：再次按“启动”以启动“{name}”；按 Esc 取消。"
+draft = "machine"
+
 [msg.e1a573c665487b70]
 src_one = "{n} session labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
 src_other = "{n} sessions labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
@@ -14620,6 +14677,11 @@ draft = "machine"
 ctx = "folder icon"
 src = "Rack"
 tgt = "机架"
+draft = "machine"
+
+[msg.e61ecbf3ba341386]
+src = "Waiting to ask for sign-in: another tunnel is asking first."
+tgt = "等待请求登录：另一个隧道正在先请求。"
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -15107,6 +15169,12 @@ src = "Discard"
 tgt = "丢弃"
 draft = "machine"
 
+[msg.ec2d858bcb4bf09b]
+ctx = "tunnel form"
+src = "Sign in with"
+tgt = "登录方式"
+draft = "machine"
+
 [msg.ec3260efc5ad4155]
 ctx = "file dialog"
 src = "Download here"
@@ -15195,6 +15263,11 @@ draft = "machine"
 src_one = "Saved {n} line from {label} to {place} (a full-screen program was showing: only its screen was saved)."
 src_other = "Saved {n} lines from {label} to {place} (a full-screen program was showing: only its screen was saved)."
 tgt_other = "已将来自 {label} 的 {n} 行保存到 {place}（当时显示的是全屏程序：只保存了其屏幕内容）。"
+draft = "machine"
+
+[msg.ee3b934b9111b50b]
+src = "PROD: “{name}” would accept connections from the network into a PROD host. Press Start again to allow network listeners for this app run and start it; Esc cancels."
+tgt = "PROD：“{name}”将接受来自网络、通往 PROD 主机的连接。再次按“启动”以在本次运行中允许网络监听并启动它；按 Esc 取消。"
 draft = "machine"
 
 [msg.ee5828b4169bf236]

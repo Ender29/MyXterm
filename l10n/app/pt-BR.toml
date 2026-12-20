@@ -676,11 +676,6 @@ src = "Allow AI agents to use MyXterm"
 tgt = "Permitir que agentes de IA usem o MyXterm"
 draft = "machine"
 
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "escuta apenas em 127.0.0.1 · login por chave / agente"
-draft = "machine"
-
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "este computador não tem uma pasta para os dados do MyXterm"
@@ -1662,6 +1657,11 @@ draft = "machine"
 [msg.19a1ff975bfcabb1]
 src = "host can't contain spaces or control characters"
 tgt = "o host não pode conter espaços nem caracteres de controle"
+draft = "machine"
+
+[msg.19ca7a243ab50ee2]
+src = "the saved session for this tunnel no longer exists"
+tgt = "a sessão salva deste túnel não existe mais"
 draft = "machine"
 
 [msg.19fa8477e1192b06]
@@ -4085,6 +4085,12 @@ src = "an unnamed host"
 tgt = "um host sem nome"
 draft = "machine"
 
+[msg.3dd14451956c22db]
+ctx = "tunnels"
+src = "Press again"
+tgt = "Pressione de novo"
+draft = "machine"
+
 [msg.3dd41d5492286789]
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
 tgt = "PROD: o MyXterm não pode verificar nem exigir criptografia no aplicativo VNC do sistema."
@@ -4421,6 +4427,11 @@ draft = "machine"
 [msg.41fc348d6ba88606]
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
 tgt = "Desafixar a barra de comandos (☰ na barra de abas a traz de volta)"
+draft = "machine"
+
+[msg.4201d793e5824e1f]
+src = "Built-in SSH: password, MFA, key or agent"
+tgt = "SSH integrado: senha, MFA, chave ou agente"
 draft = "machine"
 
 [msg.422124a109f10392]
@@ -5809,6 +5820,11 @@ src = "Files uses the same connection, so you won't be asked again."
 tgt = "Arquivos usa a mesma conexão, então você não será perguntado novamente."
 draft = "machine"
 
+[msg.581021a8cff7f80d]
+src = "Start cancelled; nothing was sent."
+tgt = "Início cancelado; nada foi enviado."
+draft = "machine"
+
 [msg.582a3b521372acaf]
 src = "Edit in local editor: saving there offers to upload it back"
 tgt = "Editar no editor local: ao salvar lá, é oferecido enviá-lo de volta"
@@ -6818,6 +6834,12 @@ src = "Wide"
 tgt = "Larga"
 draft = "machine"
 
+[msg.6773cd8b52c7063c]
+ctx = "tunnels"
+src = "Sign in"
+tgt = "Entrar"
+draft = "machine"
+
 [msg.6788b22944e2393d]
 src = "Type the new password."
 tgt = "Digite a nova senha."
@@ -7381,6 +7403,11 @@ draft = "machine"
 ctx = "commander card"
 src = "folders"
 tgt = "pastas"
+draft = "machine"
+
+[msg.714170a4d4a4afb1]
+src = "listens on 127.0.0.1 only"
+tgt = "escuta apenas em 127.0.0.1"
 draft = "machine"
 
 [msg.715b852f97684339]
@@ -8313,6 +8340,11 @@ src = "System"
 tgt = "Sistema"
 draft = "machine"
 
+[msg.7f84c7494310eb30]
+src = "System OpenSSH: key or agent, reads ~/.ssh/config"
+tgt = "OpenSSH do sistema: chave ou agente, lê ~/.ssh/config"
+draft = "machine"
+
 [msg.7fb39dc05576645a]
 ctx = "short month"
 src = "Aug"
@@ -8968,6 +9000,11 @@ draft = "machine"
 [msg.8b9a84308c65d81d]
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 tgt = "Onde cada painel de terminal começa, de 8 a 32. O zoom muda apenas o painel em que você está."
+draft = "machine"
+
+[msg.8bb1d5328d3da3c9]
+src = "This session uses system OpenSSH. The built-in engine doesn't read ~/.ssh/config: a host alias, ProxyJump or IdentityAgent set only there isn't used, and the host's key is checked against MyXterm's known hosts."
+tgt = "Esta sessão usa o OpenSSH do sistema. O mecanismo integrado não lê ~/.ssh/config: um alias de host, ProxyJump ou IdentityAgent definido só lá não é usado, e a chave do host é verificada nos hosts conhecidos do MyXterm."
 draft = "machine"
 
 [msg.8be3b910ee8e849b]
@@ -11880,6 +11917,11 @@ src = "Off for a switch or router without SFTP"
 tgt = "Desativado para um switch ou roteador sem SFTP"
 draft = "machine"
 
+[msg.b95109d0626324cd]
+src = "Sign-in for tunnel “{name}”"
+tgt = "Login do túnel “{name}”"
+draft = "machine"
+
 [msg.b9b3d94dee68610c]
 src = "Add at least one SSH session."
 tgt = "Adicione pelo menos uma sessão SSH."
@@ -12469,6 +12511,11 @@ src = "Router"
 tgt = "Roteador"
 draft = "machine"
 
+[msg.c16b195860bb62c4]
+src = "“{name}” changed while its sign-in was read; it wasn't started. Start it again."
+tgt = "“{name}” mudou enquanto o login era lido; não foi iniciado. Inicie-o novamente."
+draft = "machine"
+
 [msg.c17fc93679530ffc]
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 tgt = "O Mosh faz login com ssh (chaves, agente ou uma senha digitada na aba) e depois muda para UDP 60000–61000. O host precisa do mosh-server; jump hosts não são compatíveis."
@@ -13034,6 +13081,11 @@ draft = "machine"
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "a sessão agora é {class}"
+draft = "machine"
+
+[msg.c9d75e049d2b4e91]
+src = "Without a saved session a password can't be remembered: automatic starts and reconnects then wait for you to sign in."
+tgt = "Sem uma sessão salva, uma senha não pode ser lembrada: inícios automáticos e reconexões aguardarão o seu login."
 draft = "machine"
 
 [msg.c9d8de74ab6f08a1]
@@ -14601,6 +14653,11 @@ src = "What will be pinned"
 tgt = "O que será fixado"
 draft = "machine"
 
+[msg.e1a33ba956f32a69]
+src = "PROD: press Start again to start “{name}”; Esc cancels."
+tgt = "PROD: pressione Iniciar novamente para iniciar “{name}”; Esc cancela."
+draft = "machine"
+
 [msg.e1a573c665487b70]
 src_one = "{n} session labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
 src_other = "{n} sessions labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
@@ -14968,6 +15025,11 @@ draft = "machine"
 ctx = "folder icon"
 src = "Rack"
 tgt = "Rack"
+draft = "machine"
+
+[msg.e61ecbf3ba341386]
+src = "Waiting to ask for sign-in: another tunnel is asking first."
+tgt = "Aguardando para pedir o login: outro túnel está pedindo primeiro."
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -15465,6 +15527,12 @@ src = "Discard"
 tgt = "Descartar"
 draft = "machine"
 
+[msg.ec2d858bcb4bf09b]
+ctx = "tunnel form"
+src = "Sign in with"
+tgt = "Entrar com"
+draft = "machine"
+
 [msg.ec3260efc5ad4155]
 ctx = "file dialog"
 src = "Download here"
@@ -15555,6 +15623,11 @@ src_other = "Saved {n} lines from {label} to {place} (a full-screen program was 
 tgt_one = "{n} linha de {label} salva em {place} (um programa em tela cheia estava sendo exibido: somente a tela dele foi salva)."
 tgt_many = "{n} linhas de {label} salvas em {place} (um programa em tela cheia estava sendo exibido: somente a tela dele foi salva)."
 tgt_other = "{n} linhas de {label} salvas em {place} (um programa em tela cheia estava sendo exibido: somente a tela dele foi salva)."
+draft = "machine"
+
+[msg.ee3b934b9111b50b]
+src = "PROD: “{name}” would accept connections from the network into a PROD host. Press Start again to allow network listeners for this app run and start it; Esc cancels."
+tgt = "PROD: “{name}” aceitaria conexões da rede para um host PROD. Pressione Iniciar novamente para permitir escutas de rede nesta execução do app e iniciá-lo; Esc cancela."
 draft = "machine"
 
 [msg.ee5828b4169bf236]

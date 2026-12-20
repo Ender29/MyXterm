@@ -4558,6 +4558,26 @@ impl Workspace {
             }
             None => {
                 let v = cx.new(|cx| TunnelsView::new(sessions, cx));
+                // TUN-004: "Remember this password" on a tunnel's sign-in card assigns the credential to its session.
+                let sub =
+                    cx.subscribe(
+                        &v,
+                        |ws, _, ev: &crate::tunnels_view::TunnelsEvent, cx| match ev {
+                            crate::tunnels_view::TunnelsEvent::AssignCredential {
+                                session,
+                                credential,
+                                label,
+                            } => {
+                                ws.assign_remembered(session, credential, label, cx);
+                                // The page signs in from its own copy of the sessions: give it the updated one.
+                                let sessions = ws.session_snapshot();
+                                if let Some(t) = ws.tunnels.clone() {
+                                    t.update(cx, |t, cx| t.set_sessions(sessions, cx));
+                                }
+                            }
+                        },
+                    );
+                self._subs.push(sub);
                 self.tunnels = Some(v.clone());
                 v
             }
@@ -10772,6 +10792,11 @@ impl Workspace {
             labels,
         });
         self.rebind_open(cx);
+        // TUN-004 (code review C3): the Tunnels page plans sign-ins and its PROD rules from the same sessions.
+        if let Some(t) = self.tunnels.clone() {
+            let sessions = self.session_snapshot();
+            t.update(cx, |t, cx| t.set_sessions(sessions, cx));
+        }
         // MCP-001: the profiles the agent service may ask about follow the same changes.
         #[cfg(feature = "agents")]
         self.agents_sync_profiles(cx);

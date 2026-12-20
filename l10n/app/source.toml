@@ -653,11 +653,6 @@ kind = "plain"
 src = "Allow AI agents to use MyXterm"
 files = ["apps/desktop/src/settings_page.rs"]
 
-[msg.09cb00a7597da214]
-kind = "plain"
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-files = ["apps/desktop/src/tunnels_view.rs"]
-
 [msg.09e102d953c6f99a]
 kind = "plain"
 src = "this computer has no folder for MyXterm's data"
@@ -1610,6 +1605,11 @@ files = ["apps/desktop/src/admin.rs"]
 kind = "plain"
 src = "host can't contain spaces or control characters"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.19ca7a243ab50ee2]
+kind = "plain"
+src = "the saved session for this tunnel no longer exists"
+files = ["apps/desktop/src/ssh_tab.rs"]
 
 [msg.19fa8477e1192b06]
 kind = "button"
@@ -3980,6 +3980,12 @@ kind = "plain"
 src = "an unnamed host"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.3dd14451956c22db]
+kind = "button"
+ctx = "tunnels"
+src = "Press again"
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.3dd41d5492286789]
 kind = "safety"
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
@@ -4301,6 +4307,11 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
 files = ["apps/desktop/src/command_bar.rs"]
+
+[msg.4201d793e5824e1f]
+kind = "plain"
+src = "Built-in SSH: password, MFA, key or agent"
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.422124a109f10392]
 kind = "plain"
@@ -5664,6 +5675,11 @@ kind = "plain"
 src = "Files uses the same connection, so you won't be asked again."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.581021a8cff7f80d]
+kind = "plain"
+src = "Start cancelled; nothing was sent."
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.582a3b521372acaf]
 kind = "plain"
 src = "Edit in local editor: saving there offers to upload it back"
@@ -6648,6 +6664,12 @@ ctx = "tab width"
 src = "Wide"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.6773cd8b52c7063c]
+kind = "button"
+ctx = "tunnels"
+src = "Sign in"
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.6788b22944e2393d]
 kind = "plain"
 src = "Type the new password."
@@ -7195,6 +7217,11 @@ kind = "plain"
 ctx = "commander card"
 src = "folders"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.714170a4d4a4afb1]
+kind = "plain"
+src = "listens on 127.0.0.1 only"
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.715b852f97684339]
 kind = "plain"
@@ -8111,6 +8138,11 @@ ctx = "theme"
 src = "System"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.7f84c7494310eb30]
+kind = "plain"
+src = "System OpenSSH: key or agent, reads ~/.ssh/config"
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.7fb39dc05576645a]
 kind = "plain"
 ctx = "short month"
@@ -8757,6 +8789,11 @@ files = ["apps/desktop/src/session_icons.rs"]
 kind = "plain"
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.8bb1d5328d3da3c9]
+kind = "plain"
+src = "This session uses system OpenSSH. The built-in engine doesn't read ~/.ssh/config: a host alias, ProxyJump or IdentityAgent set only there isn't used, and the host's key is checked against MyXterm's known hosts."
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.8be3b910ee8e849b]
 kind = "plain"
@@ -11010,7 +11047,7 @@ files = ["apps/desktop/src/agents_grant.rs"]
 [msg.b061c20c30615b4c]
 kind = "plain"
 src = '"{name}": {why}; signing in without it.'
-files = ["apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/tunnels_view.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.b065f6b8e53891f7]
 kind = "plain"
@@ -11606,6 +11643,11 @@ kind = "plain"
 src = "Off for a switch or router without SFTP"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.b95109d0626324cd]
+kind = "plain"
+src = "Sign-in for tunnel “{name}”"
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.b9b3d94dee68610c]
 kind = "plain"
 src = "Add at least one SSH session."
@@ -12184,6 +12226,11 @@ ctx = "session icon"
 src = "Router"
 files = ["apps/desktop/src/session_icons.rs"]
 
+[msg.c16b195860bb62c4]
+kind = "plain"
+src = "“{name}” changed while its sign-in was read; it wasn't started. Start it again."
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.c17fc93679530ffc]
 kind = "plain"
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
@@ -12742,6 +12789,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "the session is now {class}"
 files = ["apps/desktop/src/agents_page.rs"]
+
+[msg.c9d75e049d2b4e91]
+kind = "plain"
+src = "Without a saved session a password can't be remembered: automatic starts and reconnects then wait for you to sign in."
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.c9d8de74ab6f08a1]
 kind = "plain"
@@ -14276,6 +14328,11 @@ kind = "plain"
 src = "What will be pinned"
 files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs"]
 
+[msg.e1a33ba956f32a69]
+kind = "safety"
+src = "PROD: press Start again to start “{name}”; Esc cancels."
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.e1a573c665487b70]
 kind = "safety"
 src_one = "{n} session labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
@@ -14632,6 +14689,11 @@ kind = "plain"
 ctx = "folder icon"
 src = "Rack"
 files = ["apps/desktop/src/session_icons.rs"]
+
+[msg.e61ecbf3ba341386]
+kind = "plain"
+src = "Waiting to ask for sign-in: another tunnel is asking first."
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.e628f52aaf4e301a]
 kind = "plain"
@@ -15119,6 +15181,12 @@ ctx = "leftover copies"
 src = "Discard"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.ec2d858bcb4bf09b]
+kind = "plain"
+ctx = "tunnel form"
+src = "Sign in with"
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.ec3260efc5ad4155]
 kind = "plain"
 ctx = "file dialog"
@@ -15208,6 +15276,11 @@ kind = "plain"
 src_one = "Saved {n} line from {label} to {place} (a full-screen program was showing: only its screen was saved)."
 src_other = "Saved {n} lines from {label} to {place} (a full-screen program was showing: only its screen was saved)."
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.ee3b934b9111b50b]
+kind = "safety"
+src = "PROD: “{name}” would accept connections from the network into a PROD host. Press Start again to allow network listeners for this app run and start it; Esc cancels."
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.ee5828b4169bf236]
 kind = "plain"

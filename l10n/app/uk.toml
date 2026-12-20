@@ -676,11 +676,6 @@ src = "Allow AI agents to use MyXterm"
 tgt = "Дозволити ШІ-агентам використовувати MyXterm"
 draft = "machine"
 
-[msg.09cb00a7597da214]
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-tgt = "прослуховує лише 127.0.0.1 · вхід за ключем / агентом"
-draft = "machine"
-
 [msg.09e102d953c6f99a]
 src = "this computer has no folder for MyXterm's data"
 tgt = "на цьому комп’ютері немає папки для даних MyXterm"
@@ -1662,6 +1657,11 @@ draft = "machine"
 [msg.19a1ff975bfcabb1]
 src = "host can't contain spaces or control characters"
 tgt = "хост не може містити пробіли або керувальні символи"
+draft = "machine"
+
+[msg.19ca7a243ab50ee2]
+src = "the saved session for this tunnel no longer exists"
+tgt = "збережений сеанс цього тунелю більше не існує"
 draft = "machine"
 
 [msg.19fa8477e1192b06]
@@ -4085,6 +4085,12 @@ src = "an unnamed host"
 tgt = "безіменний хост"
 draft = "machine"
 
+[msg.3dd14451956c22db]
+ctx = "tunnels"
+src = "Press again"
+tgt = "Натисніть ще раз"
+draft = "machine"
+
 [msg.3dd41d5492286789]
 src = "PROD: MyXterm cannot check or require encryption in the system VNC app."
 tgt = "PROD: MyXterm не може перевірити чи вимагати шифрування в системному застосунку VNC."
@@ -4421,6 +4427,11 @@ draft = "machine"
 [msg.41fc348d6ba88606]
 src = "Unpin the command bar (☰ in the tab bar brings it back)"
 tgt = "Відкріпити панель команд (☰ на смузі вкладок повертає її)"
+draft = "machine"
+
+[msg.4201d793e5824e1f]
+src = "Built-in SSH: password, MFA, key or agent"
+tgt = "Вбудований SSH: пароль, MFA, ключ або агент"
 draft = "machine"
 
 [msg.422124a109f10392]
@@ -5809,6 +5820,11 @@ src = "Files uses the same connection, so you won't be asked again."
 tgt = "«Файли» використовують те саме підключення, тож вас не запитуватимуть знову."
 draft = "machine"
 
+[msg.581021a8cff7f80d]
+src = "Start cancelled; nothing was sent."
+tgt = "Запуск скасовано; нічого не надіслано."
+draft = "machine"
+
 [msg.582a3b521372acaf]
 src = "Edit in local editor: saving there offers to upload it back"
 tgt = "Редагувати в локальному редакторі: збереження там пропонує вивантажити файл назад"
@@ -6818,6 +6834,12 @@ src = "Wide"
 tgt = "Широкі"
 draft = "machine"
 
+[msg.6773cd8b52c7063c]
+ctx = "tunnels"
+src = "Sign in"
+tgt = "Увійти"
+draft = "machine"
+
 [msg.6788b22944e2393d]
 src = "Type the new password."
 tgt = "Введіть новий пароль."
@@ -7381,6 +7403,11 @@ draft = "machine"
 ctx = "commander card"
 src = "folders"
 tgt = "папки"
+draft = "machine"
+
+[msg.714170a4d4a4afb1]
+src = "listens on 127.0.0.1 only"
+tgt = "слухає лише 127.0.0.1"
 draft = "machine"
 
 [msg.715b852f97684339]
@@ -8313,6 +8340,11 @@ src = "System"
 tgt = "Системна"
 draft = "machine"
 
+[msg.7f84c7494310eb30]
+src = "System OpenSSH: key or agent, reads ~/.ssh/config"
+tgt = "Системний OpenSSH: ключ або агент, читає ~/.ssh/config"
+draft = "machine"
+
 [msg.7fb39dc05576645a]
 ctx = "short month"
 src = "Aug"
@@ -8968,6 +9000,11 @@ draft = "machine"
 [msg.8b9a84308c65d81d]
 src = "Where every terminal pane starts, 8 to 32. Zooming changes only the pane you are in."
 tgt = "Розмір шрифту, з яким починає кожна панель терміналу, від 8 до 32. Масштабування змінює лише ту панель, у якій ви перебуваєте."
+draft = "machine"
+
+[msg.8bb1d5328d3da3c9]
+src = "This session uses system OpenSSH. The built-in engine doesn't read ~/.ssh/config: a host alias, ProxyJump or IdentityAgent set only there isn't used, and the host's key is checked against MyXterm's known hosts."
+tgt = "Цей сеанс використовує системний OpenSSH. Вбудований рушій не читає ~/.ssh/config: псевдонім хоста, ProxyJump чи IdentityAgent, задані лише там, не використовуються, а ключ хоста перевіряється за відомими хостами MyXterm."
 draft = "machine"
 
 [msg.8be3b910ee8e849b]
@@ -11880,6 +11917,11 @@ src = "Off for a switch or router without SFTP"
 tgt = "Вимкніть для комутатора або маршрутизатора без SFTP"
 draft = "machine"
 
+[msg.b95109d0626324cd]
+src = "Sign-in for tunnel “{name}”"
+tgt = "Вхід для тунелю «{name}»"
+draft = "machine"
+
 [msg.b9b3d94dee68610c]
 src = "Add at least one SSH session."
 tgt = "Додайте принаймні один сеанс SSH."
@@ -12469,6 +12511,11 @@ src = "Router"
 tgt = "Маршрутизатор"
 draft = "machine"
 
+[msg.c16b195860bb62c4]
+src = "“{name}” changed while its sign-in was read; it wasn't started. Start it again."
+tgt = "«{name}» змінився, поки читалися дані входу; його не запущено. Запустіть його знову."
+draft = "machine"
+
 [msg.c17fc93679530ffc]
 src = "Mosh signs in with ssh (keys, agent, or a password typed in the tab), then switches to UDP 60000–61000. The host needs mosh-server; jump hosts aren't supported."
 tgt = "Mosh входить за допомогою ssh (ключі, агент або пароль, введений у вкладці), потім перемикається на UDP 60000–61000. На хості потрібен mosh-server; jump-хости не підтримуються."
@@ -13034,6 +13081,11 @@ draft = "machine"
 [msg.c9bcba22db4f209a]
 src = "the session is now {class}"
 tgt = "сеанс тепер {class}"
+draft = "machine"
+
+[msg.c9d75e049d2b4e91]
+src = "Without a saved session a password can't be remembered: automatic starts and reconnects then wait for you to sign in."
+tgt = "Без збереженого сеансу пароль не можна запам’ятати: автозапуск і перепідключення чекатимуть на ваш вхід."
 draft = "machine"
 
 [msg.c9d8de74ab6f08a1]
@@ -14601,6 +14653,11 @@ src = "What will be pinned"
 tgt = "Що буде закріплено"
 draft = "machine"
 
+[msg.e1a33ba956f32a69]
+src = "PROD: press Start again to start “{name}”; Esc cancels."
+tgt = "PROD: натисніть «Запустити» ще раз, щоб запустити «{name}»; Esc — скасувати."
+draft = "machine"
+
 [msg.e1a573c665487b70]
 src_one = "{n} session labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
 src_other = "{n} sessions labelled {what} would lose the PROD guards. Press again within {secs} s to confirm."
@@ -14968,6 +15025,11 @@ draft = "machine"
 ctx = "folder icon"
 src = "Rack"
 tgt = "Стійка"
+draft = "machine"
+
+[msg.e61ecbf3ba341386]
+src = "Waiting to ask for sign-in: another tunnel is asking first."
+tgt = "Очікує запиту входу: спершу питає інший тунель."
 draft = "machine"
 
 [msg.e628f52aaf4e301a]
@@ -15465,6 +15527,12 @@ src = "Discard"
 tgt = "Відкинути"
 draft = "machine"
 
+[msg.ec2d858bcb4bf09b]
+ctx = "tunnel form"
+src = "Sign in with"
+tgt = "Вхід через"
+draft = "machine"
+
 [msg.ec3260efc5ad4155]
 ctx = "file dialog"
 src = "Download here"
@@ -15555,6 +15623,11 @@ src_other = "Saved {n} lines from {label} to {place} (a full-screen program was 
 tgt_one = "Збережено {n} рядок із {label} до {place} (показувалася повноекранна програма: збережено лише її екран)."
 tgt_few = "Збережено {n} рядки з {label} до {place} (показувалася повноекранна програма: збережено лише її екран)."
 tgt_many = "Збережено {n} рядків із {label} до {place} (показувалася повноекранна програма: збережено лише її екран)."
+draft = "machine"
+
+[msg.ee3b934b9111b50b]
+src = "PROD: “{name}” would accept connections from the network into a PROD host. Press Start again to allow network listeners for this app run and start it; Esc cancels."
+tgt = "PROD: «{name}» прийматиме з’єднання з мережі до PROD-хоста. Натисніть «Запустити» ще раз, щоб дозволити мережеві прослуховувачі до перезапуску застосунку й запустити його; Esc — скасувати."
 draft = "machine"
 
 [msg.ee5828b4169bf236]
