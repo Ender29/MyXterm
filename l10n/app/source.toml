@@ -5675,6 +5675,11 @@ kind = "plain"
 src = "Files uses the same connection, so you won't be asked again."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.581021a8cff7f80d]
+kind = "plain"
+src = "Start cancelled; nothing was sent."
+files = ["apps/desktop/src/tunnels_view.rs"]
+
 [msg.582a3b521372acaf]
 kind = "plain"
 src = "Edit in local editor: saving there offers to upload it back"
@@ -12220,6 +12225,11 @@ kind = "plain"
 ctx = "session icon"
 src = "Router"
 files = ["apps/desktop/src/session_icons.rs"]
+
+[msg.c16b195860bb62c4]
+kind = "plain"
+src = "“{name}” changed while its sign-in was read; it wasn't started. Start it again."
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.c17fc93679530ffc]
 kind = "plain"

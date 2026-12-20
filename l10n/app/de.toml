@@ -5748,6 +5748,11 @@ src = "Files uses the same connection, so you won't be asked again."
 tgt = "Dateien nutzt dieselbe Verbindung, daher werden Sie nicht erneut gefragt."
 draft = "machine"
 
+[msg.581021a8cff7f80d]
+src = "Start cancelled; nothing was sent."
+tgt = "Start abgebrochen; es wurde nichts gesendet."
+draft = "machine"
+
 [msg.582a3b521372acaf]
 src = "Edit in local editor: saving there offers to upload it back"
 tgt = "Im lokalen Editor bearbeiten: Beim Speichern dort wird angeboten, die Datei zurückzuladen"
@@ -12356,6 +12361,11 @@ draft = "machine"
 ctx = "session icon"
 src = "Router"
 tgt = "Router"
+draft = "machine"
+
+[msg.c16b195860bb62c4]
+src = "“{name}” changed while its sign-in was read; it wasn't started. Start it again."
+tgt = "„{name}“ wurde geändert, während seine Anmeldedaten gelesen wurden; er wurde nicht gestartet. Starten Sie ihn erneut."
 draft = "machine"
 
 [msg.c17fc93679530ffc]

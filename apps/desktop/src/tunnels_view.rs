@@ -314,10 +314,17 @@ impl TunnelsView {
 
     /// The tunnel whose card is shown: the first one that began to ask and still asks (Fable M4: one card on the
     /// page; code review C4: a card that arrives later never replaces the one being answered).
+    /// A tunnel keeps the front between its cards while it is still signing in (password, then the one-time code:
+    /// Fable recheck S-b).
     fn front(&self, cx: &App) -> Option<String> {
         self.asked
             .iter()
-            .find(|id| self.pane(id).is_some_and(|p| p.read(cx).needs_attention()))
+            .find(|id| {
+                self.pane(id).is_some_and(|p| {
+                    p.read(cx).needs_attention()
+                        || matches!(self.states.get(id.as_str()), Some(State::Starting { .. }))
+                })
+            })
             .cloned()
     }
 
@@ -325,15 +332,15 @@ impl TunnelsView {
     /// "Remember this password" reports after the keychain write, code review C5) and while it shows a host-key
     /// stop; otherwise it goes.
     fn pane_after(&mut self, id: &str, state: &State, cx: &App) {
+        if !matches!(state, State::Starting { .. }) {
+            self.asked.retain(|i| i != id);
+        }
         if matches!(state, State::Starting { .. } | State::Up) {
             return;
         }
         // Dropping a pane answers any card still on it with Cancel.
         self.panes
             .retain(|(i, p, _)| i != id || p.read(cx).shows_hard_stop());
-        if self.pane(id).is_none() {
-            self.asked.retain(|i| i != id);
-        }
     }
 
     fn ssh_sessions(&self) -> Vec<&Entry> {
@@ -349,8 +356,9 @@ impl TunnelsView {
             self.runner.stop(id);
             self.builtin.stop(id);
             self.armed = None;
-        } else if self.reading.contains(id) {
-            // Already starting: its credentials are being read.
+        } else if self.reading.remove(id) {
+            // Pressed again while its credentials are read: that cancels the start (Fable recheck R1).
+            self.notice = Some(tr!("Start cancelled; nothing was sent.").to_string());
         } else {
             self.start_by_hand(id, window, cx);
         }
@@ -432,36 +440,63 @@ impl TunnelsView {
         if unread.is_empty() {
             return self.start_planned(t, &plan, window, cx);
         }
-        let id = t.id.clone();
-        let name = t.name.clone();
-        self.reading.insert(id.clone());
+        let clicked = t.clone();
+        let prod = self.is_prod(&t.id);
+        self.reading.insert(t.id.clone());
         let rx = crate::vault_io::spawn(move || crate::vault_io::read_details_blocking(&unread));
         cx.spawn_in(window, async move |this, cx| {
             let read = rx.await.ok();
             let _ = this.update_in(cx, |v, window, cx| {
-                v.reading.remove(&id);
-                if let Some(Err(why)) = read {
-                    v.notice = Some(tr!(
-                        "\"{name}\": {why}; signing in without it.",
-                        name = name,
-                        why = why
-                    ));
-                }
-                let Some(t) = v.store.as_ref().ok().and_then(|s| s.get(&id).cloned()) else {
-                    return;
-                };
-                if !v.builtin.is_running(&id) {
-                    let started = crate::ssh_tab::tunnel_plan(&t, &v.sessions)
-                        .and_then(|plan| v.start_planned(&t, &plan, window, cx));
-                    if let Err(e) = started {
-                        v.notice = Some(e);
-                    }
-                }
+                v.after_read(&clicked, prod, read, window, cx);
                 cx.notify();
             });
         })
         .detach();
         Ok(())
+    }
+
+    /// The credential read of a start by hand ended (it may have waited on a keychain dialog). The start goes on only
+    /// if it is still wanted and still what the user confirmed: not cancelled by a second press, the tunnel not
+    /// edited (carrier, engine, ports) and its PROD state unchanged (Fable recheck R1). Otherwise nothing starts.
+    fn after_read(
+        &mut self,
+        clicked: &Tunnel,
+        prod: bool,
+        read: Option<Result<(), String>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.reading.remove(&clicked.id) {
+            return;
+        }
+        let stored = self
+            .store
+            .as_ref()
+            .ok()
+            .and_then(|s| s.get(&clicked.id))
+            .cloned();
+        if stored.as_ref() != Some(clicked) || self.is_prod(&clicked.id) != prod {
+            self.notice = Some(tr!(
+                "\u{201c}{name}\u{201d} changed while its sign-in was read; it wasn't started. Start it again.",
+                name = clicked.name.as_str()
+            ));
+            return;
+        }
+        if let Some(Err(why)) = read {
+            self.notice = Some(tr!(
+                "\"{name}\": {why}; signing in without it.",
+                name = clicked.name.as_str(),
+                why = why
+            ));
+        }
+        if self.builtin.is_running(&clicked.id) {
+            return;
+        }
+        let started = crate::ssh_tab::tunnel_plan(clicked, &self.sessions)
+            .and_then(|plan| self.start_planned(clicked, &plan, window, cx));
+        if let Err(e) = started {
+            self.notice = Some(e);
+        }
     }
 
     fn start_planned(
@@ -516,12 +551,9 @@ impl TunnelsView {
         match ev {
             AuthEvent::Changed => {
                 // C4: the order in which panes began to ask decides which card is shown.
-                if pane.read(cx).needs_attention() {
-                    if !self.asked.iter().any(|i| i == id) {
-                        self.asked.push(id.to_string());
-                    }
-                } else {
-                    self.asked.retain(|i| i != id);
+                // A tunnel leaves the order when its sign-in ends (`pane_after`), not between two cards.
+                if pane.read(cx).needs_attention() && !self.asked.iter().any(|i| i == id) {
+                    self.asked.push(id.to_string());
                 }
                 // Fable M4: focus moves into a card only from the page itself (never from the form, a field, another
                 // card or another tab), and only for the one card shown.
@@ -1271,10 +1303,9 @@ impl Render for TunnelsView {
                                             if active { "close" } else { "plug" },
                                             match &state {
                                                 _ if active => tr!(button, ctx = "tunnels", "Stop"),
-                                                _ if self
-                                                    .armed
-                                                    .as_ref()
-                                                    .is_some_and(|(a, _)| *a == t.id) =>
+                                                _ if self.armed.as_ref().is_some_and(|(a, at)| {
+                                                    *a == t.id && at.elapsed() < ARM_MAX
+                                                }) =>
                                                 {
                                                     tr!(button, ctx = "tunnels", "Press again")
                                                 }
@@ -1573,6 +1604,85 @@ mod ui_tests {
         assert!(
             v.read_with(cx, |v, _| v.pane("a").is_none()),
             "gone once stopped"
+        );
+    }
+
+    /// Fable recheck R1: the start that follows a slow credential read goes on only if nothing changed: a second
+    /// press cancelled it, the tunnel was edited (here: to the system engine) or it became PROD; then nothing starts.
+    #[gpui::test]
+    fn a_start_waiting_on_its_credentials_starts_nothing_once_cancelled_or_changed(
+        cx: &mut TestAppContext,
+    ) {
+        let dir = std::env::temp_dir().join(format!("myxterm-tunnels-r1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let mut store = TunnelStore::load(dir.join("tunnels.toml")).expect("store");
+        let mut t = Tunnel::new(
+            "web",
+            Kind::Local,
+            18081,
+            Via::Ssh(SshVia {
+                destination: "ops@127.0.0.1:9".into(),
+                ..Default::default()
+            }),
+        );
+        t.target_host = Some("127.0.0.1".into());
+        t.target_port = Some(80);
+        t.engine = Engine::Builtin;
+        let id = store.add(t).expect("add");
+        let clicked = store.get(&id).cloned().expect("tunnel");
+        let (v, cx) =
+            cx.add_window_view(|_, cx| TunnelsView::with_store(Ok(store), Vec::new(), cx));
+        let started = |v: &Entity<TunnelsView>, cx: &mut gpui::VisualTestContext| {
+            v.read_with(cx, |v, _| {
+                v.builtin.is_running(&id) || v.pane(&id).is_some()
+            })
+        };
+
+        // Pressed again while reading: cancelled.
+        cx.update(|window, cx| {
+            v.update(cx, |v, cx| {
+                v.reading.insert(id.clone());
+                v.toggle(&id, window, cx);
+                v.after_read(&clicked, false, Some(Ok(())), window, cx);
+            })
+        });
+        assert!(!started(&v, cx), "a cancelled start never runs");
+
+        // Became PROD while reading: nothing starts on that one press.
+        cx.update(|window, cx| {
+            v.update(cx, |v, cx| {
+                v.reading.insert(id.clone());
+                v.prod.insert(id.clone(), true);
+                v.after_read(&clicked, false, Some(Ok(())), window, cx);
+                v.prod.clear();
+            })
+        });
+        assert!(
+            !started(&v, cx),
+            "a tunnel that became PROD needs its two presses"
+        );
+        assert!(v.read_with(cx, |v, _| {
+            v.notice
+                .as_deref()
+                .is_some_and(|n| n.contains("wasn't started"))
+        }));
+
+        // Edited to the system engine while reading: not started on the built-in runner.
+        let mut edited = clicked.clone();
+        edited.engine = Engine::System;
+        cx.update(|window, cx| {
+            v.update(cx, |v, cx| {
+                if let Ok(s) = v.store.as_mut() {
+                    s.update(edited).expect("update");
+                }
+                v.reading.insert(id.clone());
+                v.after_read(&clicked, false, Some(Ok(())), window, cx);
+            })
+        });
+        assert!(
+            !started(&v, cx),
+            "an edited tunnel isn't started as it was before the edit"
         );
     }
 

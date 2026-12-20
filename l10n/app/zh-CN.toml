@@ -5676,6 +5676,11 @@ src = "Files uses the same connection, so you won't be asked again."
 tgt = "“文件”使用同一连接，因此不会再次询问。"
 draft = "machine"
 
+[msg.581021a8cff7f80d]
+src = "Start cancelled; nothing was sent."
+tgt = "已取消启动；未发送任何内容。"
+draft = "machine"
+
 [msg.582a3b521372acaf]
 src = "Edit in local editor: saving there offers to upload it back"
 tgt = "用本地编辑器编辑：在那里保存后会提示上传回来"
@@ -12208,6 +12213,11 @@ draft = "machine"
 ctx = "session icon"
 src = "Router"
 tgt = "路由器"
+draft = "machine"
+
+[msg.c16b195860bb62c4]
+src = "“{name}” changed while its sign-in was read; it wasn't started. Start it again."
+tgt = "“{name}”在读取其登录信息时已更改，因此未启动。请重新启动。"
 draft = "machine"
 
 [msg.c17fc93679530ffc]
