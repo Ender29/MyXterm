@@ -837,7 +837,7 @@ status = "partial"
 test_status = "partial"
 mobaxterm = "both"
 source = "M06 T6.5"
-notes = "2026-11-28 manual reconnect (GAP_ANALYSIS_2026-11-28 rank 1): apps/desktop/src/reconnect.rs Link state machine (Live -> Dropped -> Reconnecting -> Live | Failed; repeated exit notices keep the first reason; stale results ignored) + plan() that re-resolves the pane's stored session id (unsaved tabs: the identity they were opened with), refuses a deleted session or one that now points to another kind/user/host/port/jump, and never reads screen text. In-pane reconnect bar under the terminal (never a modal, never takes focus): EXITED/DISCONNECTED/RECONNECT FAILED + reason (stream disconnect reason; PTY children now report 'exit code N' / 'killed by signal N' via Session::exit_reason), Reconnect (R, Enter), Duplicate as new tab (N), Close (Cmd+W / Ctrl+Shift+W). PROD: Reconnect and Duplicate arm on the first press and run on the second (same two-step as PROD multi-input and PROD remote desktops); Enter can only arm, never confirm; Esc disarms; a session marked PROD after the pane opened is re-bound and asks again. Session menu / palette 'Reconnect dropped in tab' (ReconnectDropped action): every dropped pane of the active tab, PROD panes arm first. Same pane: TerminalView::restart replaces the Session in place with the same grid size; the earlier scrollback is carried over as plain text (Session::transcript + reconnect_prelude: control characters stripped, so nothing replays or triggers replies) above a dim '— reconnected HH:MM · new shell, previous process lost —' marker (serial: '— reconnected HH:MM —'; local time through jiff, already in the graph, since chrono is unmaintained, RUSTSEC-2026-0543); nothing is sent to the new session. Built-in engine: ssh_tab::prepare builds a new UiBroker + AuthPane per reconnect, so sign-in runs again in the pane and stored credentials follow the unchanged release rules; the plan carries only the SshTarget (no secret fields). Tests: 9 reconnect.rs unit tests (state machine, same session id across attempts and failures, PROD two-step and Enter, destination refusal, unsaved tabs, engine plan carries only the destination, marker text and clock format) + 3 terminal-crate tests (PTY exit code, prelude sanitising, seeded session shows old transcript, marker, then new output). Not yet: automatic reconnect with exponential backoff and attempt cap (acceptance 2), link-drop/VPN/netem and sleep/wake handling and Degraded state (1, 4), tmux/screen detection and 'attach to tmux on reconnect' (3), colours in the carried-over scrollback (plain text only; on the alternate screen only that screen is kept), visual check of the bar in dark/light/HC, Windows/Linux runtime. | 2026-12-03 (RC1 re-test S7.02, BUG-039): the PROD two-step is back for the pane's R, N and bar buttons (BUG-022 had made them one press, so one click reconnected PROD); the armed bar reads \"PROD: press R again or click Reconnect to connect to …\"."
+notes = "2026-11-28 manual reconnect (GAP_ANALYSIS_2026-11-28 rank 1): apps/desktop/src/reconnect.rs Link state machine (Live -> Dropped -> Reconnecting -> Live | Failed; repeated exit notices keep the first reason; stale results ignored) + plan() that re-resolves the pane's stored session id (unsaved tabs: the identity they were opened with), refuses a deleted session or one that now points to another kind/user/host/port/jump, and never reads screen text. In-pane reconnect bar under the terminal (never a modal, never takes focus): EXITED/DISCONNECTED/RECONNECT FAILED + reason (stream disconnect reason; PTY children now report 'exit code N' / 'killed by signal N' via Session::exit_reason), Reconnect (R, Enter), Duplicate as new tab (N), Close (Cmd+W / Ctrl+Shift+W). PROD: Reconnect and Duplicate arm on the first press and run on the second (same two-step as PROD multi-input and PROD remote desktops); Enter can only arm, never confirm; Esc disarms; a session marked PROD after the pane opened is re-bound and asks again. Session menu / palette 'Reconnect dropped in tab' (ReconnectDropped action): every dropped pane of the active tab, PROD panes arm first. Same pane: TerminalView::restart replaces the Session in place with the same grid size; the earlier scrollback is carried over as plain text (Session::transcript + reconnect_prelude: control characters stripped, so nothing replays or triggers replies) above a dim '— reconnected HH:MM · new shell, previous process lost —' marker (serial: '— reconnected HH:MM —'; local time through jiff, already in the graph, since chrono is unmaintained, RUSTSEC-2026-0543); nothing is sent to the new session. Built-in engine: ssh_tab::prepare builds a new UiBroker + AuthPane per reconnect, so sign-in runs again in the pane and stored credentials follow the unchanged release rules; the plan carries only the SshTarget (no secret fields). Tests: 9 reconnect.rs unit tests (state machine, same session id across attempts and failures, PROD two-step and Enter, destination refusal, unsaved tabs, engine plan carries only the destination, marker text and clock format) + 3 terminal-crate tests (PTY exit code, prelude sanitising, seeded session shows old transcript, marker, then new output). Not yet: automatic reconnect with exponential backoff and attempt cap (acceptance 2), link-drop/VPN/netem and sleep/wake handling and Degraded state (1, 4), tmux/screen detection and 'attach to tmux on reconnect' (3), colours in the carried-over scrollback (plain text only; on the alternate screen only that screen is kept), visual check of the bar in dark/light/HC, Windows/Linux runtime. | 2026-12-03 (RC1 re-test S7.02, BUG-039): the PROD two-step is back for the pane's R, N and bar buttons (BUG-022 had made them one press, so one click reconnected PROD); the armed bar reads \"PROD: press R again or click Reconnect to connect to …\". | 2026-12-19 automatic reconnect (issue #327, Fable review FABLE_AUTO_RECONNECT_2026-12-19 M1–M13): crate auto-reconnect (scheduler: per-destination budget 3 at a time, 10 per hour, jittered backoff from 5 s to a 10-minute deadline, one timer, sleep/wake stops, revision/token re-check at fire time); terminal EndKind (Exited, ClosedByPeer, Lost, Failed) from the SSH transport end; ssh/sshterm unattended sign-in (keys and agent only; no password, kbd-int, passphrase prompt, security key, stored-secret release; unknown host key stops); desktop: Settings > Workspaces switch (off by default, policy-lockable), Edit session > SSH 'Never reconnect automatically' (ssh.no_auto_reconnect), AUTO RECONNECT / AUTO STOPPED bar with Stop and Esc, RECONNECTED notice that drops input until Enter in the pane, pane stays out of multi-input. Not automatic: PROD, unsaved, never signed in, remote command, LEGACY algorithms, stored password (incl. proxy/jump), non-built-in engine. Tests: auto-reconnect crate units, 4 engine end-classification tests, 3 unattended tests, 5 desktop units, GPUI workspace cycle test. Still not: Degraded state, netem/VPN change tests, tmux attach, hand check."
 acceptance = '''
 1. Simulated link drop, interface/VPN change and server kill (netem + process kill) produce Degraded/Disconnected/Reconnecting transitions with diagnostics (REG-006). [all; netem on Linux, interface change simulated per platform adapter]
 2. Retries use exponential backoff with a cap and stop after a bounded count (no infinite loop); CPU during backoff waits ~0 % (REG-038) (ambiguity: cap and count values not specified). [all]
@@ -1156,16 +1156,33 @@ acceptance = '''
 '''
 wave = 2
 
+
+[[feature]]
+id = "SFTP-109"
+name = "Settings: Download folder and Ask where to save each download"
+area = "sftp"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #337 (Pikabu Linux Mint user)"
+notes = "2026-12-19: Settings > Files > Download folder (a full path, empty = the system Downloads folder, the XDG one on Linux) with Choose..., and Ask where to save each download (off by default; every download opens the folder picker unless the tab chose its own folder with Download to...). Order: the tab's own folder, then Settings, then Downloads. A Settings folder missing when a download starts (an unplugged drive) stops it with a message naming it; it never falls back silently. ZMODEM receive uses the same folder. App-wide only: never from a session file or an import. Tests: downloads::tests::{the_download_folder_must_be_a_full_path_to_a_folder, a_missing_settings_folder_stops_the_download, only_settings_set_the_download_folder}. Not verified by hand; the folder picker can't run in unit tests."
+acceptance = '''
+1. A folder set in Settings > Files > Download folder receives Files downloads; the footer shows its name. [all]
+2. With Ask on, every download opens the folder picker first; a tab with its own folder doesn't ask. [all]
+3. A Settings folder that is missing stops the download with a message naming it. [all]
+4. Empty: downloads go to the system Downloads folder (~/Загрузки on Russian Linux). [linux]
+'''
 [[feature]]
 id = "SFTP-108"
 name = "Files dock: drag files and folders out to Finder / Explorer / the desktop to download them"
 area = "files"
 tier = "P1"
-status = "blocked"
-test_status = "none"
+status = "in_progress"
+test_status = "partial"
 mobaxterm = "both"
 source = "GitHub issues #369, #326"
-notes = "2026-12-19: blocked on GPUI. The pinned GPUI revision can only drag files that already exist on disk (external_drag_payload, macOS and Wayland only); it has no file promises (NSFilePromiseProvider), no delayed rendering (IDataObject on Windows) and no XDS on X11. Downloading to a temporary folder when the drag starts was rejected (FABLE_FILES_MULTI Q5: it blocks on the network or hands over incomplete, unverified copies of server data). Use Download to… meanwhile."
+notes = "2026-12-19: design docs/design/FILES_DRAG_OUT.md, Fable review docs/reviews/files/FABLE_FILES_DRAG_OUT_2026-12-19.md. Shared part: dock rows drag out a snapshot (folder, entries, connection binding); a release outside the window shows a notice whose Download to... downloads exactly that snapshot. macOS: file promises (crates/drag-out, NSFilePromiseProvider), written by the normal download into the drop folder. Windows virtual files (PR C) moved to 0.1.6. Not yet checked by hand."
 
 [[feature]]
 id = "XFER-001"
@@ -1772,13 +1789,28 @@ source = "M10 T10.4"
 
 [[feature]]
 id = "PROTO-008"
-name = "Browser sessions (only if the ADR approves the security boundary)"
+name = "Web sessions: saved device web pages opened in a MyXterm tab (system web engine, macOS first)"
 area = "protocols"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
-source = "M10 T10.5"
+source = "M10 T10.5; GitHub issue #301; docs/design/WEB_SESSIONS.md, docs/design/WEB_SESSIONS_TAB.md + Fable reviews FABLE_WEB_SESSIONS_301_2026-12-19 and FABLE_WEB_TAB_301_2026-12-19 (W1-W16); owner: in a MyXterm tab, never an external browser"
+acceptance = '''
+1. Kind::Web with [session.web] url; login name in Entry.user; host re-derived from the parsed URL (M7, code review S2). The pre-release `browser` key (and any unknown key) is read and ignored, never written back. [all]
+2. URL rules (M7): http/https only, a host, no userinfo, port 1-65535, at most 2048 characters; input the parser would repair, bidi/invisible characters and IPv6 zone ids refused; IDN shown punycode first. [all]
+3. Editor: Web type tile; Address (inline check), Username, name/folder/environment/notes; no browser choice; plain-text warning for a query; a PROD address change is confirmed. [all]
+4. No other program is ever started: no `open`, no browser lookup, no cx.open_url (GPUI tests assert opened_url() is None). Open (double-click, Enter, menu, palette) shows the session's web tab and loads the saved address; a second Open shows the same tab. [all]
+5. crates/webview: the only unsafe code (macOS module, SAFETY comments). WKWebView with a non-persistent data store (W8); navigation policy W5 (http/https only; same host any port; https->http on that host and another host stopped and reported as cards; frames http/https/about/data/blob); W7 pop-ups never open (every request that reaches the delegate is a user's: WebKit drops script pop-ups itself; each is offered as a note), JS alert/confirm/prompt, Basic/Digest/NTLM sign-in only for the top-level page's own host and port (frames, other hosts and proxies refused with a note; credential for the page's in-memory session), file choosers are ours, camera/microphone denied, client certificates and Kerberos refused and reported; W4 server trust: system trust, else the host:port pin in scope "web" of cert_pins.txt (first use = card with SHA-256 and no default button; changed = refused, no accept-once; unreadable pin file = refused); W9 no script message handlers or injected scripts; W2 inspector off, context menu reduced to copy/paste/open-link (super call through the static WKWebView class: M1), link preview and force-click recogniser off (M9), drags out of the app refused; W11 downloads refused and named. Every callback in catch_unwind; handlers answered once, never while `pending` is borrowed; the trust check's block captures only ids (M2, M3). State (committed address, form post, loading, crash, title, how the certificate was accepted) lives in the engine and is read on a coalesced wake-up (M4). App Transport Security: NSAllowsArbitraryLoadsInWebContent only, shared by the bundle and the engine test (M8). Real-engine test crates/webview/tests/engine.rs (loopback HTTP + self-signed TLS): menu trimming through the KVO class, link preview off, 1,000 titles then a navigation, script and 302 redirects to another host stopped, http->https followed, https->http stopped, cross-host untrusted part not covered by the pin, cross-host frame sign-in refused, 20 resources behind one sign-in ask once, alert/confirm/prompt, Stop dialogs, mailto/ssh refused, camera denied, two pages share no cookie, canary cookie not on disk after close, no NSWindow, no child process. [macOS by the engine test; Windows/Linux: stub; the file input and plain HTTP to a name are not verified]
+6. Tab::Web: GPUI identity strip (committed origin from the engine's state, W6, M4; class plate; HTTP mark; trusted by the computer vs the certificate you trusted, S9; long hosts keep their end and the page title is labelled, S12; Back/Forward/Reload|Stop; Copy address; Copy user, disabled off-host); cards for another host (Stay / Copy link / Open here), leaving HTTPS, JS dialogs, HTTP sign-in (password never saved), certificate, load error (Retry), crashed page (Retry), re-sending a form; notes for blocked links, downloads, permissions. Cards and notes never move keyboard focus (W3); F6 or Cmd/Ctrl+L moves from the page to the front card (Cancel first on a certificate card) or the strip and back, Tab cycles inside, Esc cancels, Enter only on the focused button, the scrim takes the mouse (M6). PROD plate only on a PROD session's cards (M7). Dialog cards name the asking frame; Stop dialogs from the second (S7, S8). At most 8 cards; extra dialogs and sign-ins answered cancel. [GPUI tests, dark/light/HC; not checked by hand]
+7. Reserved chords (W2): OpenPalette, NewTab, CloseTab, NextTab, PrevTab, SelectTab1-9 and FocusWebControls reach MyXterm before the page (NativeView::reserve_action); the list is tested and each has a binding on both key sets; F6 with the native view focused reaches the card in a GPUI test (the platform's before-the-view routing itself is GPUI's, not testable from our crate). [unit + GPUI tests; real key routing not verified by hand]
+8. W13: restore, presets and bulk open give cold web tabs that load nothing until Load page; PROD over HTTP takes two presses (Open and Load page); closing a loaded PROD web tab goes through the close sheet; web tabs are not terminal panes, so MCP, broadcast and Run on N never see them (asserted: multi-input with a web tab in front turns nothing on; run_on excludes Kind::Web; MCP connects by SSH spec only). [GPUI tests]
+9. W12: without the engine (Windows, Linux) the tab says "Web pages in a tab aren't available on this system yet" with Copy address and starts nothing. [GPUI test with web_supported=false; not run on Windows/Linux by hand]
+10. W14: at most myxterm_webview::MAX_LIVE (8) loaded pages; loading another unloads the oldest one not on screen, which says so; the engine is created only on Load page; a closed tab leaves the cap (S3). Hand numbers (PERFORMANCE_BUDGET.md, proposed): pages in no window ran no timers, 33-63 MiB of engine memory per page; a page hidden inside a shown window not measured. [GPUI test + hand measurement]
+11. sessions.toml version 3 only when a Web session exists (M11). [all]
+12. M10 source test: no match on a session Kind has a catch-all arm. [all]
+'''
+notes = "2026-12-19 (feature/web-sessions-301): step 1 was an external-browser launcher; the owner then decided web sessions open in a MyXterm tab, never another program. The launcher, the browser choice and their strings are removed. Fable's tab review (W1-W16) is binding; Fable's code review of the first tab commit (M1-M11) applied in the second. Recorded deviations: Open here allows the host for the life of the tab and the card says so (S6); downloads refused (W11); fraudulent-site warning off (W10, cost stated in the threat model and the Privacy page). Fable's recheck of the second commit (R1-R3) applied in the third: plain HTTP to any host the tab has seen over HTTPS is a downgrade, whatever page asks (R1); one owner type per WebKit handler whose drop answers cancel, tested with a panicking pin lookup (R2); a session sign-in is asked again by another page and by a new page after close (R3, engine test). The earlier -1017 on the name-based ATS step was a test bug (the HTTP port shadowed by the TLS port, so plain HTTP went to the TLS server); fixed, the step now loads 127-0-0-1.nip.io over plain HTTP and fails if it doesn't (MYXTERM_WEB_REQUIRE_ATS makes missing DNS a failure); a probe without the key gets -1022. NOT verified (hand run of the signed bundle, before merge): HTTP by FQDN and HTTPS self-signed by FQDN and IP on a lab device; right-click on link/text/image; force click and three-finger tap; F6 and Cmd-L from a focused text field of the page, then a card answered by keyboard only (a failure reopens M6); click and scroll beside a card; menu/palette/toast over the page take the mouse; a file input; tab switch and split; dark/light/HC; a chain whose AIA/OCSP host is unreachable while another tab floods; a page with a video (PiP, AirPlay); dragging an image and a link to Finder; a web console that uses Ctrl-L and Esc. RC gate (W14/W15, release build): app idle CPU and wakeups with 1 and 8 hidden pages in a shown window, a polling page in a hidden tab, terminal frame time with a flood beside a live page. OUT of this step: Windows/Linux engines (W12 text instead), pop-up windows and SSO flows beyond Open here, saved logins/auto-fill, opening through an SSH tunnel, downloads, old-TLS devices the system engine refuses (own text), client certificates, Forget this certificate (S10), certificate expiry in the strip (S15)."
 
 [[feature]]
 id = "SRV-001"
@@ -3807,4 +3839,36 @@ acceptance = '''
 1. Move pane to new tab: the pane's session keeps running (no reconnect, scrollback kept) in a new tab right after the old one, which keeps its other panes. [all]
 2. Join into: every pane of the tab joins the target's split; the source tab goes away; nothing reconnects; more than 9 panes is refused with no partial join. [all]
 3. A joined pane never receives multi-input until included; a moved-out pane receives nothing. [all]
+'''
+
+[[feature]]
+id = "TERM-143"
+name = "Fonts folder: font files loaded at start without installing them (portable)"
+area = "terminal"
+tier = "P2"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "GitHub issue #391 (Ganesh-TNL), part 3"
+notes = "2026-12-19: .ttf/.otf/.ttc files in the fonts folder of MyXterm's data folder (next to a portable copy) are loaded at start, each on its own (a bad file costs only itself). Bounded: 32 files, 32 MB each, 128 MB in all; links and non-regular files are left out and logged; a missing folder costs one stat. They then appear in the terminal font picker like installed fonts (macOS lists fonts loaded at runtime; Linux and Windows not verified). Settings > Terminal > Font says how many loaded and has Open the fonts folder (created on first use). Decision on #391: a folder instead of bundling more fonts, so any Nerd Font works without a bigger download for everyone. Test: assets::user_font_tests::the_fonts_folder_reads_only_font_files. Not verified by hand."
+acceptance = '''
+1. A .ttf in the fonts folder appears in the terminal font picker after a restart and can be chosen. [all]
+2. Open the fonts folder creates and opens it in the file manager. [all]
+3. A non-font, a link or an oversized file is left out; the app starts normally. [all]
+'''
+
+[[feature]]
+id = "TERM-141"
+name = "Text (I-beam) pointer over terminal text and a right-click menu in terminal panes"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "both"
+source = "GitHub issue #391 (Ganesh-TNL)"
+notes = "2026-12-19: Settings > Terminal > \"Text pointer over the terminal\" (on by default): the I-beam over the text, the arrow while a program has the mouse, a hand over a link, the arrow over the scrollbar's grab zone. A right click opens the pane's menu (Copy, greyed without a selection; Paste; Find in scrollback; Save output to file; Clear scrollback; Split right; Split down) when \"Paste with the mouse\" gives the right button nothing and no program took the mouse; rows are the palette's commands and run on the pane that was clicked, Paste through the normal paste guard. Ctrl+right-click (Cmd on macOS) and the Menu key (at the text cursor) always open it. The open menu owns the keyboard like the tab menu (Fable M1): arrows/Tab skip greyed rows, Enter/Space run, Escape gives the keyboard back. Tests: terminal_view::mouse_report_tests::a_right_click_asks_for_the_menu_only_when_the_button_is_free, the_pointer_is_text_unless_a_link_a_program_or_the_setting_says_otherwise; workspace::tests::the_pane_menu_rows_are_real_commands; workspace::pane_menu_ui_tests::the_pane_menu_owns_the_keys_and_acts_on_the_clicked_pane. Not verified by hand; PROD paste through the menu is the keyboard-paste path (its guard tests cover it), not tested through the menu itself."
+acceptance = '''
+1. Over terminal text the pointer is the I-beam; over a link a hand; while mc/htop/tmux has the mouse the arrow; the setting off gives the arrow. [all]
+2. With "Paste with the mouse" Off or Middle, a right click opens the menu at the pointer; its rows act on that pane. [all]
+3. With a right-click paste or copy setting, or a program that has the mouse, a right click does what it did before. [all]
 '''

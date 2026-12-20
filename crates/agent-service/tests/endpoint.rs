@@ -528,10 +528,12 @@ async fn stopping_the_server_never_hangs_and_closes_its_bridges() {
         });
         rx.recv_timeout(std::time::Duration::from_secs(2))
             .expect("dropping the server returned");
-        bridge
-            .set_read_timeout(Some(std::time::Duration::from_secs(2)))
-            .unwrap();
-        assert!(closed(&mut bridge), "the bridge connection was closed");
+        // macOS refuses a socket option on a connection its peer already closed (EINVAL): that is closed too.
+        match bridge.set_read_timeout(Some(std::time::Duration::from_secs(2))) {
+            Ok(()) => assert!(closed(&mut bridge), "the bridge connection was closed"),
+            Err(e) if e.kind() == std::io::ErrorKind::InvalidInput => {}
+            Err(e) => panic!("set_read_timeout: {e}"),
+        }
         // Nothing listens any more.
         assert!(std::os::unix::net::UnixStream::connect(&socket).is_err());
     })

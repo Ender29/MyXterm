@@ -107,8 +107,9 @@ impl Workspace {
             self.activate(i, window, cx);
             return;
         }
-        self.tabs.push(Tab::AgentsPage);
-        self.activate(self.tabs.len() - 1, window, cx);
+        // A page of the main window (issue #342).
+        let i = self.push_tab(MAIN_STRIP, Tab::AgentsPage);
+        self.activate(i, window, cx);
     }
 
     /// Serving from this window: it holds the owner lock, so it alone may change the agents files.

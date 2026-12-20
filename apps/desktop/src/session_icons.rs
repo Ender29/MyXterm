@@ -122,6 +122,7 @@ pub fn protocol_mark(kind: Kind) -> Option<&'static str> {
         Kind::Rdp => Some("RDP"),       // l10n: not-ui protocol name
         Kind::Vnc => Some("VNC"),       // l10n: not-ui protocol name
         Kind::Local => Some("LOCAL"),   // l10n: not-ui protocol name
+        Kind::Web => Some("WEB"),       // l10n: not-ui protocol name
     }
 }
 

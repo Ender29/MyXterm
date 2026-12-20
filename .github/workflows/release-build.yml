@@ -353,7 +353,9 @@ jobs:
                 fontconfig-devel freetype-devel
               git config --global --add safe.directory /src
               export PATH=/root/.cargo/bin:$PATH
-              cargo build --release -p myxterm-desktop -p myxterm-vnc-engine --locked
+              # The MCP server for AI agents ships as a preview on Linux and macOS (MCP-001, 0.1.5); off until the user
+              # turns it on in Settings. Windows waits for the named-pipe lab prototype (W2).
+              cargo build --release -p myxterm-desktop -p myxterm-vnc-engine --features myxterm-desktop/agents --locked
               cargo build --release --manifest-path engines/rdp-engine/Cargo.toml --target-dir target --locked
               # The portable archive and the AppImage carry the X11 keyboard libraries a stock Ubuntu desktop lacks
               # (libxkbcommon-x11-0, libxcb-xkb1) AND the libxkbcommon they were built with: libxkbcommon-x11 is
@@ -393,8 +395,9 @@ jobs:
       - name: Build MyXterm.app (release profile)
         if: runner.os == 'macOS'
         run: |
-          cargo build --release -p myxterm-desktop -p myxterm-vnc-engine --locked
-          cargo xtask bundle-macos
+          # MCP preview, as on Linux above (MCP-001).
+          cargo build --release -p myxterm-desktop -p myxterm-vnc-engine --features myxterm-desktop/agents --locked
+          MYXTERM_FEATURES=myxterm-desktop/agents cargo xtask bundle-macos
       # Each macOS package holds its own architecture only (ADR-0013): an Intel Mac must never get an Apple silicon
       # binary and the other way round. Both programs, and the size of each, in the log and the run summary.
       - name: Architecture of the app (macOS)

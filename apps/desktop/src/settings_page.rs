@@ -28,6 +28,14 @@ fn mouse_paste_labels() -> [&'static str; crate::app_settings::MousePaste::ALL.l
 }
 
 /// The "Tab width" choices, in [`crate::app_settings::TabWidth::ALL`] order (checked when compiling).
+/// "SOCKS proxy on PROD" (issue #335): ask twice, or off.
+fn prod_socks_labels() -> [&'static str; 2] {
+    [
+        tr!(ctx = "setting value", "Ask twice"),
+        tr!(ctx = "setting value", "Off"),
+    ]
+}
+
 fn tab_width_labels() -> [&'static str; crate::app_settings::TabWidth::ALL.len()] {
     [
         tr!(ctx = "tab width", "Compact"),
@@ -136,7 +144,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 49] = [
+pub(crate) const SETTINGS: [SettingDef; 54] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -495,6 +503,22 @@ pub(crate) const SETTINGS: [SettingDef; 49] = [
         }),
         needs: Needs::Now,
     },
+    // Issue #391: the I-beam pointer over terminal text.
+    SettingDef {
+        id: "text_pointer",
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Text pointer over the terminal").into()),
+        help: Msg(|| {
+            tr!("The mouse pointer over terminal text is the text (I-beam) pointer, as in MobaXterm and Linux terminals. It turns into the arrow while a program such as mc, htop or tmux uses the mouse, and into a hand over a link. Off: always the arrow.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "mouse, pointer, cursor, i-beam, ibeam, arrow, text cursor, mouse cursor"
+            )
+        }),
+        needs: Needs::Now,
+    },
     SettingDef {
         id: "mouse_paste",
         section: "Terminal", // l10n: not-ui section key; shown through section_title()
@@ -629,6 +653,37 @@ pub(crate) const SETTINGS: [SettingDef; 49] = [
         }),
         needs: Needs::Now,
     },
+    // Issue #337: app-wide only, never from a session file or an import.
+    SettingDef {
+        id: "download_folder",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Download folder").into()),
+        help: Msg(|| {
+            tr!("Where downloads from the Files panel go: the full path of a folder. Empty: your Downloads folder (on Linux the one your desktop names, such as ~/Загрузки). A tab can still choose its own folder with Download to\u{2026} in the panel. If the folder is missing when a download starts (an unplugged drive), nothing is downloaded and the panel says so.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "download, folder, directory, save, path, sftp, files, location"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "download_ask",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Ask where to save each download").into()),
+        help: Msg(|| {
+            tr!("Every download from the Files panel first opens the folder picker. A tab that chose its own folder with Download to\u{2026} uses it without asking.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "download, ask, folder, save as, picker, prompt, every time"
+            )
+        }),
+        needs: Needs::Now,
+    },
     SettingDef {
         id: "environment_labels",
         section: "Hosts", // l10n: not-ui section key; shown through section_title()
@@ -680,6 +735,22 @@ pub(crate) const SETTINGS: [SettingDef; 49] = [
             tr!(
                 ctx = "setting search words",
                 "ssh config, openssh, imported hosts, hide group, sidebar"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #335 (Fable M9, MUST 5): the PROD two-step can be turned off; an administrator can lock it.
+    SettingDef {
+        id: "prod_socks_proxy",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!(ctx = "settings", "One-click SOCKS proxy on PROD").into()),
+        help: Msg(|| {
+            tr!(safety, ctx = "settings", "The tab menu > Forwards > \u{201c}Open a SOCKS proxy\u{201d} on a PROD session. Ask twice: the first press only says what a second press does, which opens a proxy on 127.0.0.1 that every program on this computer can use to reach the network behind that host. Off: the row is greyed on PROD. Other sessions open it with one press.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
             )
         }),
         needs: Needs::Now,
@@ -804,6 +875,21 @@ pub(crate) const SETTINGS: [SettingDef; 49] = [
             tr!(
                 ctx = "setting search words",
                 "auto connect, reconnect, cold tabs, startup"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "auto_reconnect",
+        section: "Workspaces", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Reconnect lost sessions automatically").into()),
+        help: Msg(|| {
+            tr!("When the network drops a saved SSH session (built-in engine, key or agent sign-in), it reconnects by itself: first after 5 seconds, then less often, for up to 10 minutes. A dropped network is noticed within about 90 seconds (keepalives). Never PROD, sessions with a startup command, a proxy command or older algorithms, agents that ask you to confirm each use, or sign-ins that need you. When it comes back, keys are dropped until you press Enter in the pane.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "auto reconnect, reconnect, dropped, connection lost, network, retry"
             )
         }),
         needs: Needs::Now,
@@ -958,6 +1044,11 @@ pub(crate) struct Policy {
 }
 
 impl Policy {
+    /// The policy in force: the one place settings and the rows they govern read it (empty until policy files exist).
+    pub fn current() -> Policy {
+        Policy::default()
+    }
+
     pub fn lock_of(&self, id: &str) -> Option<&'static str> {
         self.locked.iter().find(|(i, _)| *i == id).map(|(_, r)| *r)
     }
@@ -978,6 +1069,7 @@ impl Workspace {
             self.settings_search = Some(input);
         }
         self.ensure_edit_with_input(cx);
+        self.ensure_download_folder_input(cx);
         self.ensure_vnc_viewer_input(cx);
         if self.log_inputs.is_none() {
             let placeholder = crate::app_settings::default_log_folder()
@@ -1023,10 +1115,7 @@ impl Workspace {
         }
         let i = match self.tabs.iter().position(|t| matches!(t, Tab::Settings)) {
             Some(i) => i,
-            None => {
-                self.tabs.push(Tab::Settings);
-                self.tabs.len() - 1
-            }
+            None => self.push_tab(MAIN_STRIP, Tab::Settings),
         };
         self.activate(i, window, cx);
         if let Some(s) = &self.settings_search {
@@ -1045,9 +1134,12 @@ impl Workspace {
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
             "files_edit_with" => crate::edit_copy::edit_with() != d.files_edit_with,
+            "download_folder" => crate::downloads::folder() != d.download_folder,
+            "download_ask" => crate::downloads::ask() != d.download_ask,
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
+            "text_pointer" => self.text_pointer != d.text_pointer,
             "agents_enabled" => self.agents_enabled != d.agents_enabled,
             "mouse_paste" => self.mouse_paste != d.mouse_paste,
             "ctrl_page_tabs" => self.ctrl_page_tabs != d.ctrl_page_switches_tabs,
@@ -1066,6 +1158,7 @@ impl Workspace {
             "log_lock_input" => self.log_settings.lock_input != d.logging.lock_input,
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
             "show_ssh_config" => self.tree.show_ssh_config != d.show_ssh_config,
+            "prod_socks_proxy" => self.prod_socks_proxy != d.prod_socks_proxy,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
             "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
@@ -1076,6 +1169,7 @@ impl Workspace {
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
+            "auto_reconnect" => self.auto_reconnect != d.auto_reconnect,
             "terminal_font" => self.term_look.font != d.terminal_font,
             "terminal_font_size" => self.term_look.size != d.terminal_font_size,
             "terminal_scheme" => self.term_look.scheme != d.terminal_scheme,
@@ -1095,6 +1189,8 @@ impl Workspace {
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
             "files_auto_open" => self.files_auto = d.files_auto_open,
             "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
+            "download_folder" => self.reset_download_folder(&d.download_folder, cx),
+            "download_ask" => crate::downloads::set_ask(d.download_ask),
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
             "vnc_viewer" => {
@@ -1111,6 +1207,10 @@ impl Workspace {
             "copy_on_select" => {
                 self.copy_on_select = d.copy_on_select;
                 crate::terminal_view::set_copy_on_select(self.copy_on_select);
+            }
+            "text_pointer" => {
+                self.text_pointer = d.text_pointer;
+                crate::terminal_view::set_text_pointer(self.text_pointer);
             }
             "mouse_paste" => {
                 self.mouse_paste = d.mouse_paste;
@@ -1141,6 +1241,7 @@ impl Workspace {
             }
             "connect_restored" => self.connect_restored = d.connect_restored,
             "open_many_cold" => self.open_many_cold = d.open_many_cold,
+            "auto_reconnect" => self.auto_reconnect = d.auto_reconnect,
             // These save and apply themselves.
             "terminal_font" => return self.set_term_font(d.terminal_font, cx),
             "terminal_font_size" => return self.set_term_size(d.terminal_font_size, cx),
@@ -1188,6 +1289,7 @@ impl Workspace {
             "log_header" => self.log_settings.header = d.logging.header,
             "log_lock_input" => self.log_settings.lock_input = d.logging.lock_input,
             "show_ssh_config" => self.tree.show_ssh_config = d.show_ssh_config,
+            "prod_socks_proxy" => self.prod_socks_proxy = d.prod_socks_proxy,
             "lock_arrangement" => {
                 if self.tree.locked != d.lock_arrangement {
                     self.toggle_tree_lock(cx);
@@ -1206,7 +1308,7 @@ impl Workspace {
             .as_ref()
             .map(|s| s.read(cx).text())
             .unwrap_or_default();
-        let policy = Policy::default();
+        let policy = Policy::current();
         let mut page = div()
             .w(px(size::TOOL_PAGE))
             .max_w_full()
@@ -1471,6 +1573,20 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "text_pointer" => self
+                .switch(
+                    "set-text-pointer",
+                    self.text_pointer,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.text_pointer = !ws.text_pointer;
+                        crate::terminal_view::set_text_pointer(ws.text_pointer);
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "ctrl_c_copies" => self
                 .switch(
                     "set-ctrl-c-copies",
@@ -1683,6 +1799,19 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "auto_reconnect" => self
+                .switch(
+                    "set-auto-reconnect",
+                    self.auto_reconnect,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.auto_reconnect = !ws.auto_reconnect;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "open_many_cold" => self
                 .switch(
                     "set-open-cold",
@@ -1707,6 +1836,16 @@ impl Workspace {
                         ws.save_settings();
                         cx.notify();
                     },
+                )
+                .into_any_element(),
+            "prod_socks_proxy" => self
+                .segments(
+                    "set-prod-socks",
+                    &prod_socks_labels(),
+                    usize::from(!self.prod_socks_proxy),
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.prod_socks_proxy = i == 0,
                 )
                 .into_any_element(),
             "lock_arrangement" => self
@@ -1769,6 +1908,20 @@ impl Workspace {
                 )
                 .into_any_element(),
             "files_edit_with" => self.edit_with_control(),
+            "download_folder" => self.download_folder_control(locked.is_none(), cx),
+            "download_ask" => self
+                .switch(
+                    "set-download-ask",
+                    crate::downloads::ask(),
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        crate::downloads::set_ask(!crate::downloads::ask());
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "log_folder" | "log_template" => {
                 let input = self.log_inputs.as_ref().map(|(f, t)| {
                     if id == "log_folder" {
@@ -2526,7 +2679,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 49] = [
+const SETTING_RESET_IDS: [&str; 54] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2551,6 +2704,7 @@ const SETTING_RESET_IDS: [&str; 49] = [
     "reset-highlight",
     "reset-highlight-rich",
     "reset-copy-on-select",
+    "reset-text-pointer",
     "reset-mouse-paste",
     "reset-ctrl-page-tabs",
     "reset-confirm-close",
@@ -2559,10 +2713,13 @@ const SETTING_RESET_IDS: [&str; 49] = [
     "reset-option-meta",
     "reset-files",
     "reset-edit-with",
+    "reset-download-folder",
+    "reset-download-ask",
     "reset-env-labels",
     "reset-recent",
     "reset-tree-lock",
     "reset-ssh-config",
+    "reset-prod-socks",
     "reset-rdp-tab",
     "reset-vnc-client",
     "reset-vnc-viewer",
@@ -2571,6 +2728,7 @@ const SETTING_RESET_IDS: [&str; 49] = [
     "reset-tab-width",
     "reset-restore-last",
     "reset-connect-restored",
+    "reset-auto-reconnect",
     "reset-open-cold",
     "reset-data-location",
     "reset-saved-passwords",

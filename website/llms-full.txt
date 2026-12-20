@@ -204,10 +204,10 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified |
 |---|---|---|---|---|---|---|
-| P0 (v1.0) | 96 | 29 | 1 | 66 | 0 | 0 |
-| P1 | 84 | 60 | 0 | 20 | 4 | 0 |
-| P2 | 59 | 55 | 1 | 3 | 0 | 0 |
-| All | 239 | 144 | 2 | 89 | 4 | 0 |
+| P0 (v1.0) | 98 | 27 | 1 | 69 | 1 | 0 |
+| P1 | 97 | 60 | 1 | 21 | 15 | 0 |
+| P2 | 62 | 51 | 2 | 5 | 4 | 0 |
+| All | 257 | 138 | 4 | 95 | 20 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -1387,7 +1387,7 @@ Remmina column: its GitLab repository, README, releases and website, read on 1 D
 ### Where MyXterm is behind today
 
 - **Remote desktop:** RDP opens in a built-in tab by default, which is still partial; VNC opens in a built-in tab since 0.1.3, still in progress and tried by hand on macOS only; the system client remains an option.
-- **SPICE, X2Go and web sessions:** SPICE and X2Go are planned through external clients; web sessions are not built.
+- **SPICE and X2Go:** planned through external clients.
 - **Packaging:** not in any distribution's repository and no Flatpak yet; unsigned .deb, .rpm, AppImage and .tar.gz preview packages.
 - **Maturity:** Linux is checked mostly in CI; no third-party security audit.
 
@@ -3240,7 +3240,7 @@ MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for 
 |---|---|---|
 | Console access | Serial with line settings, BREAK, vendor presets | Serial with BREAK and Cisco, Juniper, Arista and FortiGate presets [partial] `SER-001` |
 | Old and lab gear | Telnet, clearly marked as unencrypted | Telnet with a "TELNET · unencrypted" identity strip [partial] `PROTO-001`; Telnet through a jump host [planned] `TUN-101` |
-| Old SSH | Legacy algorithms per host, never silently | Per-session algorithm order [partial] `SSH-106`; per-host legacy opt-in [planned] `SSH-015` |
+| Old SSH | Legacy algorithms per host, never silently | Per-session algorithm order [partial] `SSH-106`; per-host legacy opt-in [partial] `SSH-015` |
 | Bulk commands | Preview, canary, per-device results | Run command on hosts with a canary and grouped results [partial] `AUTO-002`; broadcast input across split panes [partial] `AUTO-003` |
 | Evidence | Logs with timestamps and name templates; loud failure | Session logging [partial] `TERM-014`; keyword highlighting [partial] `TERM-015` |
 | Files | SFTP, SCP fallback, ZMODEM | SFTP on the tab's connection [partial] `SFTP-003`; SCP mode for devices without SFTP [partial] `SFTP-002`; ZMODEM [partial] `XFER-101` |
@@ -4851,7 +4851,7 @@ If any of these is part of your day, MyXterm is not ready to replace SecureCRT f
 
 - **No scripting.** There is no Python or other scripting interface. A command-line launcher [planned] `API-101`, snippets and macros [planned] `AUTO-001` and login scripts that wait for a prompt and send the pager command [partial] `AUTO-107` are on the roadmap, not built.
 - **No button bar or Command Manager.** Run command on hosts covers one-off commands, but there is no saved, clickable command list yet.
-- **Old devices:** no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session [partial] `SSH-106`; a per-host opt-in for legacy algorithms is [planned] `SSH-015`.
+- **Old devices:** no Telnet/TLS and no SSH-1. The order of SSH algorithms can be set per session [partial] `SSH-106`; a per-host opt-in for legacy algorithms is [partial] `SSH-015`.
 - **Telnet through a jump host** is [planned] `TUN-101`, and so is a paste delay for slow consoles [planned] `TERM-104`. XMODEM and YMODEM aren't there; only ZMODEM.
 - **Maturity:** MyXterm's latest stable release is v0.1.3. Serial and Telnet haven't been tested on real network devices yet, the Windows and Linux builds are not code-signed, and there is no vendor support contract, only GitHub issues.
 
@@ -5488,7 +5488,7 @@ On 4 December 2026, on macOS 26.6 with the system `OpenSSH_10.3p1`, we pointed `
 We make MyXterm, a free, open-source SSH client and connection manager; its latest stable release is v0.1.3. Here is exactly what it does with such devices today. It has two SSH engines, chosen per session in Advanced SSH.
 
 - **System OpenSSH** is the default on macOS and Linux. The tab runs your own `ssh`, which reads `~/.ssh/config`, so the `Host` block above works for MyXterm sessions as it is. MyXterm doesn't pass algorithm options of its own, so that your configuration stays in charge [11]. The DSA limit is the same as in a terminal.
-- **The built-in engine** is the default on Windows and optional elsewhere. It offers no SHA-1 `ssh-rsa` host keys, no SHA-1 key exchange, no CBC ciphers and no DSA, and it has no switch for them yet [12]. A per-host opt-in for legacy algorithms is [planned] `SSH-015`. Until then, a device that offers only `ssh-rsa` can't be reached with this engine.
+- **The built-in engine** is the default on Windows and optional elsewhere. It offers no SHA-1 `ssh-rsa` host keys, no SHA-1 key exchange, no CBC ciphers and no DSA, and it has no switch for them yet [12]. A per-host opt-in for legacy algorithms is [partial] `SSH-015`. Until then, a device that offers only `ssh-rsa` can't be reached with this engine.
 
 We have not tested MyXterm against real legacy network devices. For the rest of the network engineer's kit (serial consoles, Telnet, SCP to devices without SFTP), see the [guide for network engineers](https://myxterm.org/docs/guides/network-engineer-ssh-serial-telnet).
 

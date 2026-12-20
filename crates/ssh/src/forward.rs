@@ -71,7 +71,8 @@ impl Default for DynamicForward {
 /// A running forward. Dropping it stops the listener and every connection it carries (from any thread).
 pub struct ForwardHandle {
     local_addr: SocketAddr,
-    task: JoinHandle<()>,
+    /// `None` once [`ForwardHandle::stop_and_wait`] took it.
+    task: Option<JoinHandle<()>>,
 }
 
 impl ForwardHandle {
@@ -82,18 +83,29 @@ impl ForwardHandle {
 
     /// True once the forward has stopped by itself (transport ended or the Connection was dropped).
     pub fn is_finished(&self) -> bool {
-        self.task.is_finished()
+        self.task.as_ref().is_none_or(JoinHandle::is_finished)
     }
 
     /// Stops the forward now (same as dropping it).
     pub fn stop(self) {}
+
+    /// Stops the forward and waits until its listener task has ended, so its socket is closed and the address can
+    /// be bound again at once (issue #335, Fable M3). Every connection it carries is cut.
+    pub async fn stop_and_wait(mut self) {
+        if let Some(task) = self.task.take() {
+            task.abort();
+            let _ = task.await;
+        }
+    }
 }
 
 impl Drop for ForwardHandle {
     fn drop(&mut self) {
         // Aborting the listener task drops its JoinSet, which aborts every per-connection task. `abort` needs no runtime
         // context.
-        self.task.abort();
+        if let Some(task) = &self.task {
+            task.abort();
+        }
     }
 }
 
@@ -103,7 +115,7 @@ pub(crate) struct Ctx {
     /// Dynamic forward: every client names its destination with SOCKS5 (`spec.remote_*` unused).
     pub socks: bool,
     pub stop: watch::Receiver<bool>,
-    pub closed: watch::Receiver<Option<String>>,
+    pub closed: watch::Receiver<Option<(String, crate::TransportEnd)>>,
     pub open_timeout: Duration,
     pub limits: crate::channel::Limits,
     pub rt: Runtime,
@@ -124,13 +136,20 @@ pub(crate) async fn start(ctx: Ctx) -> Result<ForwardHandle> {
     }
     let listener = TcpListener::bind(spec.bind)
         .await
-        .map_err(|e| Error::Forward(format!("bind {}: {e}", spec.bind)))?;
+        .map_err(|e| Error::ForwardBind {
+            addr: spec.bind,
+            kind: e.kind(),
+            detail: e.to_string(),
+        })?;
     let local_addr = listener
         .local_addr()
         .map_err(|e| Error::Forward(e.to_string()))?;
     let rt = ctx.rt.clone();
     let task = rt.spawn(run(listener, ctx));
-    Ok(ForwardHandle { local_addr, task })
+    Ok(ForwardHandle {
+        local_addr,
+        task: Some(task),
+    })
 }
 
 async fn run(listener: TcpListener, ctx: Ctx) {
@@ -383,28 +402,55 @@ pub struct RemoteForwardHandle {
     gate: std::sync::Weak<crate::x11::InboundGate>,
     handle: Arc<SshHandle>,
     rt: Runtime,
+    /// [`RemoteForwardHandle::stop_and_wait`] already asked the server.
+    cancelled: bool,
 }
+
+/// How long a remote forward's stop waits for the server's answer.
+pub const REMOTE_CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
 
 impl RemoteForwardHandle {
     /// The port the server listens on (the one it picked when 0 was asked).
     pub fn port(&self) -> u16 {
         self.port
     }
-}
 
-impl Drop for RemoteForwardHandle {
-    fn drop(&mut self) {
+    /// Stops admitting its channels, cuts its connections, asks the server to stop listening and waits for the
+    /// answer (at most [`REMOTE_CANCEL_TIMEOUT`]). Whether the server confirmed (issue #335, Fable M3).
+    pub async fn stop_and_wait(mut self) -> bool {
+        self.local_stop();
+        self.cancelled = true;
+        let (bind, port) = (self.bind.clone(), u32::from(self.port));
+        matches!(
+            tokio::time::timeout(
+                REMOTE_CANCEL_TIMEOUT,
+                self.handle.cancel_tcpip_forward(bind, port)
+            )
+            .await,
+            Ok(Ok(_))
+        )
+    }
+
+    fn local_stop(&self) {
         if let Some(gate) = self.gate.upgrade() {
             gate.remove_remote(&self.grant);
         }
         self.grant.revoke();
+    }
+}
+
+impl Drop for RemoteForwardHandle {
+    fn drop(&mut self) {
+        self.local_stop();
+        if self.cancelled {
+            return;
+        }
         let h = self.handle.clone();
         let (bind, port) = (self.bind.clone(), u32::from(self.port));
         // Best effort: the transport may be gone already.
         self.rt.spawn(async move {
-            let _ =
-                tokio::time::timeout(Duration::from_secs(5), h.cancel_tcpip_forward(bind, port))
-                    .await;
+            let _ = tokio::time::timeout(REMOTE_CANCEL_TIMEOUT, h.cancel_tcpip_forward(bind, port))
+                .await;
         });
     }
 }
@@ -466,6 +512,7 @@ pub(crate) async fn start_remote(ctx: RemoteCtx) -> Result<RemoteForwardHandle> 
         gate: Arc::downgrade(&gate),
         handle,
         rt,
+        cancelled: false,
     })
 }
 

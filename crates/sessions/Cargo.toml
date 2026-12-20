@@ -13,6 +13,9 @@ serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 # SecureCRT XML export (SESS-008): streaming, never expands entities, MIT. Same version GPUI already pulls in (xcb, Linux).
 quick-xml = { version = "0.41", default-features = false }
+# Web sessions (PROTO-008, review M7): the WHATWG URL parser and its IDNA crate, both already in the graph through GPUI.
+url = "2.5"
+idna = "1.1"
 
 [dev-dependencies]
 myxterm-alloc-count = { path = "../alloc-count" }

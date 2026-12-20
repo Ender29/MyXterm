@@ -50,7 +50,9 @@ pub use channel::{
     ChannelCloseReason, ChannelEvent, ChannelReader, ChannelStream, ChannelWriter, Exec,
     ExecOutput, Pty, Shell, shell_quote,
 };
-pub use client::{AgentKey, AgentListing, HopInfo, IMPLICIT_MAC, Negotiated, agent_identities};
+pub use client::{
+    AgentKey, AgentListing, HopInfo, IMPLICIT_MAC, Negotiated, TransportEnd, agent_identities,
+};
 pub use config::{
     AgentConnectSpec, AgentSource, AuthMethods, ConnectConfig, HopConfig, Keepalive,
     LegacyAlgorithms,
@@ -58,7 +60,8 @@ pub use config::{
 pub use connection::{Connection, ExecFailure, SftpStream, connect};
 pub use error::{Error, ErrorKind, Result};
 pub use forward::{
-    DynamicForward, ForwardHandle, LocalForward, RemoteForward, RemoteForwardHandle,
+    DynamicForward, ForwardHandle, LocalForward, REMOTE_CANCEL_TIMEOUT, RemoteForward,
+    RemoteForwardHandle,
 };
 pub use known_hosts::{
     AddOutcome, HostKey, HostKeyCheck, HostKeyPin, HostsView, KnownHostLine, KnownHosts,

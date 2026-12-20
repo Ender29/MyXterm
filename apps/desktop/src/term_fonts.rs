@@ -51,8 +51,12 @@ pub fn measure(ts: &gpui::TextSystem, family: &str) -> Option<bool> {
         .collect();
     // Distinct letters: a symbol or "blank" face maps them all to one glyph, whose bounds then agree too.
     let bounds = |ch| ts.typographic_bounds(id, size, ch).ok();
+    // Linux's text system answers a glyph's advance box for its bounds, the same for every letter of a fixed-width
+    // face (RC-0.1.5: no fixed-width family was listed there at all). Real letters then show as a face with an x-height
+    // under its cap height; a one-glyph symbol face has neither.
+    let (x, cap) = (ts.x_height(id, size), ts.cap_height(id, size));
     let distinct = match (bounds('i'), bounds('W')) {
-        (Some(a), Some(b)) => a != b,
+        (Some(a), Some(b)) => a != b || (x > gpui::px(0.0) && cap > x),
         _ => false,
     };
     Some(fixed_width(&advances, distinct))

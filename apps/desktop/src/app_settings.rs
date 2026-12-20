@@ -262,6 +262,10 @@ pub struct Settings {
     /// when the button is released. Off by default.
     #[serde(default)]
     pub copy_on_select: bool,
+    /// "Text pointer over the terminal" (issue #391): the I-beam pointer over terminal text, as MobaXterm and Linux
+    /// terminals show it. On by default; off keeps the arrow.
+    #[serde(default = "yes")]
+    pub text_pointer: bool,
     /// "Paste with the mouse" (TERM-124). Off by default.
     #[serde(default)]
     pub mouse_paste: MousePaste,
@@ -299,6 +303,14 @@ pub struct Settings {
     /// "Open all" / "Open selected" (SESS-102) open cold tabs instead of connecting. Off by default.
     #[serde(default)]
     pub open_many_cold: bool,
+    /// "One-click SOCKS proxy on PROD" (issue #335): the tab menu's proxy row asks twice on a PROD pane (default), or
+    /// is off there. Elsewhere it always opens with one press.
+    #[serde(default = "yes")]
+    pub prod_socks_proxy: bool,
+    /// "Reconnect lost sessions automatically" (issue #327). Off by default. Only a lost link of a saved, non-PROD
+    /// built-in-engine SSH session that signs in with a key or the agent; never PROD.
+    #[serde(default)]
+    pub auto_reconnect: bool,
     /// Settings → Terminal → Font (TERM-126): a family installed on this computer; `None` = the bundled JetBrains
     /// Mono. Kept as written even while that family isn't installed (the bundled one is drawn and the row says so),
     /// so a settings file copied between computers works again where the font exists.
@@ -316,6 +328,13 @@ pub struct Settings {
     /// Settings → Files → Edit with (SFTP-006): the text editor command for remote files; empty = the system's.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub files_edit_with: String,
+    /// Settings → Files → Download folder (issue #337): where Files downloads go when a tab has no folder of its own;
+    /// empty = the system's Downloads. Only here, never in a session file or an import.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub download_folder: String,
+    /// Settings → Files → Ask where to save each download (issue #337). Off by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub download_ask: bool,
     /// Settings → Terminal → Custom colours (issue #238): `#RRGGBB` words over the scheme, 16 ANSI colours and
     /// optionally foreground, background and cursor (see `myxterm_terminal::ColorOverrides::parse`). Empty: the
     /// scheme's own colours.
@@ -580,6 +599,7 @@ impl Default for Settings {
             rdp_client: RdpClient::Builtin,
             vnc_client: VncClient::Builtin,
             copy_on_select: false,
+            text_pointer: true,
             mouse_paste: MousePaste::Off,
             ctrl_page_switches_tabs: true,
             confirm_close_live: true,
@@ -590,10 +610,14 @@ impl Default for Settings {
             option_as_meta: OptionAsMeta::Off,
             connect_restored: false,
             open_many_cold: false,
+            prod_socks_proxy: true,
+            auto_reconnect: false,
             terminal_font: None,
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,
             files_edit_with: String::new(),
+            download_folder: String::new(),
+            download_ask: false,
             terminal_colors: Vec::new(),
             terminal_env_tint: crate::env_tint::TintScope::Off,
             plus_opens: PlusOpens::Local,

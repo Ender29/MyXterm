@@ -18,13 +18,14 @@ default = ["update-checker"]
 # The network update checker (UPD-001). Flatpak builds use --no-default-features: Flatpak delivers updates and the
 # checker is compiled out (no network code for it in the binary).
 update-checker = ["myxterm-update/checker"]
-# The built-in MCP server for AI agents (MCP-001, ADR-0016): the `myxterm mcp` bridge now, the service and UI later.
-# Off by default and in release builds until the UI step and prototypes 2, 5 and 7 are recorded (review R2-M11);
-# CI checks the build with it on.
+# The built-in MCP server for AI agents (MCP-001, ADR-0016): the `myxterm mcp` bridge, the agent service and the AI
+# agents page. Off by default; release builds turn it on for Linux and macOS as a preview from 0.1.5 (and the user
+# still turns it on in Settings). Windows waits for prototype 5 on a lab VM (review R2-M11, W2). CI checks it on.
 agents = ["dep:myxterm-mcp", "dep:myxterm-agent-policy", "dep:myxterm-agent-service"]
 
 [dependencies]
 myxterm-terminal = { path = "../../crates/terminal" }
+myxterm-auto-reconnect = { path = "../../crates/auto-reconnect" }
 # Issue #360: whether MyXterm itself runs elevated ("Administrator:" in the title); the token read is that crate's only unsafe.
 myxterm-elevation = { path = "../../crates/elevation" }
 myxterm-zmodem = { path = "../../crates/zmodem" }
@@ -67,6 +68,8 @@ sys-locale = "0.3"
 # Only to wrap BGRA tiles of a remote desktop as GPUI images (already in the graph through GPUI; no codecs).
 image = { version = "0.25", default-features = false }
 myxterm-update = { path = "../../crates/update", default-features = false }
+# Web sessions in a tab (PROTO-008): the system web engine behind a safe API; its unsafe stays in that crate.
+myxterm-webview = { path = "../../crates/webview" }
 serde_json = "1"
 # Edit a remote file in a local editor (SFTP-006): the copy's SHA-256 (is it changed?) and its random private folder
 # name. Both already in the graph through myxterm-files.
@@ -104,6 +107,11 @@ embed-resource = "3"
 myxterm-title-bar = { path = "../../crates/title-bar" }
 raw-window-handle = "0.6"
 
+# macOS: dragging remote files out of the Files dock as file promises (SFTP-108). The AppKit calls and their unsafe
+# live in myxterm-drag-out; the window's NSView comes from GPUI through raw-window-handle.
+[target.'cfg(target_os = "macos")'.dependencies]
+myxterm-drag-out = { path = "../../crates/drag-out" }
+
 # Linux needs a display backend: without these GPUI's Linux platform is headless-only (Zed itself enables both).
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
@@ -113,6 +121,8 @@ gpui = { git = "https://github.com/zed-industries/zed", rev = "46375fbf64574f01d
 myxterm-sshterm = { path = "../../crates/sshterm", features = ["test-cards"] }
 # GPUI's test support (above) adds provided methods to its window trait; the decorator forwards them then.
 myxterm-ui-scale = { path = "../../crates/ui-scale", features = ["test-support"] }
+# Web tabs with no engine (a page that records what it is asked) on GPUI's test platform, every OS.
+myxterm-webview = { path = "../../crates/webview", features = ["test-support"] }
 # Zero-allocation tests (tests/l10n_alloc.rs: translated text handed to GPUI).
 myxterm-alloc-count = { path = "../../crates/alloc-count" }
 

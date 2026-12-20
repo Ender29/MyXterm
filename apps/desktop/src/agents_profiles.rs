@@ -54,6 +54,9 @@ pub(crate) fn live_profile(
         x11: _,
         // Forwards belong to the human's tab that owns them, never to an agent connection.
         forwards: _,
+        // Whether a person is there to answer sign-in questions: how the broker asks, not where or how strongly the
+        // connection is checked.
+        unattended: _,
         // Read from the session below (the resolved proxy drops the user name and credential on purpose), after a
         // check that both say the same (step-3d review S11).
         proxy: resolved_proxy,

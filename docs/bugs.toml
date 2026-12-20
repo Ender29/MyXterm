@@ -2600,6 +2600,20 @@ notes = "Test: myxterm-sshterm: engine::a_mistyped_one_time_code_never_blames_th
 # the test's fake pane thread can record it just after `connect` returns; the test read the notes at once. Fix: wait for
 # the note before checking the notes. Product code unchanged.
 
+[[bug]]
+id = "BUG-197"
+title = "Flaky UI test `workspace::middle_click_ui_tests` still \"not deterministic\" after BUG-195 (activity on myxterm-stream-read)"
+source = "Local full desktop test runs under load, 2026-12-19 (about 1 in 3)"
+report_date = "2026-12-19"
+affected_version = "0.1.5-dev"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+notes = "Test: myxterm-desktop: workspace::middle_click_ui_tests::a_middle_click_on_a_saved_session_opens_a_new_tab"
+# Root cause: BUG-195 parked the test Telnet stream's dial, but the stream's reader thread still drew the
+# "Connecting to 192.0.2.7:23 (telnet)…" line before calling connect and woke the view from that thread; the GPUI test
+# scheduler panics on activity from another thread. Fix: the parked test stream has no connecting line. Test-only.
+
 # ---------- Found in the RC1 re-test (build 98805c1, report "MyXterm v0.1.0-rc.1 re-test report") ----------
 
 [[regression]]
@@ -5678,3 +5692,19 @@ verification = "confirmed"
 severity = "high"
 status = "fixed"
 notes = "remove_pane clamped the tab's focused index but never shifted it, so when a pane before the focused one left (Move them here taking it, or a pane closing by itself), the index pointed at the next pane and the keyboard went to another host on return. Fixed in remove_pane (shift when the removed pane is before the focused one). Test: workspace::open_split_ui_tests::a_move_keeps_the_source_tabs_keyboard_on_its_pane (fails without the fix, checked locally)."
+
+[[bug]]
+id = "BUG-210"
+title = "Windows: a server file named like a device (CON .txt, COM0, COM¹, CONIN$) was saved under its own name"
+source = "Release-readiness security tests for 0.1.5 (triage rank 19, Windows SFTP path traversal)"
+report_date = "2026-12-19"
+affected_version = "0.1.4"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: `windows_safe_name` (downloads) and `edit_copy::local_name` (Edit's local copies) each had their own
+# device list: CON, PRN, AUX, NUL, COM1-9, LPT1-9, matched on the exact stem. Windows also treats COM0, LPT0, the
+# superscript ports COM¹-³ / LPT¹-³, CONIN$ and CONOUT$ as devices, and ignores spaces at the end of the stem
+# ("CON .txt" is the console). A remote file with such a name would be opened as the device instead of created.
+# Fix: one shared `myxterm_files::windows_device_name`, used by both; such names get a leading `_`.
+# STATUS: fixed, unit tests on every platform (the rules are pure); not checked on Windows by hand.

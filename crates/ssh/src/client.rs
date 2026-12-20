@@ -34,6 +34,8 @@ const MAX_KBD_ROUNDS: usize = 16;
 const MAX_KEY_FILE_BYTES: u64 = 1024 * 1024;
 /// Server banners are kept up to this size.
 const MAX_BANNER_BYTES: usize = 8 * 1024;
+/// Unattended sign-in (issue #327): an agent that hasn't signed in this long is waiting for a person.
+pub const UNATTENDED_AGENT_SIGN: Duration = Duration::from_secs(4);
 
 pub(crate) type SshHandle = client::Handle<ClientHandler>;
 
@@ -140,13 +142,38 @@ impl PromptGate {
     }
 }
 
-/// Set to the reason when any hop's transport ends (M8). First writer wins.
-pub(crate) type ClosedTx = Arc<watch::Sender<Option<String>>>;
+/// How a hop's transport ended (issue #327, Fable M8): what an automatic reconnect may act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransportEnd {
+    /// The server sent a disconnect message: it said no. Never retried by itself.
+    ByServer,
+    /// Local evidence the link is gone: our keepalive timed out, or the socket failed or ended with no message.
+    Lost,
+    /// Anything else (a protocol error, the session task ending): not known to be a lost link.
+    Other,
+}
 
-fn mark_closed(tx: &ClosedTx, reason: String) {
+impl TransportEnd {
+    /// Which errors are a lost link. The rest (protocol, decryption, key errors) are not.
+    pub(crate) fn of(e: &russh::Error) -> Self {
+        match e {
+            russh::Error::HUP
+            | russh::Error::ConnectionTimeout
+            | russh::Error::KeepaliveTimeout
+            | russh::Error::Disconnect
+            | russh::Error::IO(_) => TransportEnd::Lost,
+            _ => TransportEnd::Other,
+        }
+    }
+}
+
+/// Set to the reason, and how, when any hop's transport ends (M8). First writer wins.
+pub(crate) type ClosedTx = Arc<watch::Sender<Option<(String, TransportEnd)>>>;
+
+pub(crate) fn mark_closed(tx: &ClosedTx, reason: String, how: TransportEnd) {
     tx.send_if_modified(|v| {
         if v.is_none() {
-            *v = Some(reason);
+            *v = Some((reason, how));
             true
         } else {
             false
@@ -242,7 +269,11 @@ impl ClientHandler {
 impl Drop for ClientHandler {
     fn drop(&mut self) {
         // The handler lives in russh's session task: dropping it means the transport ended.
-        mark_closed(&self.closed, format!("{}: connection closed", self.label));
+        mark_closed(
+            &self.closed,
+            format!("{}: connection closed", self.label),
+            TransportEnd::Other,
+        );
         self.ended.send_replace(true);
     }
 }
@@ -432,11 +463,16 @@ impl client::Handler for ClientHandler {
                         self.label,
                         Unverified::line(&info.message).as_str()
                     ),
+                    TransportEnd::ByServer,
                 );
                 Ok(())
             }
             DisconnectReason::Error(e) => {
-                mark_closed(&self.closed, format!("{}: {e}", self.label));
+                mark_closed(
+                    &self.closed,
+                    format!("{}: {e}", self.label),
+                    TransportEnd::of(&e),
+                );
                 Err(e)
             }
         }
@@ -1153,6 +1189,9 @@ struct AuthState {
     /// Public-key offers left on this hop (agent identities, key files and certificates share it: M6).
     key_offers_left: usize,
     legacy_used: Vec<String>,
+    /// Unattended (issue #327): a key or method was left out because it needs a person (a passphrase, a touch, an
+    /// agent that asks). A failure then says the sign-in needs you, not that the server refused.
+    skipped_for_user: bool,
 }
 
 impl AuthState {
@@ -1236,6 +1275,7 @@ async fn authenticate(
             offered: remaining_methods.clone(),
             remaining: remaining_methods,
             tried: Vec::new(),
+            skipped_for_user: false,
             key_offers_left: cfg.max_key_offers,
             legacy_used: Vec::new(),
         },
@@ -1247,13 +1287,23 @@ async fn authenticate(
         })
     };
 
-    if hop.methods.agent
+    // Issue #327 (Fable M4): unattended, only methods that need no person.
+    let methods = if cfg.unattended {
+        crate::AuthMethods {
+            password: false,
+            keyboard_interactive: false,
+            ..hop.methods
+        }
+    } else {
+        hop.methods
+    };
+    if methods.agent
         && st.can_offer_key()
         && let Step::Done = auth_agent(handle, cfg, hop, asker, &mut st).await?
     {
         return done("publickey", st);
     }
-    if hop.methods.key_files {
+    if methods.key_files {
         let configured = hop.identity_files.iter().map(|p| (p, true));
         let defaults = hop
             .default_identity_files
@@ -1264,7 +1314,9 @@ async fn authenticate(
             if !st.can_offer_key() {
                 break;
             }
-            if let Step::Done = auth_key_file(handle, hop, path, explicit, asker, &mut st).await? {
+            if let Step::Done =
+                auth_key_file(handle, cfg, hop, path, explicit, asker, &mut st).await?
+            {
                 return done("publickey", st);
             }
         }
@@ -1273,17 +1325,21 @@ async fn authenticate(
     // (`PreferredAuthentications`) and PuTTY do: a server that needs a second factor asks it only there, and refuses
     // the plain password. Lockout exposure does not grow: each method keeps its own MAX_ATTEMPTS and the broker's
     // once-per-connection release, so a stored password is still sent at most once.
-    if hop.methods.keyboard_interactive
+    if methods.keyboard_interactive
         && st.offers(MethodKind::KeyboardInteractive)
         && let Step::Done = auth_kbd(handle, &user, asker, &mut st).await?
     {
         return done("keyboard-interactive", st);
     }
-    if hop.methods.password
+    if methods.password
         && st.offers(MethodKind::Password)
         && let Step::Done = auth_password(handle, &user, asker, &mut st).await?
     {
         return done("password", st);
+    }
+    if st.skipped_for_user {
+        // Issue #327 (Fable review NIT): what was left out needs a person; the server never refused it.
+        return Err(Error::Cancelled { hop: label.into() });
     }
     Err(Error::AuthFailed {
         hop: label.into(),
@@ -1449,6 +1505,8 @@ struct AgentSigner<'a> {
     gate: &'a PromptGate,
     asker: &'a Asker,
     limit: Duration,
+    /// The agent did not sign within `limit`.
+    timed_out: bool,
 }
 
 impl Signer for AgentSigner<'_> {
@@ -1471,7 +1529,10 @@ impl Signer for AgentSigner<'_> {
             self.asker.notice(Notice::AgentDone);
             match out {
                 Ok(r) => r,
-                Err(_) => Err(AgentAuthError::Key(russh::keys::Error::AgentFailure)),
+                Err(_) => {
+                    self.timed_out = true;
+                    Err(AgentAuthError::Key(russh::keys::Error::AgentFailure))
+                }
             }
         }
     }
@@ -1519,6 +1580,14 @@ async fn auth_agent(
             break;
         }
         let alg = id.public_key().algorithm();
+        if cfg.unattended && is_security_key(&alg) {
+            st.tried.push(format!(
+                "agent key {} (security key: not used without you)",
+                fp(&id)
+            ));
+            st.skipped_for_user = true;
+            continue;
+        }
         let hash = match rsa_signature(handle, &alg, hop).await {
             RsaSig::NotRsa => None,
             RsaSig::Hash(h) => {
@@ -1537,11 +1606,19 @@ async fn auth_agent(
             }
         };
         st.take_key_offer();
+        let id_fp = fp(&id);
         let mut signer = AgentSigner {
             agent: &mut agent,
             gate: &asker.gate,
             asker,
-            limit: cfg.agent_sign_timeout,
+            // Issue #327 (Fable code review 6): unattended, an agent that takes longer than a machine would is asking
+            // someone (1Password, Secretive, `ssh-add -c`, pinentry): give up at once instead of waiting 120 s.
+            limit: if cfg.unattended {
+                cfg.unattended_agent_sign_timeout
+            } else {
+                cfg.agent_sign_timeout
+            },
+            timed_out: false,
         };
         let res = match id {
             AgentIdentity::PublicKey { key, .. } => {
@@ -1566,6 +1643,15 @@ async fn auth_agent(
                     asker.after_partial_success = true;
                     break;
                 }
+            }
+            // Unattended: the agent is waiting for a person. Stop the whole sign-in: the next key would ask again.
+            Err(AgentAuthError::Key(_)) if cfg.unattended && signer.timed_out => {
+                st.tried.push(format!(
+                    "agent key {id_fp} (the agent asks for a confirmation: not used without you)"
+                ));
+                return Err(Error::AgentWaiting {
+                    hop: asker.label.clone().into(),
+                });
             }
             // The agent declined to sign (locked, confirmation refused, key gone, timed out): next identity.
             Err(AgentAuthError::Key(_)) => continue,
@@ -1644,8 +1730,17 @@ fn key_file_problem(e: &std::io::Error) -> KeyFileProblem {
 
 /// `explicit`: the user configured this file (reported when it can't be read); otherwise it is one of OpenSSH's
 /// default identities, skipped silently when missing or unreadable, as OpenSSH does.
+/// A FIDO security key (`sk-*`): signing waits for a touch on the device.
+fn is_security_key(alg: &russh::keys::Algorithm) -> bool {
+    matches!(
+        alg,
+        russh::keys::Algorithm::SkEcdsaSha2NistP256 | russh::keys::Algorithm::SkEd25519
+    )
+}
+
 async fn auth_key_file(
     handle: &mut SshHandle,
+    cfg: &ConnectConfig,
     hop: &HopConfig,
     path: &Path,
     explicit: bool,
@@ -1671,6 +1766,15 @@ async fn auth_key_file(
     let text = Arc::new(text);
     let key: PrivateKey = match russh::keys::decode_secret_key(&text, None) {
         Ok(k) => k,
+        Err(russh::keys::Error::KeyIsEncrypted) if cfg.unattended => {
+            // Issue #327 (Fable M4): a passphrase is never asked for with nobody at the pane.
+            st.tried.push(format!(
+                "key {} (needs its passphrase: not asked without you)",
+                display_name(path)
+            ));
+            st.skipped_for_user = true;
+            return Ok(Step::Continue);
+        }
         Err(russh::keys::Error::KeyIsEncrypted) => {
             let fingerprint = PrivateKey::from_openssh(text.as_bytes())
                 .ok()
@@ -1737,6 +1841,14 @@ async fn auth_key_file(
             return Ok(Step::Continue);
         }
     };
+    if cfg.unattended && is_security_key(&key.algorithm()) {
+        st.tried.push(format!(
+            "key {} (security key: not used without you)",
+            display_name(path)
+        ));
+        st.skipped_for_user = true;
+        return Ok(Step::Continue);
+    }
     let key = Arc::new(key);
     let hash = match rsa_signature(handle, &key.algorithm(), hop).await {
         RsaSig::NotRsa => None,
@@ -1996,6 +2108,7 @@ mod tests {
             tried: vec!["password".into()],
             key_offers_left: 0,
             legacy_used: Vec::new(),
+            skipped_for_user: false,
         };
         use MethodKind::{KeyboardInteractive as Kbd, Password};
         assert_eq!(
@@ -2290,5 +2403,32 @@ mod tests {
         // Without a prompt it does time out.
         let slow = tokio::time::sleep(Duration::from_secs(10));
         assert_eq!(gate.timeout(Duration::from_secs(5), slow).await, None);
+    }
+}
+
+#[cfg(test)]
+mod transport_end_tests {
+    use super::TransportEnd;
+
+    /// Issue #327, Fable M8: only local evidence is a lost link.
+    #[test]
+    fn only_local_evidence_is_a_lost_link() {
+        for e in [
+            russh::Error::HUP,
+            russh::Error::ConnectionTimeout,
+            russh::Error::KeepaliveTimeout,
+            russh::Error::Disconnect,
+            russh::Error::IO(std::io::ErrorKind::ConnectionReset.into()),
+        ] {
+            assert_eq!(TransportEnd::of(&e), TransportEnd::Lost, "{e:?}");
+        }
+        for e in [
+            russh::Error::DecryptionError,
+            russh::Error::WrongServerSig,
+            russh::Error::Inconsistent,
+            russh::Error::PacketAuth,
+        ] {
+            assert_eq!(TransportEnd::of(&e), TransportEnd::Other, "{e:?}");
+        }
     }
 }

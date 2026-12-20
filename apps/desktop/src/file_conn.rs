@@ -195,6 +195,11 @@ pub(crate) struct Ended {
     /// Nothing of this connection's queue goes into `dir` any more.
     pub last_into_dir: bool,
     pub ok: bool,
+    /// Why it did not arrive (failed, cancelled, a folder that is only partly there); `None` when it arrived or the
+    /// user chose to keep the existing file. A drag out to Finder answers the OS with it (SFTP-108).
+    pub error: Option<String>,
+    /// The user (or a closing view) cancelled it.
+    pub cancelled: bool,
 }
 
 impl TransferModel {
@@ -206,7 +211,25 @@ impl TransferModel {
         mode: Mode,
         dir: String,
     ) {
+        let batch = self.new_batch();
+        self.started_in(batch, items, upload, mode, dir);
+    }
+
+    /// A new batch number, for transfers recorded one by one with [`TransferModel::started_in`].
+    pub(crate) fn new_batch(&mut self) -> u64 {
         self.next_batch += 1;
+        self.next_batch
+    }
+
+    /// Records transfers just started as part of `batch` (from [`TransferModel::new_batch`]).
+    pub(crate) fn started_in(
+        &mut self,
+        batch: u64,
+        items: Vec<(u64, String, u64)>,
+        upload: bool,
+        mode: Mode,
+        dir: String,
+    ) {
         for (id, name, total) in items {
             self.active.push(Transfer {
                 id,
@@ -216,7 +239,7 @@ impl TransferModel {
                 dir: dir.clone(),
                 done: 0,
                 total,
-                batch: self.next_batch,
+                batch,
                 folder: None,
             });
         }
@@ -328,6 +351,14 @@ impl TransferModel {
         self.conflicts
             .retain(|c| c.id != id && c.folder != Some(id));
         let ok = matches!(outcome, Outcome::Done(..) | Outcome::Folder(..));
+        let cancelled = outcome == Outcome::Cancelled;
+        let error = match &outcome {
+            Outcome::Failed(m) => Some(m.clone()),
+            Outcome::Folder(_, summary, false) => Some(summary.clone()),
+            Outcome::Done(..) | Outcome::Folder(..) | Outcome::Skipped(_) | Outcome::Cancelled => {
+                None
+            }
+        };
         self.history.push_front(Finished {
             name: t.name.clone(),
             upload: t.upload,
@@ -344,6 +375,8 @@ impl TransferModel {
             dir: t.dir,
             last_into_dir,
             ok,
+            error,
+            cancelled,
         })
     }
 
@@ -422,6 +455,10 @@ pub(crate) enum ConnEvent {
     EditNotice(String),
 }
 
+/// A download a UI test asked for: `(remote, name, size)` items and the local folder.
+#[cfg(test)]
+pub(crate) type TestDownload = (Vec<(String, String, u64)>, PathBuf);
+
 pub(crate) struct FileConn {
     source: Option<Source>,
     /// `user@host:port` as the session names it.
@@ -456,6 +493,12 @@ pub(crate) struct FileConn {
     /// The folder the dock's downloads go to, once the user chose one ("Download to…"); `None` = Downloads.
     /// Remembered for this tab's connection only (in memory: a stale path never outlives the tab).
     pub download_dir: Option<PathBuf>,
+    /// Changes whenever the engine is replaced or lost (connect, reconnect, disconnect, unavailable): a drag out
+    /// started before writes nothing after (SFTP-108, design §4.1).
+    epoch: u64,
+    /// Downloads requested, as (items, folder), with or without an engine (UI tests).
+    #[cfg(test)]
+    pub test_downloads: Vec<TestDownload>,
     _task: Task<()>,
 }
 
@@ -494,6 +537,9 @@ impl FileConn {
             edits: EditTable::default(),
             edit_look: false,
             download_dir: None,
+            epoch: 0,
+            #[cfg(test)]
+            test_downloads: Vec::new(),
             _task: Task::ready(()),
         };
         c.connect(cx);
@@ -527,6 +573,8 @@ impl FileConn {
             edits: EditTable::with_root(root),
             edit_look: false,
             download_dir: None,
+            epoch: 0,
+            test_downloads: Vec::new(),
             _task: Task::ready(()),
         }
     }
@@ -541,6 +589,7 @@ impl FileConn {
     /// engine is dropped, which stops them and removes their partial files) and Files says why. A reconnect of the
     /// terminal rebinds it ([`FileConn::rebind`]); Files' own Reconnect starts it again.
     pub(crate) fn disconnect(&mut self, cx: &mut Context<Self>) {
+        self.epoch += 1;
         let why = tr!("the terminal was disconnected");
         self.transfers.connection_lost(why);
         self.edits_connection_lost(why);
@@ -582,6 +631,17 @@ impl FileConn {
         }
     }
 
+    /// Which engine instance this is (see the field); compared by a drag out's binding.
+    pub(crate) fn epoch(&self) -> u64 {
+        self.epoch
+    }
+
+    /// The engine was lost (tests: a reconnect without an engine).
+    #[cfg(test)]
+    pub(crate) fn bump_epoch_for_test(&mut self) {
+        self.epoch += 1;
+    }
+
     /// The engine, for views to send requests (listings, operations) with their own generations.
     pub(crate) fn files(&self) -> Option<&Files> {
         self.client
@@ -598,6 +658,7 @@ impl FileConn {
     /// Starts (or restarts, after a disconnect) the engine for the bound host. The old engine, if any, is dropped,
     /// which stops its thread, transfers and `ssh` child.
     pub(crate) fn connect(&mut self, cx: &mut Context<Self>) {
+        self.epoch += 1;
         self.user_disconnected = false;
         self.transfers.connection_lost(tr!("the connection ended"));
         self.edits_connection_lost(tr!("the connection ended"));
@@ -655,6 +716,7 @@ impl FileConn {
             }
             Event::TermFolder(t) => cx.emit(ConnEvent::TermFolder(t)),
             Event::Unavailable { reason } => {
+                self.epoch += 1;
                 self.transfers.connection_lost(&reason);
                 self.edits_connection_lost(&reason);
                 self.in_place.clear();
@@ -802,6 +864,8 @@ impl FileConn {
         existing: ExistingFolder,
         cx: &mut Context<Self>,
     ) {
+        #[cfg(test)]
+        self.test_downloads.push((items.clone(), local_dir.clone()));
         let Some(f) = self.files() else { return };
         let remotes: Vec<String> = items.iter().map(|(r, _, _)| r.clone()).collect();
         let ids = f.download_batch_with(remotes, local_dir.clone(), mode, existing);
@@ -813,6 +877,63 @@ impl FileConn {
         self.transfers
             .started(started, false, mode, local_dir.display().to_string());
         cx.notify();
+    }
+
+    /// A new batch for downloads whose folders arrive one by one (a drag out: SFTP-108): (engine batch, transfer
+    /// model batch). `None` without SFTP.
+    pub(crate) fn begin_batch(&mut self) -> Option<(u64, u64)> {
+        #[cfg(test)]
+        if self.client.is_none() && self.conn == Conn::Ready {
+            return Some((0, self.transfers.new_batch()));
+        }
+        let engine = self.files()?.begin_batch();
+        Some((engine, self.transfers.new_batch()))
+    }
+
+    /// Downloads one remote file or folder `remote` (`name`, `size` from the listing) into `local_dir` as part of
+    /// `batch` (from [`FileConn::begin_batch`]): the dock's download (copy; a folder lands beside a local folder of
+    /// its name, never in it). Returns its transfer id; `None` without SFTP.
+    pub(crate) fn download_in(
+        &mut self,
+        batch: (u64, u64),
+        remote: String,
+        name: String,
+        size: u64,
+        local_dir: PathBuf,
+        cx: &mut Context<Self>,
+    ) -> Option<u64> {
+        #[cfg(test)]
+        let id = if self.client.is_none() && self.conn == Conn::Ready {
+            // UI tests: no engine; record the request under a made-up id.
+            self.test_downloads
+                .push((vec![(remote, name.clone(), size)], local_dir.clone()));
+            10_000 + self.test_downloads.len() as u64
+        } else {
+            self.files()?.download_in(
+                batch.0,
+                remote,
+                local_dir.clone(),
+                Mode::Copy,
+                ExistingFolder::KeepBoth,
+            )
+        };
+        #[cfg(not(test))]
+        let id = self.files()?.download_in(
+            batch.0,
+            remote,
+            local_dir.clone(),
+            Mode::Copy,
+            ExistingFolder::KeepBoth,
+        );
+        self.transfers.started_in(
+            batch.1,
+            vec![(id, name, size)],
+            false,
+            Mode::Copy,
+            local_dir.display().to_string(),
+        );
+        cx.notify();
+        Some(id)
     }
 
     /// Uploads local files or folders into `remote_dir` as one batch.

@@ -10,7 +10,9 @@
 //!   the first R, N, click on the bar's button or "Reconnect this tab" only arms and the bar says "PROD: press R
 //!   again or click Reconnect to connect to …"; the same press again connects. Enter never reconnects a PROD pane
 //!   (no keyboard default there; Enter on a focused bar button is that button's press). Esc disarms. A non-PROD pane
-//!   runs on one press. There is no auto-reconnect.
+//!   runs on one press.
+//! - Automatic reconnect (issue #327, `auto_reconnect.rs`, `workspace_auto.rs`) is off by default and never on PROD:
+//!   only a lost link of a saved built-in-engine session, keys and the agent only, input held until acknowledged.
 //! - Built-in-engine panes get a new connection with its own broker: the in-pane sign-in runs again and stored
 //!   credentials go through the normal release rules. Nothing typed into the earlier connection is kept or resent.
 
@@ -449,7 +451,12 @@ pub fn launch(
     sessions: &[Entry],
     prod: bool,
     size: (u16, u16),
+    unattended: bool,
 ) -> Result<Planned, String> {
+    // Issue #327: only the built-in engine reconnects with nobody at the pane (Fable M9).
+    if unattended && !matches!(relaunch, Relaunch::Engine { .. }) {
+        return Err(tr!("only the built-in SSH engine reconnects by itself").into());
+    }
     Ok(match relaunch {
         #[cfg(unix)]
         Relaunch::Pty {
@@ -484,7 +491,7 @@ pub fn launch(
             // A fresh connection seat; the workspace hands it to the pane's Files connection.
             let link = myxterm_sshterm::EngineLink::default();
             let (target, spec, requests) =
-                crate::ssh_tab::prepare(&target, entry, sessions, size, link.clone())?;
+                crate::ssh_tab::prepare(&target, entry, sessions, size, link.clone(), unattended)?;
             (
                 Launch::Engine {
                     spec,
@@ -535,16 +542,25 @@ pub fn clock_hhmm() -> String {
     jiff::ZonedDateTime::now().strftime("%H:%M").to_string()
 }
 
-/// The dim line drawn under the carried-over scrollback. A serial device keeps running across a reconnect; every
-/// other session is a new process (no tmux/screen detection yet, so it never claims the old one survived).
-pub fn marker(identity: &Identity, hhmm: &str) -> String {
+/// The dim line drawn under the carried-over scrollback, when the attempt starts: it never says the new session is up
+/// (that may still fail; RC-0.1.5 QA). A serial device keeps running across a reconnect; every
+/// other session is a new process (no tmux/screen detection yet, so it never claims the old one survived). An
+/// automatic reconnect (issue #327) says so, so the scrollback shows which reconnects nobody asked for (Fable S5).
+pub fn marker(identity: &Identity, hhmm: &str, automatic: bool) -> String {
     match identity {
-        Identity::Serial { .. } => format!("— reconnected {hhmm} —"), // l10n: not-ui drawn into the terminal grid
+        Identity::Serial { .. } => format!("— reconnect {hhmm} —"), // l10n: not-ui drawn into the terminal grid
         Identity::Local { .. } => {
             // l10n: not-ui drawn into the terminal grid, English in every language
             format!("— restarted {hhmm} · new shell, previous process lost —")
         }
-        _ => format!("— reconnected {hhmm} · new shell, previous process lost —"), // l10n: not-ui drawn into the terminal grid
+        _ if automatic => {
+            // l10n: not-ui drawn into the terminal grid, English in every language
+            format!("— automatic reconnect {hhmm} · new session below, previous process gone —")
+        }
+        _ => {
+            // l10n: not-ui drawn into the terminal grid, English in every language
+            format!("— reconnect {hhmm} · new session below, previous process gone —")
+        }
     }
 }
 
@@ -959,7 +975,7 @@ mod tests {
             Command::default,
         )
         .expect("plan");
-        let (_, _, link) = launch(engine, None, &[], false, (80, 24)).expect("launch");
+        let (_, _, link) = launch(engine, None, &[], false, (80, 24), false).expect("launch");
         assert!(
             link.is_some(),
             "Files must follow the new engine connection"
@@ -975,7 +991,7 @@ mod tests {
             Command::default,
         )
         .expect("plan");
-        let (_, _, link) = launch(telnet, None, &[], false, (80, 24)).expect("launch");
+        let (_, _, link) = launch(telnet, None, &[], false, (80, 24), false).expect("launch");
         assert!(link.is_none());
     }
 
@@ -983,15 +999,20 @@ mod tests {
     fn marker_is_honest_about_the_lost_process() {
         let ssh = Identity::Ssh(ssh("h", false));
         assert_eq!(
-            marker(&ssh, "14:03"),
-            "— reconnected 14:03 · new shell, previous process lost —"
+            marker(&ssh, "14:03", false),
+            "— reconnect 14:03 · new session below, previous process gone —"
         );
         let serial = Identity::Serial {
             port: "/dev/ttyUSB0".into(),
             settings: "9600 8N1".into(),
             break_len: std::time::Duration::from_millis(250),
         };
-        assert_eq!(marker(&serial, "09:30"), "— reconnected 09:30 —");
+        assert_eq!(marker(&serial, "09:30", false), "— reconnect 09:30 —");
+        assert_eq!(
+            marker(&ssh, "14:05", true),
+            "— automatic reconnect 14:05 · new session below, previous process gone —",
+            "an automatic reconnect says so (issue #327, Fable S5)"
+        );
         let now = clock_hhmm();
         let b = now.as_bytes();
         assert!(

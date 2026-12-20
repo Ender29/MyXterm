@@ -31,6 +31,7 @@ mod agents_ui;
 mod app_settings;
 mod assets;
 mod auth_card;
+mod auto_reconnect;
 mod backends;
 mod close_sheet;
 mod cmd_history;
@@ -38,6 +39,8 @@ mod cold;
 mod commander;
 mod connect;
 mod credentials_view;
+mod downloads;
+mod drag_out;
 mod edit_copy;
 mod env_tint;
 mod file_conn;
@@ -93,6 +96,8 @@ mod tunnels_view;
 mod updates;
 mod vault_io;
 mod vnc_view;
+mod web_session;
+mod web_tab;
 mod window_geometry;
 mod workspace;
 
@@ -136,6 +141,8 @@ actions!(
         SplitRight,
         SplitDown,
         MovePaneToTab,
+        MoveTabToNewWindow,
+        MoveTabToMainWindow,
         NextPane,
         PrevPane,
         CycleLayout,
@@ -171,6 +178,7 @@ actions!(
         DuplicateTabNewSignIn,
         FocusNextControl,
         FocusPrevControl,
+        FocusWebControls,
         ThemeSystem,
         ThemeDark,
         ThemeLight,
@@ -309,6 +317,10 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd-v", "ctrl-v"), TreePaste, Some("SessionTree")),
         KeyBinding::new(k("cmd-shift-p", "ctrl-shift-p"), OpenPalette, None),
         KeyBinding::new(k("cmd-,", "ctrl-shift-,"), OpenSettings, None),
+        // A web tab (PROTO-008 review M6): from the page to its card or strip and back. F6 is the platforms' "next
+        // region" key; ⌘L / Ctrl+L is the browsers' "to the address bar". Both are reserved before the page.
+        KeyBinding::new("f6", FocusWebControls, Some("WebTab")),
+        KeyBinding::new(k("cmd-l", "ctrl-l"), FocusWebControls, Some("WebTab")),
         // Tab moves between controls everywhere except where Tab is input (terminal, text fields, file list). Secret
         // fields count as text fields: Tab there goes to the form around them, as from the field above (BUG-074).
         KeyBinding::new(
@@ -364,6 +376,9 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
     }
     if mac {
         b.push(KeyBinding::new("cmd-m", Minimize, None));
+        // Issue #342: the active tab into a new window (design §8.6). Windows and Linux: the tab menu and the palette
+        // (no free Ctrl+Shift letter there).
+        b.push(KeyBinding::new("cmd-alt-n", MoveTabToNewWindow, None));
         // Keyboard resize of splits (APP_REVIEW_R1 #4): ⌃⌘ arrows move the focused pane's divider 5 %. Windows and Linux
         // have no chord for it (UI_SPEC §6 amendment, BUG-048): Alt+Shift+arrows switch the layout, Ctrl+Shift+arrows
         // select words in shells and editors, Ctrl+Alt+arrows switch workspaces on GNOME and Xfce, Alt+arrows move by
@@ -670,10 +685,30 @@ fn main() {
             if let Err(e) = cx.text_system().add_fonts(assets::fonts()) {
                 eprintln!("myxterm: couldn't load the bundled font, using the system mono: {e}"); // l10n: not-ui log text
             }
+            // Issue #391: font files from the `fonts` folder of the data folder (one stat when it doesn't exist),
+            // each on its own so one bad file costs only itself.
+            if let Some(dir) = assets::user_fonts_dir() {
+                let (files, skipped) = assets::read_user_fonts(&dir);
+                let mut loaded = 0;
+                for (name, bytes) in files {
+                    match cx
+                        .text_system()
+                        .add_fonts(vec![std::borrow::Cow::Owned(bytes)])
+                    {
+                        Ok(()) => loaded += 1,
+                        Err(e) => eprintln!("myxterm: font {name} not loaded: {e}"), // l10n: not-ui log text
+                    }
+                }
+                for s in skipped {
+                    eprintln!("myxterm: font left out: {s}"); // l10n: not-ui log text
+                }
+                assets::USER_FONTS_LOADED.store(loaded, std::sync::atomic::Ordering::Relaxed);
+            }
             bindings(cx);
             text_input::bind_keys(cx);
             menus(cx);
-            cx.on_action(|_: &Quit, cx| cx.quit());
+            // Quit that no workspace element handled (its window's focus isn't drawn) still asks first (#342 M-2).
+            cx.on_action(|_: &Quit, cx| workspace::quit_guarded(cx));
             // One main window: closing it (after the live-session guard) quits, on every OS.
             cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {

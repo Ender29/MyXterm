@@ -633,7 +633,7 @@ impl Workspace {
                 // the active tab (R1 §1.8).
                 if self.cancel_tree_drag(window, cx) || self.tree_escape_step() {
                 } else if self.filter.is_empty() {
-                    self.activate(self.active, window, cx);
+                    self.activate(self.active_in(window), window, cx);
                 } else {
                     self.set_filter(String::new(), cx);
                 }
@@ -895,6 +895,11 @@ impl Workspace {
     }
 
     pub(super) fn ask(&mut self, confirm: Confirm, window: &mut Window, cx: &mut Context<Self>) {
+        // Issue #342 (Fable R-1): only the main window draws the sheet.
+        if self.asked_elsewhere(window) {
+            self.in_main(cx, move |ws, window, cx| ws.ask(confirm, window, cx));
+            return;
+        }
         self.menu = None;
         self.tree.confirm = Some(confirm);
         self.tree.confirm_original = None;
@@ -911,13 +916,27 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let m = myxterm_l10n::modal(build);
+        let original = m.original.map(|o| (o.title, o.lines));
+        if self.asked_elsewhere(window) {
+            let text = m.text;
+            self.in_main(cx, move |ws, window, cx| {
+                ws.ask(text, window, cx);
+                ws.tree.confirm_original = original;
+            });
+            return;
+        }
         self.ask(m.text, window, cx);
-        self.tree.confirm_original = m.original.map(|o| (o.title, o.lines));
+        self.tree.confirm_original = original;
     }
 
     /// The sheet's answer: Cancel does nothing, the confirm button runs its action, the second choice runs the
     /// action's other way (only "Open second connections" has one).
-    fn close_confirm(&mut self, answer: Stop, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn close_confirm(
+        &mut self,
+        answer: Stop,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(c) = self.tree.confirm.take() else {
             return;
         };
@@ -1193,6 +1212,7 @@ impl Workspace {
                     kind: Kind::Local,
                     glyph: kind_icon(Kind::Local),
                     mark: None,
+                    note: None,
                     draggable: false,
                 },
                 tree_focused,
@@ -1510,18 +1530,33 @@ pub(super) struct SessionRowData {
     pub kind: Kind,
     /// The row's glyph: the session's own icon or its type's (issue #343).
     pub glyph: &'static str,
-    /// The protocol mark kept when the session's own icon replaced its type's glyph (B-M1).
+    /// The protocol mark kept when the session's own icon replaced its type's glyph (B-M1), or `HTTP` for a web
+    /// session over plain HTTP (PROTO-008: the cleartext mark, like Telnet's).
     pub mark: Option<&'static str>,
+    /// The tooltip's protocol note of this session (a kind's own note comes from [`kind_note`]).
+    pub note: Option<&'static str>,
     /// A saved session in its folder (not its Favorites copy, not `~/.ssh/config`).
     pub draggable: bool,
+}
+
+/// A web session whose address is plain `http://` (the row's `HTTP` mark). A prefix test, so the tree does no URL
+/// parsing per frame; an address that fails the full check shows as invalid in the row's detail instead.
+pub(super) fn web_cleartext(e: &Entry) -> bool {
+    e.kind == Kind::Web
+        && e.web
+            .url
+            .get(..7)
+            .is_some_and(|p| p.eq_ignore_ascii_case("http://"))
 }
 
 impl SessionRowData {
     fn of(e: &Entry, depth: u16, in_tree: bool) -> SessionRowData {
         let (glyph, mark) = crate::session_icons::row_glyph(e);
+        let http = web_cleartext(e);
         SessionRowData {
             glyph,
-            mark,
+            mark: if http { Some("HTTP") } else { mark }, // l10n: not-ui protocol name
+            note: http.then(|| tr!("HTTP · not encrypted")),
             id: e.id.clone(),
             name: e.name.clone(),
             detail: e.label(),
@@ -1551,6 +1586,7 @@ impl Workspace {
             kind,
             glyph,
             mark,
+            note,
             draggable,
         } = d;
         let selected = self.row_selected(i);
@@ -1566,7 +1602,7 @@ impl Workspace {
         // appear on 3 of 19 rows). Below the width it is in the tooltip, on the card and in the editor.
         let show_detail = wide;
         // The protocol stays in the tooltip too when an icon replaced the type's glyph (B-M1).
-        let tip = match (kind_note(kind), mark) {
+        let tip = match (kind_note(kind).or(note), mark) {
             (Some(note), _) => format!("{name}  {detail}  ·  {note}"),
             (None, Some(mark)) => format!("{name}  {detail}  ·  {mark}"),
             (None, None) => format!("{name}  {detail}"),
@@ -2001,6 +2037,15 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #342 (Fable R-1): the inline name field is in the main window's sidebar; its blur commits, so it
+        // must never have its keyboard taken back by another window's repair.
+        if self.asked_elsewhere(window) {
+            let text = text.to_owned();
+            self.in_main(cx, move |ws, window, cx| {
+                ws.begin_edit(target, &text, window, cx)
+            });
+            return;
+        }
         self.menu = None;
         let placeholder = match target {
             EditTarget::RenameSession(_) => tr!(ctx = "session tree", "Session name"),
@@ -3496,6 +3541,11 @@ impl Workspace {
 
     /// "Move to…": the keyboard and accessibility route for moves (R1 §2.6).
     pub(super) fn open_move_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Issue #342 (Fable R-1): a main-window picker.
+        if self.asked_elsewhere(window) {
+            self.in_main(cx, |ws, window, cx| ws.open_move_picker(window, cx));
+            return;
+        }
         if let Some(why) = self.arrangement_locked() {
             self.banner = Some(tr!("Can't move: {why}.", why = why));
             cx.notify();
@@ -3638,6 +3688,13 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #342 (Fable R-1): a main-window picker.
+        if self.asked_elsewhere(window) {
+            self.in_main(cx, move |ws, window, cx| {
+                ws.open_icon_picker(folders, window, cx)
+            });
+            return;
+        }
         self.menu = None;
         if let Some(why) = self.tree_lock_reason() {
             self.banner = Some(tr!("Can't change the icon: {why}.", why = why));
@@ -3689,9 +3746,9 @@ impl Workspace {
                 cx,
             )
         });
-        let sub = cx.subscribe_in(
+        let sub = self.hub_subscribe(
             &picker,
-            window,
+            cx,
             |ws, _, ev: &crate::list_picker::PickerEvent, window, cx| {
                 if let crate::list_picker::PickerEvent::Picked(id) = ev
                     && let Some(p) = ws.tree.icon_pick.as_ref()

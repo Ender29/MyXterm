@@ -316,6 +316,9 @@ struct State {
     ended: bool,
     reader_gone: bool,
     reason: Option<ChannelCloseReason>,
+    /// The server sent EOF or CLOSE on this channel: it ended the channel itself, whatever the transport did after
+    /// (issue #327, Fable code review 2).
+    peer_ended: bool,
     waker: Option<Waker>,
 }
 
@@ -442,6 +445,10 @@ impl Inbox {
         self.sh.lock().reason
     }
 
+    fn peer_ended(&self) -> bool {
+        self.sh.lock().peer_ended
+    }
+
     fn buffered(&self) -> usize {
         self.sh.lock().bytes
     }
@@ -532,6 +539,9 @@ fn pump_with(
         // Set once we cut the channel: keep draining russh's queue (the transport must never wait on us), credit nothing.
         let mut cut = false;
         while let Some(msg) = read.wait().await {
+            if matches!(msg, ChannelMsg::Close | ChannelMsg::Eof) {
+                sh2.lock().peer_ended = true;
+            }
             if matches!(msg, ChannelMsg::Close) {
                 break;
             }
@@ -674,6 +684,11 @@ impl ChannelReader {
     /// Why the channel ended (set once `recv` has returned `None`).
     pub fn close_reason(&self) -> Option<ChannelCloseReason> {
         self.inbox.reason()
+    }
+
+    /// The server sent EOF or CLOSE on this channel (so it ended the channel; the network did not). Issue #327.
+    pub fn peer_ended(&self) -> bool {
+        self.inbox.peer_ended()
     }
 
     /// Bytes queued for this reader (payload plus bookkeeping). For a peer that respects the window: at most about one

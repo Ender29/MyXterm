@@ -8,10 +8,12 @@ use crate::Target;
 use crate::broker::{NoteAction, NoteLevel, Step, UiBroker};
 use crate::files::{EngineLink, SharedConnection};
 use bytes::Bytes;
+use myxterm_ssh::TransportEnd;
 use myxterm_ssh::{
     ChannelCloseReason, ChannelEvent, ChannelReader, ChannelWriter, Connection, HopLabel, Pty,
     X11Forwarding, X11Mode, X11Outcome, X11Status,
 };
+use myxterm_terminal::end::{EndKind, ended};
 use myxterm_terminal::{Size, Stream, StreamControl, StreamSpec};
 use std::io::{self, ErrorKind, Read, Write};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -153,6 +155,10 @@ fn into_stream(
 /// Most shells one connection carries through duplicated tabs (SESS-106). OpenSSH's `MaxSessions` defaults to 10, and
 /// every tab also uses channels for its Files panel (SFTP, helper commands); beyond this a duplicate signs in anew.
 pub const MAX_SHARED_SHELLS: usize = 4;
+
+/// How long a shell that ended with no word from the server waits for the transport to report how it ended (issue
+/// #327, Fable code review S10). Only the reader thread waits.
+const TRANSPORT_END_WAIT: Duration = Duration::from_secs(3);
 
 /// Whether `conn` is the connection `target` describes: the same hops (host, port, login name), jump hosts first. A
 /// duplicate shares a connection only then (never "the same host" by name alone: SESS-106 wrong-host guard).
@@ -501,19 +507,26 @@ impl Drop for Ctl {
 }
 
 impl Ctl {
-    /// Why the transport ended, if it did (keepalive timeout, server gone).
-    fn transport_reason(&self) -> Option<String> {
-        let fut = {
+    /// Why and how the transport ended, after the shell channel ended with no exit status and no EOF or CLOSE from
+    /// the server (issue #327, Fable M8 and code review S10): the transport's end is what ended the channel, and it
+    /// may be reported a moment later, so this waits up to [`TRANSPORT_END_WAIT`]. `None`: no end arrived in time;
+    /// the caller says "unknown", which is never retried.
+    fn transport_end(&self) -> Option<(String, EndKind)> {
+        let (fut, conn) = {
             let conn = self.conn.lock().unwrap_or_else(|p| p.into_inner());
-            let c = conn.as_ref()?;
-            if !c.is_closed() {
-                return None;
-            }
-            c.closed()
+            let c = conn.as_ref()?.clone();
+            (c.closed(), c)
         };
-        self.rt
-            .block_on(async { tokio::time::timeout(Duration::from_millis(200), fut).await })
-            .ok()
+        let reason = self
+            .rt
+            .block_on(async { tokio::time::timeout(TRANSPORT_END_WAIT, fut).await })
+            .ok()?;
+        let kind = match conn.transport_end() {
+            Some(TransportEnd::Lost) => EndKind::Lost,
+            Some(TransportEnd::ByServer) => EndKind::ClosedByPeer,
+            Some(TransportEnd::Other) | None => EndKind::Unknown,
+        };
+        Some((reason, kind))
     }
 }
 
@@ -606,15 +619,25 @@ impl Read for ShellRead {
                         .as_ref()
                         .and_then(ChannelCloseReason::describe)
                     {
-                        return Err(io::Error::other(format!("shell: {why}")));
+                        // A limit of ours closed the channel: not the server, not the network.
+                        return Err(ended(EndKind::Failed, format!("shell: {why}")));
                     }
                     if let Some(e) = self.exit.take() {
-                        return Err(io::Error::other(e));
+                        return Err(ended(EndKind::Exited, e));
                     }
-                    if let Some(r) = self.ctl.transport_reason() {
-                        return Err(io::Error::other(format!("connection lost: {r}")));
+                    // Fable code review 2: the server sent EOF or CLOSE, so it ended the shell (`exit` on a device that
+                    // sends no exit status, its idle timeout), even if it then closed the socket with no disconnect
+                    // message. Never "lost".
+                    if self.rx.peer_ended() {
+                        return Err(ended(EndKind::ClosedByPeer, "closed by the remote end"));
                     }
-                    return Ok(0);
+                    return Err(match self.ctl.transport_end() {
+                        Some((r, EndKind::Lost)) => {
+                            ended(EndKind::Lost, format!("connection lost: {r}"))
+                        }
+                        Some((r, kind)) => ended(kind, r),
+                        None => ended(EndKind::Unknown, "the session ended"),
+                    });
                 }
             }
         }

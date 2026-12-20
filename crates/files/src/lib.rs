@@ -1185,20 +1185,38 @@ impl Files {
         let batch = self.next_batch();
         remotes
             .into_iter()
-            .map(|remote| {
-                let id = self.next_id(batch);
-                let _ = self.tx.send(Request::Transfer(TransferRequest::Download {
-                    id,
-                    remote,
-                    local_dir: local_dir.clone(),
-                    answer: None,
-                    mode,
-                    folder: None,
-                    existing,
-                }));
-                id
-            })
+            .map(|remote| self.download_in(batch, remote, local_dir.clone(), mode, existing))
             .collect()
+    }
+
+    /// A new batch (one "apply to all" scope) for downloads whose destinations arrive one by one, as a drag out to
+    /// Finder asks for each dropped item separately (SFTP-108). Pass it to [`Files::download_in`].
+    pub fn begin_batch(&self) -> u64 {
+        self.next_batch()
+    }
+
+    /// Downloads one remote file or folder into `local_dir` as part of `batch` (from [`Files::begin_batch`]): the
+    /// same transfer as [`Files::download_batch_with`] (temporary file, verify, no-replace commit, conflict policy),
+    /// sharing the batch's "apply to all". Returns its id.
+    pub fn download_in(
+        &self,
+        batch: u64,
+        remote: impl Into<String>,
+        local_dir: PathBuf,
+        mode: Mode,
+        existing: ExistingFolder,
+    ) -> u64 {
+        let id = self.next_id(batch);
+        let _ = self.tx.send(Request::Transfer(TransferRequest::Download {
+            id,
+            remote: remote.into(),
+            local_dir,
+            answer: None,
+            mode,
+            folder: None,
+            existing,
+        }));
+        id
     }
 
     pub fn upload(&self, local: PathBuf, remote_dir: impl Into<String>) -> u64 {
@@ -2735,6 +2753,32 @@ pub fn local_name(remote_name: &str) -> Option<String> {
     windows_safe_name(remote_name)
 }
 
+/// A name Windows opens as a device instead of a file (`CON`, `NUL.txt`, `COM1`, `LPT³.log`, `CONIN$`...). Windows
+/// matches on the part before the first dot, ignoring spaces at its end ("CON .txt" is the console), case-blind, and
+/// the superscript digits ¹ ² ³ count as port digits.
+pub fn windows_device_name(name: &str) -> bool {
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches(' ')
+        .to_ascii_uppercase();
+    let port = |p: &str| {
+        stem.strip_prefix(p).is_some_and(|d| {
+            let mut c = d.chars();
+            matches!(
+                (c.next(), c.next()),
+                (Some('0'..='9' | '¹' | '²' | '³'), None)
+            )
+        })
+    };
+    matches!(
+        stem.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+    ) || port("COM")
+        || port("LPT")
+}
+
 /// The Windows rules of [`local_name`], testable on every platform.
 fn windows_safe_name(name: &str) -> Option<String> {
     let mut s: String = name
@@ -2752,12 +2796,7 @@ fn windows_safe_name(name: &str) -> Option<String> {
         s.truncate(keep);
         s.extend(std::iter::repeat_n('_', n));
     }
-    let stem = s.split('.').next().unwrap_or("").to_ascii_uppercase();
-    const RESERVED: [&str; 22] = [
-        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
-        "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-    ];
-    if RESERVED.contains(&stem.as_str()) {
+    if windows_device_name(&s) {
         s.insert(0, '_');
     }
     (!s.is_empty() && s != "." && s != "..").then_some(s)
@@ -5139,6 +5178,31 @@ mod tests {
         assert_eq!(windows_safe_name("..\\evil").as_deref(), Some(".._evil"));
         assert_eq!(windows_safe_name("CON").as_deref(), Some("_CON"));
         assert_eq!(windows_safe_name("lpt1.log").as_deref(), Some("_lpt1.log"));
+        // Device names Windows also opens as devices (a server can name a file anything).
+        for (name, safe) in [
+            ("CON .txt", "_CON .txt"),
+            ("nul  .tar.gz", "_nul  .tar.gz"),
+            ("COM0", "_COM0"),
+            ("lpt0.txt", "_lpt0.txt"),
+            ("COM¹", "_COM¹"),
+            ("LPT³.log", "_LPT³.log"),
+            ("CONIN$", "_CONIN$"),
+            ("conout$.txt", "_conout$.txt"),
+        ] {
+            assert_eq!(windows_safe_name(name).as_deref(), Some(safe), "{name}");
+        }
+        // Not devices: longer stems, other characters, a device name later in the name.
+        for name in [
+            "CONSOLE",
+            "COM10",
+            "LPT",
+            "COMX.txt",
+            "my.CON",
+            "AUXILIARY.doc",
+            "COM1a",
+        ] {
+            assert_eq!(windows_safe_name(name).as_deref(), Some(name), "{name}");
+        }
         assert_eq!(
             windows_safe_name("trailing. ").as_deref(),
             Some("trailing__")
@@ -5355,6 +5419,133 @@ mod tests {
             (h.remote_file("a"), h.remote_file("b"), h.remote_file("c")),
             (b"new".to_vec(), b"new".to_vec(), b"old".to_vec())
         );
+    }
+
+    /// Drag-out (SFTP-108): items whose destinations arrive one by one still form one batch. Each existing name is
+    /// asked about, one "apply to all" answer settles the rest of that batch, and a new batch asks again.
+    #[test]
+    fn download_in_shares_one_batch_across_calls() {
+        let Some(h) = Harness::start("download-in-batch") else {
+            return;
+        };
+        for n in ["a", "b", "c"] {
+            std::fs::write(h.dir.join("remote").join(n), b"server").expect("write");
+            std::fs::write(h.local().join(n), b"local").expect("write");
+        }
+        let batch = h.files.begin_batch();
+        let ids: Vec<u64> = ["a", "b", "c"]
+            .iter()
+            .map(|n| {
+                h.files.download_in(
+                    batch,
+                    format!("{}/{n}", h.remote()),
+                    h.local(),
+                    Mode::Copy,
+                    ExistingFolder::KeepBoth,
+                )
+            })
+            .collect();
+        let asked: Vec<u64> = (0..3).map(|_| h.conflict().0).collect();
+        assert_eq!(asked, ids);
+        h.files.resolve(ids[0], ConflictChoice::Skip, true);
+        let mut skipped: Vec<u64> = (0..3).map(|_| h.skipped()).collect();
+        skipped.sort_unstable();
+        assert_eq!(skipped, ids);
+        // Another batch is another scope: it asks again.
+        let other = h.files.begin_batch();
+        let id = h.files.download_in(
+            other,
+            format!("{}/a", h.remote()),
+            h.local(),
+            Mode::Copy,
+            ExistingFolder::KeepBoth,
+        );
+        assert_eq!(h.conflict().0, id);
+        h.files.resolve(id, ConflictChoice::Skip, false);
+        assert_eq!(h.skipped(), id);
+        for n in ["a", "b", "c"] {
+            assert_eq!(std::fs::read(h.local().join(n)).expect("read"), b"local");
+        }
+        assert!(h.leftovers().is_empty(), "{:?}", h.leftovers());
+    }
+
+    /// Drag-out (SFTP-108): a download into a dropped-on folder that is cancelled, or whose connection goes away,
+    /// leaves no temporary file there and nothing under the final name.
+    #[test]
+    fn download_in_cancelled_or_dropped_leaves_no_temp_files() {
+        for drop_engine in [false, true] {
+            let Some(server) = sftp_server() else {
+                eprintln!("no sftp-server on this machine; engine test skipped");
+                return;
+            };
+            // Not the Harness: this test drops the engine and then looks at the folder.
+            let dir = std::env::temp_dir().join(format!(
+                "mx-files-download-in-stop-{drop_engine}-{}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(dir.join("remote")).expect("mkdir");
+            std::fs::create_dir_all(dir.join("local")).expect("mkdir");
+            let dir = dir.canonicalize().expect("canonical");
+            let local = dir.join("local");
+            std::fs::File::create(dir.join("remote/big.bin"))
+                .and_then(|f| f.set_len(1 << 30))
+                .expect("sparse file");
+            // Removes the fixture even when an assertion fails (the copy may be large).
+            struct Cleanup(PathBuf);
+            impl Drop for Cleanup {
+                fn drop(&mut self) {
+                    let _ = std::fs::remove_dir_all(&self.0);
+                }
+            }
+            let _cleanup = Cleanup(dir.clone());
+            let (tx, rx) = std::sync::mpsc::channel();
+            let files = Files::spawn(
+                Transport::Local(server),
+                "download-in-stop".into(),
+                Options::default(),
+                move |e| {
+                    let _ = tx.send(e);
+                },
+            );
+            let batch = files.begin_batch();
+            let id = files.download_in(
+                batch,
+                dir.join("remote/big.bin").display().to_string(),
+                local.clone(),
+                Mode::Copy,
+                ExistingFolder::KeepBoth,
+            );
+            loop {
+                match rx.recv_timeout(Duration::from_secs(20)).expect("event") {
+                    Event::TransferProgress { id: p, .. } if p == id => break,
+                    Event::TransferDone { .. } => panic!("finished before it could be stopped"),
+                    _ => {}
+                }
+            }
+            if drop_engine {
+                drop(files);
+            } else {
+                files.cancel(id);
+                loop {
+                    match rx.recv_timeout(Duration::from_secs(20)).expect("event") {
+                        Event::TransferCancelled { id: c, .. } if c == id => break,
+                        Event::TransferDone { .. } => panic!("finished after the cancel"),
+                        _ => {}
+                    }
+                }
+            }
+            let deadline = std::time::Instant::now() + Duration::from_secs(20);
+            while !temp_files_under(&local).is_empty() && std::time::Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            assert!(
+                temp_files_under(&local).is_empty(),
+                "{:?}",
+                temp_files_under(&local)
+            );
+            assert!(!local.join("big.bin").exists());
+        }
     }
 
     #[test]

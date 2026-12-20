@@ -11,6 +11,7 @@
 //! Neither thread ever touches the UI. The UI hears about output, title changes and disconnects through the same
 //! [`Notice`](crate::Notice) callback as the PTY path.
 
+use crate::end::{EndKind, kind_of};
 use crate::feed::Feeder;
 use crate::links::LinkTable;
 use crate::{Listener, Size};
@@ -91,7 +92,8 @@ pub(crate) struct Shared {
     control: OnceLock<Arc<dyn StreamControl>>,
     size: Mutex<Size>,
     resize_pending: AtomicBool,
-    exit: Mutex<Option<String>>,
+    /// Why it ended, and how (issue #327, Fable M8). First writer wins.
+    exit: Mutex<Option<(String, EndKind)>>,
     dropped: AtomicU64,
 }
 
@@ -146,7 +148,17 @@ impl Handle {
             .exit
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .clone()
+            .as_ref()
+            .map(|(text, _)| text.clone())
+    }
+
+    pub(crate) fn end_kind(&self) -> Option<EndKind> {
+        self.shared
+            .exit
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|(_, kind)| *kind)
     }
 
     pub(crate) fn dropped(&self) -> u64 {
@@ -203,7 +215,7 @@ pub(crate) fn start(
                 if let Some(control) = s.control.get() {
                     control.close();
                 }
-                finish(&s, &l, Some(ENGINE_ERROR.to_string()));
+                finish(&s, &l, Some((ENGINE_ERROR.to_string(), EndKind::Failed)));
             }
         })?;
     Ok(Handle { tx, shared })
@@ -234,7 +246,7 @@ fn local_line(
 /// The exit reason of a session whose own I/O thread panicked (a bug in MyXterm, not the remote end).
 pub(crate) const ENGINE_ERROR: &str = "terminal engine error (this session's I/O task stopped)";
 
-fn finish(shared: &Shared, listener: &Listener, reason: Option<String>) {
+fn finish(shared: &Shared, listener: &Listener, reason: Option<(String, EndKind)>) {
     if let Some(r) = reason {
         let mut slot = shared.exit.lock().unwrap_or_else(|e| e.into_inner());
         if slot.is_none() {
@@ -275,7 +287,7 @@ fn reader(
                     &format!("Couldn't connect: {e}"),
                 );
             }
-            finish(&shared, &listener, Some(e.to_string()));
+            finish(&shared, &listener, Some((e.to_string(), kind_of(&e))));
             return;
         }
     };
@@ -307,7 +319,7 @@ fn reader(
                     {
                         let mut slot = s2.exit.lock().unwrap_or_else(|e| e.into_inner());
                         if slot.is_none() {
-                            *slot = Some(ENGINE_ERROR.to_string());
+                            *slot = Some((ENGINE_ERROR.to_string(), EndKind::Failed));
                         }
                     }
                     c2.close();
@@ -316,7 +328,7 @@ fn reader(
             });
         if let Err(e) = spawned {
             control.close();
-            finish(&shared, &listener, Some(e.to_string()));
+            finish(&shared, &listener, Some((e.to_string(), EndKind::Failed)));
             return;
         }
     }
@@ -328,7 +340,7 @@ fn reader(
             break None;
         }
         match reader.read(&mut buf) {
-            Ok(0) => break Some("closed by the remote end".to_string()),
+            Ok(0) => break Some(("closed by the remote end".to_string(), EndKind::Unknown)),
             Ok(n) => {
                 // An in-band transfer (ZMODEM) takes its bytes out first, before the OSC filter or the parser sees
                 // anything; the output tee (session logging) sees exactly what the parser gets, before it.
@@ -342,7 +354,10 @@ fn reader(
                     }));
                     drop(t);
                     if fed.is_err() {
-                        break Some("terminal engine error (output parser)".to_string());
+                        break Some((
+                            "terminal engine error (output parser)".to_string(),
+                            EndKind::Failed,
+                        ));
                     }
                     // Unless every byte went into an open synchronized update, the screen changed.
                     if parser.sync_bytes_count() < keep {
@@ -355,7 +370,7 @@ fn reader(
                     e.kind(),
                     ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted
                 ) => {}
-            Err(e) => break Some(e.to_string()),
+            Err(e) => break Some((e.to_string(), kind_of(&e))),
         }
         // DEC 2026 synchronized update: flush it when its timeout passes even if the stream goes quiet.
         match parser.sync_deadline() {
@@ -390,16 +405,25 @@ fn reader(
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone();
-        let r = earlier.or(reason).unwrap_or_else(|| "closed".into());
+        // The kind comes from whichever side could tell; the writer's failure is usually unclassified.
+        let (text, kind) = match (earlier, reason) {
+            (Some((t, EndKind::Unknown)), Some((_, k))) => (t, k),
+            (Some(e), _) => e,
+            (None, Some(r)) => r,
+            (None, None) => ("closed".into(), EndKind::Unknown),
+        };
         local_line(
             &mut parser,
             &term,
             &listener,
             "\x1b[33m",
-            &format!("Disconnected: {r}"),
+            &format!("Disconnected: {text}"),
         );
-        finish(&shared, &listener, Some(r));
+        // The writer's text may already be in the slot (first writer wins): put the decided kind there.
+        *shared.exit.lock().unwrap_or_else(|e| e.into_inner()) = Some((text.clone(), kind));
+        finish(&shared, &listener, Some((text, kind)));
     } else {
+        // Closed from this side: no reason, as before (the app knows it closed it; `end_kind` stays `None`).
         finish(&shared, &listener, None);
     }
 }
@@ -437,7 +461,7 @@ fn write_loop(
             {
                 let mut slot = shared.exit.lock().unwrap_or_else(|e| e.into_inner());
                 if slot.is_none() {
-                    *slot = Some(format!("write failed: {e}"));
+                    *slot = Some((format!("write failed: {e}"), kind_of(&e)));
                 }
             }
             // Unblocks the reader, which reports the disconnect.
@@ -451,6 +475,7 @@ fn write_loop(
 
 #[cfg(test)]
 mod tests {
+    use crate::end::EndKind;
     use crate::{Notice, Palette, Session, Size, Stream, StreamControl, StreamSpec};
     use std::io::{self, Read, Write};
     use std::sync::mpsc;
@@ -722,6 +747,11 @@ mod tests {
             r.session.exit_reason().as_deref(),
             Some("closed by the remote end")
         );
+        assert_eq!(
+            r.session.end_kind(),
+            Some(EndKind::Unknown),
+            "a bare end of stream is not \"lost\" (issue #327, Fable M8)"
+        );
         wait("disconnect line", || {
             screen(&r.session).contains("Disconnected: closed by the remote end")
         });
@@ -729,6 +759,54 @@ mod tests {
         // Writing after the end is a no-op, not a panic.
         r.session.write(b"ignored".to_vec());
         assert!(r.session.send_break(Duration::from_millis(10)).is_err());
+    }
+
+    /// Issue #327, Fable M8: the backend's classified end reaches the session; the text is unchanged.
+    #[test]
+    fn a_classified_end_keeps_its_kind() {
+        struct Lost;
+        impl Read for Lost {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(crate::end::ended(
+                    EndKind::Lost,
+                    "connection lost: keepalive timeout",
+                ))
+            }
+        }
+        let (ntx, notices) = mpsc::channel();
+        let spec = StreamSpec {
+            connecting: None,
+            connect: Box::new(|| {
+                Ok(Stream {
+                    reader: Box::new(Lost),
+                    writer: Box::new(Sink::default()),
+                    control: Arc::new(Recorder::default()),
+                    banner: None,
+                })
+            }),
+        };
+        let s = Session::spawn_stream(spec, size(80, 24), move |n| {
+            let _ = ntx.send(n);
+        })
+        .expect("spawn_stream");
+        assert!(wait_exit(&notices));
+        assert_eq!(s.end_kind(), Some(EndKind::Lost));
+        assert_eq!(
+            s.exit_reason().as_deref(),
+            Some("connection lost: keepalive timeout")
+        );
+        // A connect error that says nothing is unknown, never lost.
+        let (ntx, notices) = mpsc::channel();
+        let spec = StreamSpec {
+            connecting: None,
+            connect: Box::new(|| Err(io::Error::other("no route to host"))),
+        };
+        let s = Session::spawn_stream(spec, size(80, 24), move |n| {
+            let _ = ntx.send(n);
+        })
+        .expect("spawn_stream");
+        assert!(wait_exit(&notices));
+        assert_eq!(s.end_kind(), Some(EndKind::Unknown));
     }
 
     #[test]

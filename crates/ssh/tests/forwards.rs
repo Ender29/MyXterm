@@ -221,3 +221,33 @@ async fn a_forward_carries_at_most_its_connection_cap() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
 }
+
+/// Issue #335 (Fable M3, test 4): stopping a remote forward and waiting refuses its channels at once and asks the
+/// server to stop listening; it returns whether the server answered.
+#[tokio::test]
+async fn a_remote_forward_stopped_and_awaited_refuses_its_channels() {
+    let server = server(43, true);
+    let (conn, _d) = signed_in(&server).await;
+    let echo = echo_server().await;
+    let fwd = conn
+        .forward_remote(RemoteForward::new(0, "127.0.0.1", echo.port()))
+        .await
+        .unwrap();
+    let port = fwd.port();
+    let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port))
+        .await
+        .unwrap();
+    assert!(echoes(&mut s, b"before stop").await);
+    drop(s);
+    let started = std::time::Instant::now();
+    let _confirmed = fwd.stop_and_wait().await;
+    assert!(
+        started.elapsed() <= myxterm_ssh::REMOTE_CANCEL_TIMEOUT + Duration::from_secs(1),
+        "bounded by the cancel timeout"
+    );
+    // The test server keeps its listener; the client refuses the channel the moment stop returns.
+    let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port))
+        .await
+        .unwrap();
+    assert!(!echoes(&mut s, b"after stop").await);
+}
