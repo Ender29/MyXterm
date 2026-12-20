@@ -10792,6 +10792,11 @@ impl Workspace {
             labels,
         });
         self.rebind_open(cx);
+        // TUN-004 (code review C3): the Tunnels page plans sign-ins and its PROD rules from the same sessions.
+        if let Some(t) = self.tunnels.clone() {
+            let sessions = self.session_snapshot();
+            t.update(cx, |t, cx| t.set_sessions(sessions, cx));
+        }
         // MCP-001: the profiles the agent service may ask about follow the same changes.
         #[cfg(feature = "agents")]
         self.agents_sync_profiles(cx);

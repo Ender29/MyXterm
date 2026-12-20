@@ -50,6 +50,11 @@ struct Form {
     error: Option<String>,
 }
 
+/// PROD two-step (code review S5): a second press sooner than this is a double-click and confirms nothing.
+const ARM_MIN: std::time::Duration = std::time::Duration::from_millis(500);
+/// An arm older than this is gone: the next press arms again.
+const ARM_MAX: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// What the page asks the workspace to do.
 pub enum TunnelsEvent {
     /// "Remember this password" stored `credential` for saved session `session`: assign it (one sessions write).
@@ -72,8 +77,12 @@ pub struct TunnelsView {
     /// Sign-in panes of built-in tunnels started here, in the order they were started (the first one with a card
     /// is the one shown).
     panes: Vec<(String, Entity<AuthPane>, gpui::Subscription)>,
-    /// PROD two-step: the tunnel whose Start was pressed once.
-    armed: Option<String>,
+    /// PROD two-step: the tunnel whose Start was pressed once, and when.
+    armed: Option<(String, std::time::Instant)>,
+    /// Built-in tunnels whose credentials' details are being read before they start (code review C1).
+    reading: std::collections::HashSet<String>,
+    /// Tunnels whose pane asks, in the order they began to ask: the first is the card shown (code review C4).
+    asked: Vec<String>,
     /// A PROD tunnel listening on the network was allowed in this app run.
     prod_network_allowed: bool,
     /// Tunnels whose carrier or any hop is PROD, by id (recomputed when sessions or tunnels change).
@@ -182,6 +191,8 @@ impl TunnelsView {
             builtin,
             panes: Vec::new(),
             armed: None,
+            reading: Default::default(),
+            asked: Vec::new(),
             prod_network_allowed: false,
             prod: HashMap::new(),
             states: HashMap::new(),
@@ -204,9 +215,19 @@ impl TunnelsView {
         self.runner.running_ids().len() + self.builtin.running_ids().len()
     }
 
+    /// The saved sessions changed (the workspace pushes every change, code review C3): the PROD map follows, and a
+    /// PROD arm made under the old sessions is dropped.
     pub fn set_sessions(&mut self, sessions: Vec<Entry>, cx: &mut Context<Self>) {
         self.sessions = sessions;
         self.refresh_prod();
+        self.armed = None;
+        // Code review S1: a running tunnel whose carrier or a hop became PROD no longer reconnects by itself.
+        for (id, prod) in &self.prod {
+            if *prod {
+                self.runner.hold_reconnect(id);
+                self.builtin.set_prod(id, true);
+            }
+        }
         cx.notify();
     }
 
@@ -291,22 +312,28 @@ impl TunnelsView {
         self.panes.iter().find(|(i, ..)| i == id).map(|(_, p, _)| p)
     }
 
-    /// The tunnel whose card is shown: the first started one that asks (Fable M4: one card on the page).
+    /// The tunnel whose card is shown: the first one that began to ask and still asks (Fable M4: one card on the
+    /// page; code review C4: a card that arrives later never replaces the one being answered).
     fn front(&self, cx: &App) -> Option<String> {
-        self.panes
+        self.asked
             .iter()
-            .find(|(_, p, _)| p.read(cx).needs_attention())
-            .map(|(id, ..)| id.clone())
+            .find(|id| self.pane(id).is_some_and(|p| p.read(cx).needs_attention()))
+            .cloned()
     }
 
-    /// A tunnel's state changed: its pane stays while it is starting (progress, cards) or shows a host-key stop.
+    /// A tunnel's state changed. Its pane stays while it is starting (progress, cards), while it is up (not drawn:
+    /// "Remember this password" reports after the keychain write, code review C5) and while it shows a host-key
+    /// stop; otherwise it goes.
     fn pane_after(&mut self, id: &str, state: &State, cx: &App) {
-        if matches!(state, State::Starting { .. }) {
+        if matches!(state, State::Starting { .. } | State::Up) {
             return;
         }
         // Dropping a pane answers any card still on it with Cancel.
         self.panes
             .retain(|(i, p, _)| i != id || p.read(cx).shows_hard_stop());
+        if self.pane(id).is_none() {
+            self.asked.retain(|i| i != id);
+        }
     }
 
     fn ssh_sessions(&self) -> Vec<&Entry> {
@@ -322,6 +349,8 @@ impl TunnelsView {
             self.runner.stop(id);
             self.builtin.stop(id);
             self.armed = None;
+        } else if self.reading.contains(id) {
+            // Already starting: its credentials are being read.
         } else {
             self.start_by_hand(id, window, cx);
         }
@@ -336,8 +365,20 @@ impl TunnelsView {
         };
         let prod = self.is_prod(id);
         let network = t.allow_lan;
-        if prod && self.armed.as_deref() != Some(id) {
-            self.armed = Some(id.to_string());
+        let now = std::time::Instant::now();
+        let confirmed = match &self.armed {
+            Some((armed, at)) if armed == id => {
+                let waited = now.duration_since(*at);
+                // Code review S5: a double-click never confirms; an arm left for 10 s is gone.
+                if waited < ARM_MIN {
+                    return;
+                }
+                waited < ARM_MAX
+            }
+            _ => false,
+        };
+        if prod && !confirmed {
+            self.armed = Some((id.to_string(), now));
             self.notice = Some(if network && !self.prod_network_allowed {
                 tr!(
                     safety,
@@ -375,7 +416,8 @@ impl TunnelsView {
         }
     }
 
-    /// A built-in tunnel started by hand: its sign-in pane goes into its row.
+    /// A built-in tunnel started by hand: the details of the credentials it signs in with are read first, off the UI
+    /// thread, as for a tab (code review C1); then its sign-in pane goes into its row.
     fn start_builtin(
         &mut self,
         t: &Tunnel,
@@ -383,6 +425,52 @@ impl TunnelsView {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         let plan = crate::ssh_tab::tunnel_plan(t, &self.sessions)?;
+        // The click that started it puts focus on the page, so the card may take it when it comes (M4). Only here,
+        // right after the click: nothing later moves focus to the page.
+        window.focus(&self.focus, cx);
+        let unread = plan.unread_credentials();
+        if unread.is_empty() {
+            return self.start_planned(t, &plan, window, cx);
+        }
+        let id = t.id.clone();
+        let name = t.name.clone();
+        self.reading.insert(id.clone());
+        let rx = crate::vault_io::spawn(move || crate::vault_io::read_details_blocking(&unread));
+        cx.spawn_in(window, async move |this, cx| {
+            let read = rx.await.ok();
+            let _ = this.update_in(cx, |v, window, cx| {
+                v.reading.remove(&id);
+                if let Some(Err(why)) = read {
+                    v.notice = Some(tr!(
+                        "\"{name}\": {why}; signing in without it.",
+                        name = name,
+                        why = why
+                    ));
+                }
+                let Some(t) = v.store.as_ref().ok().and_then(|s| s.get(&id).cloned()) else {
+                    return;
+                };
+                if !v.builtin.is_running(&id) {
+                    let started = crate::ssh_tab::tunnel_plan(&t, &v.sessions)
+                        .and_then(|plan| v.start_planned(&t, &plan, window, cx));
+                    if let Err(e) = started {
+                        v.notice = Some(e);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        Ok(())
+    }
+
+    fn start_planned(
+        &mut self,
+        t: &Tunnel,
+        plan: &crate::ssh_tab::TunnelPlan,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
         let first = plan.by_hand()?;
         let prod = plan.prod || self.is_prod(&t.id);
         let policy = self.policy(t);
@@ -390,8 +478,6 @@ impl TunnelsView {
             .start(t, policy, Some(first.attempt), plan.automatic())
             .map_err(|e| e.to_string())?;
         self.attach_pane(&t.id, first.requests, prod, window, cx);
-        // The click that started it leaves focus on the page, so the card may take it when it comes (M4).
-        window.focus(&self.focus, cx);
         Ok(())
     }
 
@@ -415,6 +501,7 @@ impl TunnelsView {
             },
         );
         self.panes.retain(|(i, ..)| i != id);
+        self.asked.retain(|i| i != id);
         self.panes.push((id.to_string(), pane, sub));
     }
 
@@ -428,6 +515,14 @@ impl TunnelsView {
     ) {
         match ev {
             AuthEvent::Changed => {
+                // C4: the order in which panes began to ask decides which card is shown.
+                if pane.read(cx).needs_attention() {
+                    if !self.asked.iter().any(|i| i == id) {
+                        self.asked.push(id.to_string());
+                    }
+                } else {
+                    self.asked.retain(|i| i != id);
+                }
                 // Fable M4: focus moves into a card only from the page itself (never from the form, a field, another
                 // card or another tab), and only for the one card shown.
                 if self.front(cx).as_deref() == Some(id)
@@ -437,7 +532,10 @@ impl TunnelsView {
                     window.focus(&target, cx);
                 }
             }
-            AuthEvent::CloseRequested => self.panes.retain(|(i, ..)| i != id),
+            AuthEvent::CloseRequested => {
+                self.panes.retain(|(i, ..)| i != id);
+                self.asked.retain(|i| i != id);
+            }
             AuthEvent::Remembered {
                 session,
                 credential,
@@ -583,6 +681,7 @@ impl TunnelsView {
                 self.form = None;
                 self.notice = Some(msg);
                 self.refresh_prod();
+                self.armed = None;
                 window.focus(&self.focus, cx);
             }
             Err(e) => f.error = Some(e),
@@ -597,6 +696,7 @@ impl TunnelsView {
             return;
         }
         self.confirm_delete = None;
+        self.armed = None;
         self.runner.stop(id);
         self.builtin.stop(id);
         self.panes.retain(|(i, ..)| i != id);
@@ -1100,11 +1200,16 @@ impl Render for TunnelsView {
                         _ => None,
                     };
                     let prod = self.is_prod(&t.id);
-                    let sign_in = self.pane(&t.id).cloned().map(|p| {
-                        let shown = front.as_deref() == Some(t.id.as_str())
-                            || !p.read(cx).needs_attention();
-                        (p, shown)
-                    });
+                    // An up tunnel's pane is kept (C5) but not drawn.
+                    let sign_in = self
+                        .pane(&t.id)
+                        .filter(|_| state != State::Up)
+                        .cloned()
+                        .map(|p| {
+                            let shown = front.as_deref() == Some(t.id.as_str())
+                                || !p.read(cx).needs_attention();
+                            (p, shown)
+                        });
                     list = list.child(
                         div()
                             .id(("tun", i))
@@ -1166,13 +1271,17 @@ impl Render for TunnelsView {
                                             if active { "close" } else { "plug" },
                                             match &state {
                                                 _ if active => tr!(button, ctx = "tunnels", "Stop"),
+                                                _ if self
+                                                    .armed
+                                                    .as_ref()
+                                                    .is_some_and(|(a, _)| *a == t.id) =>
+                                                {
+                                                    tr!(button, ctx = "tunnels", "Press again")
+                                                }
                                                 State::Waiting {
                                                     wait: Wait::SignIn | Wait::HostKey,
                                                     ..
                                                 } => tr!(button, ctx = "tunnels", "Sign in"),
-                                                _ if self.armed.as_deref() == Some(t.id.as_str()) => {
-                                                    tr!(button, ctx = "tunnels", "Press again")
-                                                }
                                                 _ => tr!(button, ctx = "tunnels", "Start"),
                                             },
                                             !active,
@@ -1378,6 +1487,93 @@ mod ui_tests {
             after_partial_success: false,
         }));
         Card::for_test(ask, None, RememberOffer::None).0
+    }
+
+    fn hop() -> HopLabel {
+        HopLabel {
+            index: 0,
+            count: 1,
+            host: "a.lab.example".into(),
+            port: 22,
+            user: "ops".into(),
+        }
+    }
+
+    fn focused_in(pane: &Entity<AuthPane>, cx: &mut gpui::VisualTestContext) -> bool {
+        cx.update(|window, cx| {
+            pane.read(cx)
+                .focus_target(cx)
+                .is_some_and(|f| f.is_focused(window))
+        })
+    }
+
+    /// Code review C4: a tunnel started earlier whose card arrives later never replaces the card being answered.
+    #[gpui::test]
+    fn a_later_card_never_replaces_the_one_being_answered(cx: &mut TestAppContext) {
+        let (v, cx) = view(cx);
+        let (tx_slow, rx_slow) = tokio::sync::mpsc::channel(8);
+        let (tx_fast, rx_fast) = tokio::sync::mpsc::channel(8);
+        cx.update(|window, cx| {
+            v.update(cx, |v, cx| {
+                // Started first, asks last (a jump host in front of it).
+                v.attach_pane("slow", rx_slow, false, window, cx);
+                v.attach_pane("fast", rx_fast, false, window, cx);
+                window.focus(&v.focus, cx);
+            })
+        });
+        tx_fast
+            .try_send(Request::Card(password("fast.lab.example")))
+            .expect("queue");
+        cx.run_until_parked();
+        let (slow, fast) = v.read_with(cx, |v, _| (v.panes[0].1.clone(), v.panes[1].1.clone()));
+        assert!(focused_in(&fast, cx));
+        tx_slow
+            .try_send(Request::Card(password("slow.lab.example")))
+            .expect("queue");
+        cx.run_until_parked();
+        assert_eq!(
+            v.read_with(cx, |v, cx| v.front(cx)),
+            Some("fast".to_string())
+        );
+        assert!(
+            focused_in(&fast, cx),
+            "focus stays in the card being answered"
+        );
+        assert!(!focused_in(&slow, cx));
+    }
+
+    /// Code review C5: "Remember this password" reports after the keychain write, which may come after the tunnel is
+    /// up: the pane is kept (not drawn) while it is up, so the credential is still assigned to the session.
+    #[gpui::test]
+    fn remember_this_password_still_assigns_after_the_tunnel_is_up(cx: &mut TestAppContext) {
+        let (v, cx) = view(cx);
+        let got: std::rc::Rc<std::cell::RefCell<Vec<String>>> = Default::default();
+        let seen = got.clone();
+        cx.update(|_, cx| {
+            cx.subscribe(&v, move |_, ev: &TunnelsEvent, _| match ev {
+                TunnelsEvent::AssignCredential { credential, .. } => {
+                    seen.borrow_mut().push(credential.clone())
+                }
+            })
+            .detach()
+        });
+        let (tx, rx) = tokio::sync::mpsc::channel(8);
+        cx.update(|window, cx| v.update(cx, |v, cx| v.attach_pane("a", rx, false, window, cx)));
+        v.update(cx, |v, cx| v.pane_after("a", &State::Up, cx));
+        tx.try_send(Request::Remembered {
+            hop: hop(),
+            session: "s-1".into(),
+            credential: "cred-1".into(),
+            label: "ops@a".into(),
+        })
+        .expect("queue");
+        cx.run_until_parked();
+        assert_eq!(*got.borrow(), ["cred-1"]);
+        v.update(cx, |v, cx| v.pane_after("a", &State::Stopped, cx));
+        assert!(
+            v.read_with(cx, |v, _| v.pane("a").is_none()),
+            "gone once stopped"
+        );
     }
 
     fn view(cx: &mut TestAppContext) -> (Entity<TunnelsView>, &mut gpui::VisualTestContext) {

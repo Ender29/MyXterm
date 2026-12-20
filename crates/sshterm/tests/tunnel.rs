@@ -733,3 +733,121 @@ fn a_refused_remote_forward_closes_the_connection_and_fails() {
         server.count("session:end") == 1
     });
 }
+
+/// Fable TUNNELS_SIGN_IN M6: an automatic attempt never starts a proxy command (a program run with nobody there);
+/// the tunnel waits for Start again.
+#[test]
+fn an_automatic_attempt_never_runs_a_proxy_command() {
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("proxy-ran");
+    let mut t = target(free_port(), dir.path().join("known_hosts"));
+    t.proxy = Some(myxterm_ssh::Proxy::Command(vec![
+        "/usr/bin/touch".into(),
+        marker.display().to_string(),
+    ]));
+    let tunnel = local_tunnel(free_port(), echo());
+    let events = Events::default();
+    let mut runner = events.runner();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    runner
+        .start(&tunnel, policy(), None, automatic(&t, seen.clone()))
+        .unwrap();
+    wait_for("waiting", || {
+        matches!(
+            events.last(),
+            State::Waiting {
+                wait: Wait::StartAgain,
+                ..
+            }
+        )
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!marker.exists(), "the proxy command ran unattended");
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+/// Code review S3: the connection drops right after the user typed a password: no automatic retry (it would send a
+/// stored password and stop at the code). The engine reports this drop as an authentication failure (final) or a
+/// network error (then the tunnel waits for Sign in); either way nothing reconnects by itself.
+#[test]
+fn a_drop_while_signing_in_by_hand_is_never_retried_by_itself() {
+    let server = password_server(vec![MethodKind::Password]);
+    let dir = tempfile::tempdir().unwrap();
+    let relay = Arc::new(Relay::new(server.port()));
+    let t = target(relay.port, known_hosts(dir.path(), &server, relay.port));
+    let tunnel = local_tunnel(free_port(), echo());
+    let events = Events::default();
+    let mut runner = events.runner();
+    let cut = relay.clone();
+    let (first, pane) = by_hand(&t, move |_| {
+        cut.cut();
+        secret(RIGHT)
+    });
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    runner
+        .start(&tunnel, policy(), Some(first), automatic(&t, seen.clone()))
+        .unwrap();
+    wait_for("given up", || {
+        matches!(
+            events.last(),
+            State::Waiting {
+                wait: Wait::SignIn,
+                ..
+            } | State::Failed { retry_in: None, .. }
+        )
+    });
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(relay.connections(), 1, "nothing reconnected by itself");
+    assert!(
+        !events.states().iter().any(|s| matches!(
+            s,
+            State::Failed {
+                retry_in: Some(_),
+                ..
+            }
+        )),
+        "no retry was scheduled"
+    );
+    assert_eq!(pane.cards(), ["password"]);
+    assert!(seen.lock().unwrap().is_empty());
+    assert!(!events.debug().contains(RIGHT));
+}
+
+/// Code review S1: a tunnel whose session became PROD while it was up doesn't reconnect by itself after a drop.
+#[test]
+fn a_tunnel_that_became_prod_while_up_does_not_reconnect() {
+    let key = ed25519(22);
+    let server = TestServer::start(
+        6,
+        ServerOpts {
+            methods: vec![MethodKind::PublicKey],
+            accepted_key: Some(key.public_key().clone()),
+            ..Default::default()
+        },
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let relay = Relay::new(server.port());
+    let mut t = target(relay.port, known_hosts(dir.path(), &server, relay.port));
+    t.hop.identity_files = vec![write_key(dir.path(), "id", &key)];
+    let tunnel = local_tunnel(free_port(), echo());
+    let events = Events::default();
+    let mut runner = events.runner();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    runner
+        .start(&tunnel, policy(), None, automatic(&t, seen))
+        .unwrap();
+    wait_for("up", || runner.state("t-1") == State::Up);
+    runner.set_prod("t-1", true);
+    relay.cut();
+    wait_for("waiting", || {
+        matches!(
+            events.last(),
+            State::Waiting {
+                wait: Wait::StartAgain,
+                ..
+            }
+        )
+    });
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(relay.connections(), 1, "no automatic reconnect");
+}

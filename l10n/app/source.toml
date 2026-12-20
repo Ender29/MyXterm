@@ -11042,7 +11042,7 @@ files = ["apps/desktop/src/agents_grant.rs"]
 [msg.b061c20c30615b4c]
 kind = "plain"
 src = '"{name}": {why}; signing in without it.'
-files = ["apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/tunnels_view.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.b065f6b8e53891f7]
 kind = "plain"

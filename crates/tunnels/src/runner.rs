@@ -261,6 +261,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 struct Handle {
     tx: Sender<Msg>,
     state: Arc<Mutex<State>>,
+    /// Its carrier became PROD while it runs (TUN-004 code review S1): no automatic reconnect from now on.
+    no_reconnect: Arc<std::sync::atomic::AtomicBool>,
     pid: Arc<Mutex<Option<u32>>>,
     thread: JoinHandle<()>,
 }
@@ -294,6 +296,15 @@ impl Tunnels {
     pub fn start(&mut self, t: &Tunnel, via: &SshVia) -> Result<(), StartError> {
         let policy = self.opts.reconnect.clone();
         self.start_with(t, via, policy)
+    }
+
+    /// The tunnel's carrier became PROD while it runs: no automatic reconnect from now on (UI_SPEC §5; TUN-004 code
+    /// review S1). It stays so until the tunnel is started again.
+    pub fn hold_reconnect(&self, id: &str) {
+        if let Some(h) = self.running.get(id) {
+            h.no_reconnect
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+        }
     }
 
     /// [`Tunnels::start`] with this tunnel's own reconnect policy (a PROD carrier never reconnects by itself, UI_SPEC
@@ -345,6 +356,7 @@ impl Tunnels {
         let (tx, rx) = channel();
         let state = Arc::new(Mutex::new(State::Starting { attempt: 1 }));
         let pid = Arc::new(Mutex::new(None));
+        let no_reconnect = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let ctx = Ctx {
             id: t.id.clone(),
             kind: t.kind,
@@ -363,6 +375,7 @@ impl Tunnels {
             state: state.clone(),
             pid: pid.clone(),
             tx: tx.clone(),
+            no_reconnect: no_reconnect.clone(),
         };
         let thread = std::thread::Builder::new()
             .name(format!("tunnel {}", t.name))
@@ -376,6 +389,7 @@ impl Tunnels {
             Handle {
                 tx,
                 state,
+                no_reconnect,
                 pid,
                 thread,
             },
@@ -633,6 +647,7 @@ struct Ctx {
     state: Arc<Mutex<State>>,
     pid: Arc<Mutex<Option<u32>>>,
     tx: Sender<Msg>,
+    no_reconnect: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Ctx {
@@ -704,7 +719,8 @@ fn supervise_inner(ctx: &Ctx, rx: &Receiver<Msg>) {
         };
         failures = if was_up { 1 } else { failures + 1 };
         let policy = &ctx.opts.reconnect;
-        if permanent || !policy.enabled || failures >= policy.max_attempts.max(1) {
+        let held = ctx.no_reconnect.load(std::sync::atomic::Ordering::SeqCst);
+        if permanent || !policy.enabled || held || failures >= policy.max_attempts.max(1) {
             ctx.set(State::Failed {
                 reason,
                 attempt: failures,

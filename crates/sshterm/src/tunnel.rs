@@ -31,6 +31,7 @@ use myxterm_ssh::{
 use myxterm_tunnels::{Event, Kind, Reconnect, StartError, State, Tunnel, Wait, backoff_delay};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tokio::sync::{mpsc, watch};
@@ -52,8 +53,31 @@ pub struct Attempt {
     pub requests: Option<mpsc::Receiver<Request>>,
 }
 
-/// Builds an unattended attempt (called on the SSH runtime's blocking pool: it may read the credential index).
-pub type MakeAttempt = Arc<dyn Fn() -> Result<Attempt, String> + Send + Sync>;
+/// Why an unattended attempt couldn't be prepared.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unprepared {
+    /// It can't be made (the saved session is gone, a bad destination): the tunnel fails.
+    Failed(String),
+    /// What it signs in with couldn't be read (the keychain or vault refused, is locked): it waits for the user
+    /// instead of connecting with less (Fable TUNNELS_SIGN_IN code review C1).
+    SignIn(String),
+}
+
+impl From<String> for Unprepared {
+    fn from(s: String) -> Unprepared {
+        Unprepared::Failed(s)
+    }
+}
+
+impl From<&str> for Unprepared {
+    fn from(s: &str) -> Unprepared {
+        Unprepared::Failed(s.to_string())
+    }
+}
+
+/// Builds an unattended attempt (called on the SSH runtime's blocking pool: it reads the credential details it signs
+/// in with first).
+pub type MakeAttempt = Arc<dyn Fn() -> Result<Attempt, Unprepared> + Send + Sync>;
 
 /// When a tunnel may connect by itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,6 +104,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 struct Run {
     stop: watch::Sender<bool>,
     state: Arc<Mutex<State>>,
+    /// Became PROD while running (code review S1): no automatic attempt from now on.
+    prod: Arc<AtomicBool>,
     task: JoinHandle<()>,
 }
 
@@ -143,16 +169,34 @@ impl Runner {
         })?;
         let (stop, stop_rx) = watch::channel(false);
         let state = Arc::new(Mutex::new(State::Starting { attempt: 1 }));
+        let prod = Arc::new(AtomicBool::new(false));
         let ctx = Ctx {
             tunnel: t.clone(),
             policy,
+            prod_now: prod.clone(),
             notify: self.notify.clone(),
             state: state.clone(),
         };
         ctx.emit();
         let task = rt.spawn(supervise(ctx, stop_rx, prev, first, next));
-        self.runs.insert(t.id.clone(), Run { stop, state, task });
+        self.runs.insert(
+            t.id.clone(),
+            Run {
+                stop,
+                state,
+                prod,
+                task,
+            },
+        );
         Ok(())
+    }
+
+    /// The tunnel's session (or a hop) became PROD while it runs: it makes no automatic attempt from now on (code
+    /// review S1). Marking it not PROD again doesn't lift that until it is started again.
+    pub fn set_prod(&self, id: &str, prod: bool) {
+        if prod && let Some(r) = self.runs.get(id) {
+            r.prod.store(true, Ordering::SeqCst);
+        }
     }
 
     /// Stops the tunnel: a waiting card is cancelled (nothing more is sent), the listener and the connection are
@@ -202,6 +246,7 @@ fn stopped_run(task: JoinHandle<()>) -> Run {
     Run {
         stop,
         state: Arc::new(Mutex::new(State::Stopped)),
+        prod: Arc::new(AtomicBool::new(false)),
         task,
     }
 }
@@ -229,11 +274,17 @@ impl Drop for Runner {
 struct Ctx {
     tunnel: Tunnel,
     policy: Policy,
+    prod_now: Arc<AtomicBool>,
     notify: Notify,
     state: Arc<Mutex<State>>,
 }
 
 impl Ctx {
+    /// PROD when started, or marked PROD since.
+    fn prod(&self) -> bool {
+        self.policy.prod || self.prod_now.load(Ordering::SeqCst)
+    }
+
     fn set(&self, s: State) {
         *lock(&self.state) = s;
         self.emit();
@@ -332,7 +383,11 @@ async fn supervise(
                 };
                 match made {
                     Ok(Ok(a)) => (a, false),
-                    Ok(Err(e)) => {
+                    Ok(Err(Unprepared::SignIn(why))) => {
+                        ctx.wait(Wait::SignIn, format!("{why}: click Sign in"));
+                        return;
+                    }
+                    Ok(Err(Unprepared::Failed(e))) => {
                         ctx.set(State::Failed {
                             reason: e,
                             attempt: failures + 1,
@@ -388,8 +443,8 @@ async fn supervise(
                     );
                     return;
                 }
-                if was_up && !ctx.policy.reconnects() {
-                    let why = if ctx.policy.prod {
+                if was_up && (!ctx.policy.reconnects() || ctx.prod()) {
+                    let why = if ctx.prod() {
                         "PROD tunnels never reconnect by themselves"
                     } else if ctx.policy.wildcard_listener {
                         "tunnels that listen on every network interface never reconnect by themselves"
@@ -402,7 +457,7 @@ async fn supervise(
                 let policy = &ctx.policy.reconnect;
                 if permanent
                     || !policy.enabled
-                    || ctx.policy.prod
+                    || ctx.prod()
                     || failures >= policy.max_attempts.max(1)
                 {
                     ctx.set(State::Failed {
@@ -570,20 +625,37 @@ async fn run_once(
         Err(e) => {
             broker.failed(&e);
             let reason = e.to_string();
-            return match e.kind() {
-                ErrorKind::Cancelled => match broker.refusal() {
-                    Some(Refusal::HostKey) => Outcome::Needs(
+            // An unattended attempt that refused a question needs the user, whatever error the refusal surfaced as
+            // (a refused proxy password ends as a proxy error, not Cancelled; code review S2).
+            match broker.refusal() {
+                Some(Refusal::HostKey) => {
+                    return Outcome::Needs(
                         Wait::HostKey,
                         "the server's host key isn't trusted yet: click Sign in to check it".into(),
-                    ),
-                    Some(Refusal::SignIn) => Outcome::Needs(
+                    );
+                }
+                Some(Refusal::SignIn) => {
+                    return Outcome::Needs(
                         Wait::SignIn,
                         "signing in needs a password or a code: click Sign in".into(),
-                    ),
-                    None if interactive => Outcome::Cancelled,
-                    None => failed(reason, false),
-                },
+                    );
+                }
+                None => {}
+            }
+            return match e.kind() {
+                ErrorKind::Cancelled if interactive => Outcome::Cancelled,
+                ErrorKind::Cancelled => failed(reason, false),
                 ErrorKind::HostKey | ErrorKind::Auth | ErrorKind::Config => failed(reason, true),
+                // M2 / code review S3: the user typed an answer in this attempt; an automatic retry would send a
+                // stored password only to stop at the code.
+                ErrorKind::Network | ErrorKind::Protocol | ErrorKind::Channel
+                    if broker.asked_for_credentials() =>
+                {
+                    Outcome::Needs(
+                        Wait::SignIn,
+                        format!("{reason}. Its sign-in needs you: click Sign in"),
+                    )
+                }
                 ErrorKind::Network | ErrorKind::Protocol | ErrorKind::Channel => {
                     failed(reason, false)
                 }
