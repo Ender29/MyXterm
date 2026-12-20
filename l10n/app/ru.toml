@@ -2137,6 +2137,11 @@ src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps wa
 tgt = "{store} не отвечает уже {secs} секунд. {hint} MyXterm продолжает ждать и покажет результат здесь; больше нигде ничего не сохраняется."
 draft = "machine"
 
+[msg.1f9daac52a1b13cb]
+src = "Multi-input isn't ready in this tab"
+tgt = "Групповой ввод в этой вкладке не готов"
+draft = "machine"
+
 [msg.1fb2c4d16a546401]
 ctx = "sign-in card title"
 src = "Key passphrase"
@@ -6487,6 +6492,11 @@ src = "Created folder {place}."
 tgt = "Создана папка {place}."
 draft = "machine"
 
+[msg.62f478a5d06ef0d7]
+src = "From the keyboard: command palette, “Multi-input: not now”"
+tgt = "С клавиатуры: палитра команд, «Групповой ввод: не сейчас»"
+draft = "machine"
+
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "Отправить на прокси"
@@ -9910,6 +9920,11 @@ src = "ZMODEM: the remote program wants to send files"
 tgt = "ZMODEM: удалённая программа хочет отправить файлы"
 draft = "machine"
 
+[msg.9aca7349bf9edfb9]
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+tgt = "Не подключено. ↩ — подключить без общего ввода; Tab, затем ↩ — подключить с готовым общим вводом."
+draft = "machine"
+
 [msg.9b00143cc8d2f392]
 src = "Trust once"
 tgt = "Доверять один раз"
@@ -11586,6 +11601,11 @@ src = "Couldn't start the tunnel: {e}"
 tgt = "Не удалось запустить туннель: {e}"
 draft = "machine"
 
+[msg.b4fb61555fd56d4a]
+src = "Multi-input: not now"
+tgt = "Групповой ввод: не сейчас"
+draft = "machine"
+
 [msg.b4fb74057b69034a]
 src = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."
 tgt = "Скачивает с github.com небольшой подписанный файл. Без идентификаторов, версии и сведений о системе. GitHub видит ваш IP-адрес, как при любом скачивании."
@@ -12965,6 +12985,11 @@ draft = "machine"
 [msg.c95f161ed777ffed]
 src = "Clear all"
 tgt = "Очистить всё"
+draft = "machine"
+
+[msg.c97e2ed86d456c3c]
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+tgt = "PROD: Tab — к «Подключить», затем ↩ подключает без общего ввода. Дважды Tab, затем ↩ — подключить с готовым общим вводом. Ничего не подключается само."
 draft = "machine"
 
 [msg.c97efe86a21f21a0]

@@ -328,6 +328,14 @@ fn cant_take_input() -> &'static str {
 /// Panes per tab; beyond this a split is refused (each pane is a PTY + connection).
 const MAX_PANES: usize = 9;
 
+/// The order a tab's tooltip lists its panes (MULTI_HOST_SPLIT.md §2.6, Fable MI-B S8): the PROD ones (`prod[i]`)
+/// first, each group in pane order.
+fn prod_first(prod: &[bool]) -> SmallVec<[usize; MAX_PANES]> {
+    let mut order: SmallVec<[usize; MAX_PANES]> = (0..prod.len()).collect();
+    order.sort_by_key(|&i| !prod[i]);
+    order
+}
+
 struct TermTab {
     /// Stable identity for the tab-recency list (see `next_tab_uid`).
     uid: u64,
@@ -5101,10 +5109,13 @@ impl Workspace {
 
     /// A split tab's tooltip: every pane with its environment, the focused one marked.
     fn tab_tooltip(&self, t: &TermTab, cx: &App) -> String {
-        t.panes
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
+        let prod: SmallVec<[bool; MAX_PANES]> =
+            t.panes.iter().map(|p| self.pane_is_prod(p)).collect();
+        // PROD panes first (§2.6, Fable MI-B S8); each keeps its pane number.
+        prod_first(&prod)
+            .into_iter()
+            .map(|i| {
+                let p = &t.panes[i];
                 let env = self
                     .session_env(p.session.as_deref())
                     .map(|e| format!(" · {}", e.to_uppercase()))
@@ -6330,6 +6341,10 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(|ws, _: &MultiInputIncludePane, window, cx| {
                 ws.palette_include_pane(window, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &MultiInputNotNow, window, cx| {
+                ws.dismiss_ready(ws.active, cx);
+                ws.refocus_active(window, cx);
             }))
             .on_action(cx.listener(|ws, _: &MultiInputExcludePane, _, cx| {
                 if let Some(Tab::Terminal(t)) = ws.tabs.get(ws.active)
@@ -8801,6 +8816,9 @@ impl Workspace {
             "a-open-split" | "a-open-shared" if self.tree.sel.len() < 2 => {
                 Some(tr!("Select two or more sessions in the tree first"))
             }
+            "a-mi-not-now" if term.is_none_or(|t| t.broadcast != Broadcast::Ready) => {
+                Some(tr!("Multi-input isn't ready in this tab"))
+            }
             "a-mi-include" | "a-mi-exclude"
                 if term.is_none_or(|t| t.broadcast != Broadcast::On) =>
             {
@@ -9731,6 +9749,11 @@ impl Workspace {
                     .cursor_pointer()
                     .hover(|s| s.bg(c(color::HOVER)))
                     .text_color(c(color::TEXT_SECONDARY))
+                    // The keyboard way (Fable MI-B S6).
+                    .tooltip(crate::files_panel::tip(
+                        tr!("From the keyboard: command palette, \u{201c}Multi-input: not now\u{201d}"),
+                        &[],
+                    ))
                     .on_click(cx.listener(|ws, _, window, cx| {
                         ws.dismiss_ready(ws.active, cx);
                         ws.refocus_active(window, cx);
@@ -14974,6 +14997,17 @@ mod multi_input_ui_tests {
         );
     }
 
+    /// A tab's tooltip lists PROD panes first, each group in pane order (Fable MI-B S8).
+    #[test]
+    fn the_tab_tooltip_lists_prod_panes_first() {
+        assert_eq!(
+            prod_first(&[false, true, false, true]).as_slice(),
+            [1, 3, 0, 2]
+        );
+        assert_eq!(prod_first(&[false, false]).as_slice(), [0, 1]);
+        assert!(prod_first(&[]).is_empty());
+    }
+
     /// The strip's sentence names what is missing and, while a PROD / ADMIN pane is in, which hosts those are.
     #[test]
     fn the_strip_says_who_is_missing_and_which_guarded_hosts_are_in() {
@@ -15560,6 +15594,13 @@ mod open_split_ui_tests {
         assert!(alt.is_some(), "the choice is offered");
         assert_eq!(at, Stop::Cancel, "with PROD the choice is deliberate");
         ws.update(cx, |ws, _| ws.tree.confirm = None);
+        // The tab's tooltip lists the PROD pane first, with its own number (Fable MI-B S8).
+        let tip = ws.read_with(cx, |ws, cx| match ws.tab_index(t2).map(|i| &ws.tabs[i]) {
+            Some(Tab::Terminal(t)) => ws.tab_tooltip(t, cx),
+            _ => panic!("T2"),
+        });
+        let first = tip.lines().next().unwrap_or_default();
+        assert!(first.starts_with("2. ") && first.contains("PROD"), "{tip}");
 
         // Every pane can move now: nothing connects, so they move at once, as the sheet's act. "With shared input":
         // Ready, nobody in, nothing mirrored.
@@ -15671,6 +15712,31 @@ mod open_split_ui_tests {
         cx.run_until_parked();
         assert_eq!(state(&ws, cx), Broadcast::Off);
         assert!(cx.debug_bounds("mi-ready").is_none());
+
+        // Not now from the keyboard (Fable MI-B S6): the palette row, offered only while Ready; the keyboard stays
+        // with the terminal.
+        let blocked = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, cx| ws.command_blocked("a-mi-not-now", cx))
+        };
+        assert!(blocked(&ws, cx).is_some(), "Off: nothing to dismiss");
+        assert!(
+            crate::palette::commands()
+                .iter()
+                .any(|c| c.id == "a-mi-not-now"),
+            "a palette row"
+        );
+        ws.update(cx, |ws, _| {
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active) {
+                t.broadcast = Broadcast::Ready;
+            }
+        });
+        cx.run_until_parked();
+        assert_eq!(blocked(&ws, cx), None);
+        cx.update(|window, cx| window.dispatch_action(Box::new(MultiInputNotNow), cx));
+        cx.run_until_parked();
+        assert_eq!(state(&ws, cx), Broadcast::Off);
+        assert!(cx.debug_bounds("mi-ready").is_none());
+        assert!(cx.update(|window, cx| views[0].focus_handle(cx).is_focused(window)));
     }
 }
 

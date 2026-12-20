@@ -365,6 +365,21 @@ pub(crate) fn card_start(prod: bool) -> CardFocus {
     }
 }
 
+/// The card's line for a tab opened "with shared input" (Fable MI-B S5): Enter on Connect connects without shared
+/// input, so the line says so, and how to reach "Connect, shared input ready" from where the keyboard starts
+/// ([`card_start`]: Connect, or the card for PROD).
+pub(crate) fn ready_card_status(prod: bool) -> &'static str {
+    if prod {
+        tr!(
+            "PROD: Tab to Connect, then \u{21a9} connects without shared input. Tab twice, then \u{21a9}, connects with shared input ready. Nothing connects by itself."
+        )
+    } else {
+        tr!(
+            "Not connected. \u{21a9} connects without shared input; Tab, then \u{21a9}, connects with shared input ready."
+        )
+    }
+}
+
 /// Tab and Shift+Tab on a cold card: the card and its Connect button are the only two stops, so focus never leaves
 /// the card for another control (RC2 S7.06: Tab used to land on "New session", and Enter opened the editor).
 ///
@@ -702,6 +717,29 @@ impl ConnectQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Fable MI-B S5: a shared-input card says Enter connects without shared input, and the Tab count it names
+    /// reaches "Connect, shared input ready" from where the keyboard starts.
+    #[test]
+    fn a_shared_input_card_says_what_enter_drops() {
+        for prod in [false, true] {
+            let line = ready_card_status(prod);
+            assert!(
+                line.contains("\u{21a9} connects without shared input"),
+                "{line}"
+            );
+            let tabs = if prod { 2 } else { 1 };
+            let mut at = card_start(prod);
+            for _ in 0..tabs {
+                at = card_ring(at, true, false);
+            }
+            assert_eq!(at, CardFocus::Ready, "{line}");
+            assert!(
+                line.contains(if prod { "Tab twice" } else { "Tab, then" }),
+                "{line}"
+            );
+        }
+    }
 
     fn f(prod: bool, cmd: bool, unsaved: bool, missing: bool) -> PaneFacts {
         PaneFacts {

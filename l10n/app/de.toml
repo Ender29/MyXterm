@@ -2109,6 +2109,11 @@ src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps wa
 tgt = "{store} hat nach {secs} Sekunden nicht geantwortet. {hint} MyXterm wartet weiter und zeigt das Ergebnis hier an; sonst wird nirgendwo etwas gespeichert."
 draft = "machine"
 
+[msg.1f9daac52a1b13cb]
+src = "Multi-input isn't ready in this tab"
+tgt = "Mehrfacheingabe ist in diesem Tab nicht bereit"
+draft = "machine"
+
 [msg.1fb2c4d16a546401]
 ctx = "sign-in card title"
 src = "Key passphrase"
@@ -6404,6 +6409,11 @@ src = "Created folder {place}."
 tgt = "Ordner {place} angelegt."
 draft = "machine"
 
+[msg.62f478a5d06ef0d7]
+src = "From the keyboard: command palette, “Multi-input: not now”"
+tgt = "Per Tastatur: Befehlspalette, „Mehrfacheingabe: nicht jetzt“"
+draft = "machine"
+
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "An den Proxy senden"
@@ -9792,6 +9802,11 @@ src = "ZMODEM: the remote program wants to send files"
 tgt = "ZMODEM: Das entfernte Programm möchte Dateien senden"
 draft = "machine"
 
+[msg.9aca7349bf9edfb9]
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+tgt = "Nicht verbunden. ↩ verbindet ohne gemeinsame Eingabe; Tab, dann ↩, verbindet mit bereiter gemeinsamer Eingabe."
+draft = "machine"
+
 [msg.9b00143cc8d2f392]
 src = "Trust once"
 tgt = "Einmal vertrauen"
@@ -11445,6 +11460,11 @@ src = "Couldn't start the tunnel: {e}"
 tgt = "Der Tunnel konnte nicht gestartet werden: {e}"
 draft = "machine"
 
+[msg.b4fb61555fd56d4a]
+src = "Multi-input: not now"
+tgt = "Mehrfacheingabe: nicht jetzt"
+draft = "machine"
+
 [msg.b4fb74057b69034a]
 src = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."
 tgt = "Lädt eine kleine signierte Datei von github.com. Keine Kennungen, keine Version, keine Systemdetails. GitHub sieht Ihre IP-Adresse, wie bei jedem Download."
@@ -12812,6 +12832,11 @@ draft = "machine"
 [msg.c95f161ed777ffed]
 src = "Clear all"
 tgt = "Alle löschen"
+draft = "machine"
+
+[msg.c97e2ed86d456c3c]
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+tgt = "PROD: Tab zu Verbinden, dann verbindet ↩ ohne gemeinsame Eingabe. Zweimal Tab, dann ↩, verbindet mit bereiter gemeinsamer Eingabe. Nichts verbindet sich von selbst."
 draft = "machine"
 
 [msg.c97efe86a21f21a0]

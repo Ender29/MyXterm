@@ -2080,6 +2080,11 @@ kind = "plain"
 src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps waiting and shows the result here; nothing is saved anywhere else."
 files = ["apps/desktop/src/vault_io.rs"]
 
+[msg.1f9daac52a1b13cb]
+kind = "plain"
+src = "Multi-input isn't ready in this tab"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.1fb2c4d16a546401]
 kind = "plain"
 ctx = "sign-in card title"
@@ -6323,6 +6328,11 @@ kind = "plain"
 src = "Created folder {place}."
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.62f478a5d06ef0d7]
+kind = "plain"
+src = "From the keyboard: command palette, “Multi-input: not now”"
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.6310672dc9496883]
 kind = "button"
 src = "Send to the proxy"
@@ -9680,6 +9690,11 @@ kind = "plain"
 src = "ZMODEM: the remote program wants to send files"
 files = ["apps/desktop/src/zmodem_card.rs"]
 
+[msg.9aca7349bf9edfb9]
+kind = "plain"
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+files = ["apps/desktop/src/cold.rs"]
+
 [msg.9b00143cc8d2f392]
 kind = "button"
 src = "Trust once"
@@ -11310,6 +11325,11 @@ kind = "plain"
 src = "Couldn't start the tunnel: {e}"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.b4fb61555fd56d4a]
+kind = "plain"
+src = "Multi-input: not now"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.b4fb74057b69034a]
 kind = "plain"
 src = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."
@@ -12673,6 +12693,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "button"
 src = "Clear all"
 files = ["apps/desktop/src/cmd_history.rs"]
+
+[msg.c97e2ed86d456c3c]
+kind = "plain"
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+files = ["apps/desktop/src/cold.rs"]
 
 [msg.c97efe86a21f21a0]
 kind = "plain"

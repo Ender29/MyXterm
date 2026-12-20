@@ -2478,6 +2478,8 @@ impl Workspace {
         let status = match queued {
             Some((n, of)) => cold::queued_text(n, of),
             None if missing => tr!("Can't connect as saved: see below.").to_owned(),
+            // Opened with shared input: Enter on Connect drops it, so the line says so (Fable MI-B S5).
+            None if t.ready_on_connect => cold::ready_card_status(prod).to_owned(),
             None if prod => {
                 tr!("PROD: Tab to Connect, then \u{21a9}. Nothing connects by itself.").to_owned()
             }

@@ -2135,6 +2135,11 @@ src = "The {store} hasn't answered after {secs} seconds. {hint} MyXterm keeps wa
 tgt = "{store} n’a pas répondu après {secs} secondes. {hint} MyXterm continue d’attendre et affichera le résultat ici ; rien n’est enregistré ailleurs."
 draft = "machine"
 
+[msg.1f9daac52a1b13cb]
+src = "Multi-input isn't ready in this tab"
+tgt = "La saisie multiple n’est pas prête dans cet onglet"
+draft = "machine"
+
 [msg.1fb2c4d16a546401]
 ctx = "sign-in card title"
 src = "Key passphrase"
@@ -6485,6 +6490,11 @@ src = "Created folder {place}."
 tgt = "Dossier {place} créé."
 draft = "machine"
 
+[msg.62f478a5d06ef0d7]
+src = "From the keyboard: command palette, “Multi-input: not now”"
+tgt = "Au clavier : palette de commandes, « Saisie multiple : pas maintenant »"
+draft = "machine"
+
 [msg.6310672dc9496883]
 src = "Send to the proxy"
 tgt = "Envoyer au proxy"
@@ -9908,6 +9918,11 @@ src = "ZMODEM: the remote program wants to send files"
 tgt = "ZMODEM : le programme distant veut envoyer des fichiers"
 draft = "machine"
 
+[msg.9aca7349bf9edfb9]
+src = "Not connected. ↩ connects without shared input; Tab, then ↩, connects with shared input ready."
+tgt = "Non connecté. ↩ connecte sans saisie partagée ; Tab, puis ↩, connecte avec la saisie partagée prête."
+draft = "machine"
+
 [msg.9b00143cc8d2f392]
 src = "Trust once"
 tgt = "Faire confiance une fois"
@@ -11584,6 +11599,11 @@ src = "Couldn't start the tunnel: {e}"
 tgt = "Impossible de démarrer le tunnel : {e}"
 draft = "machine"
 
+[msg.b4fb61555fd56d4a]
+src = "Multi-input: not now"
+tgt = "Saisie multiple : pas maintenant"
+draft = "machine"
+
 [msg.b4fb74057b69034a]
 src = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."
 tgt = "Télécharge un petit fichier signé depuis github.com. Aucun identifiant, aucune version, aucun détail sur le système. GitHub voit votre adresse IP, comme pour tout téléchargement."
@@ -12963,6 +12983,11 @@ draft = "machine"
 [msg.c95f161ed777ffed]
 src = "Clear all"
 tgt = "Tout effacer"
+draft = "machine"
+
+[msg.c97e2ed86d456c3c]
+src = "PROD: Tab to Connect, then ↩ connects without shared input. Tab twice, then ↩, connects with shared input ready. Nothing connects by itself."
+tgt = "PROD : Tab jusqu’à Connecter, puis ↩ connecte sans saisie partagée. Deux fois Tab, puis ↩, connecte avec la saisie partagée prête. Rien ne se connecte tout seul."
 draft = "machine"
 
 [msg.c97efe86a21f21a0]

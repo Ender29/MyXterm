@@ -671,6 +671,16 @@ pub fn commands() -> Vec<Cmd> {
             "",
             MultiInputExcludePane
         ),
+        // The Ready strip's "Not now" from the keyboard (Fable MI-B S6): the strip's buttons are never in a
+        // terminal's Tab order.
+        p!(
+            "a-mi-not-now",
+            TOOLS,
+            "multi-input",
+            tr!("Multi-input: not now"),
+            "",
+            MultiInputNotNow
+        ),
         c!(
             "a-xquartz",
             TOOLS,
