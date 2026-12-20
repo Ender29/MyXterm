@@ -73,8 +73,7 @@ draft = "machine"
 
 [msg.0118db173bbc0d97]
 src = "Transfers are verified with SHA-256 (click for size + date only)"
-tgt = "Передачи проверяются по SHA-256 (нажмите, чтобы проверять только размер и дату)"
-draft = "machine"
+tgt = "Передачи проверяются по SHA-256 (нажмите, чтобы показать только размер и дату)"
 
 [msg.011d3983ab61aa85]
 src = "couldn't run {program}: {e}"
@@ -160,8 +159,7 @@ draft = "machine"
 
 [msg.020b2472cefad037]
 src = 'A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. "Right: copy or paste" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).'
-tgt = "Правая кнопка мыши, средняя кнопка или любая из них вставляет буфер обмена в терминал, как в PuTTY. Вариант «Правая: копировать или вставить» работает как в Windows Terminal: правая кнопка копирует выделение и снимает его либо вставляет, если ничего не выделено; одно выделение ничего не копирует. Несколько строк или скрытые символы по-прежнему ждут Enter. В сессиях PROD вставка не работает (копирование работает): вставляйте через ⌘V (Ctrl+Shift+V в Windows и Linux)."
-draft = "machine"
+tgt = "Правая кнопка мыши, средняя кнопка или любая из них вставляет буфер обмена в терминал, как в PuTTY. Вариант «Правая: копировать или вставить» работает как в Windows Terminal: правая кнопка копирует выделение и снимает выделение либо вставляет, если ничего не выделено; одно выделение ничего не копирует. Несколько строк или скрытые символы по-прежнему ждут Enter. В сессиях PROD вставка не работает (копирование работает): вставляйте через ⌘V (Ctrl+Shift+V в Windows и Linux)."
 
 [msg.0223e19b562daa2e]
 src_one = '{n} PROD pane not reconnected yet: run "Reconnect this tab" again, or press R in the pane.'
@@ -279,8 +277,7 @@ draft = "machine"
 
 [msg.037cf134fd57196b]
 src = "Never sent by itself. The tab shows Send saved password (one key press, one send) when the credential is marked “May be sent unencrypted” in Credentials and lists this host (for serial: serial: plus the port name, e.g. serial:ttyUSB0 or serial:COM3). Never on PROD sessions."
-tgt = "Никогда не отправляется само. Вкладка показывает «Отправить сохранённый пароль» (одно нажатие, одна отправка), если учётные данные отмечены как «Можно отправлять без шифрования» в «Учётных данных» и перечисляют этот хост (для последовательного порта: serial: и имя порта, например serial:ttyUSB0 или serial:COM3). Никогда для сессий PROD."
-draft = "machine"
+tgt = "Никогда не отправляется само. Вкладка показывает «Отправить сохранённый пароль» (одно нажатие, одна отправка), если учётные данные отмечены как «Можно отправлять без шифрования» в «Учётных данных» и в них указан этот хост (для последовательного порта: serial: и имя порта, например serial:ttyUSB0 или serial:COM3). Никогда для сессий PROD."
 
 [msg.0385d62283314e21]
 src = "Move Tab Right"
@@ -321,8 +318,7 @@ draft = "machine"
 
 [msg.04116da23bc7148a]
 src = "No dragging, cut and paste, renaming or deleting in the Sessions sidebar. For shared consoles."
-tgt = "В боковой панели «Сессии» нельзя перетаскивать, вырезать и вставлять, переименовывать и удалять. Для общих консолей."
-draft = "machine"
+tgt = "В боковой панели «Сессии» нельзя перетаскивать, вырезать, вставлять, переименовывать или удалять. Для общих консолей."
 
 [msg.043130a0f3a5dcec]
 ctx = "toast action"
@@ -388,14 +384,12 @@ draft = "machine"
 [msg.050a9efb0818f720]
 ctx = "setting search words"
 src = "log, append, overwrite, exists, existing, putty"
-tgt = "журнал, лог, дописать, перезаписать, существует, существующий, putty"
-draft = "machine"
+tgt = "журнал, дописать, перезаписать, существует, существующий, putty"
 
 [msg.050fc6831ba6d8aa]
 ctx = "palette search words"
 src = "workspace open"
-tgt = "рабочая область открыть"
-draft = "machine"
+tgt = "открыть рабочую область"
 
 [msg.051b34c2bc0749f6]
 ctx = "folder icon"
@@ -405,8 +399,7 @@ draft = "machine"
 
 [msg.05544923695ce099]
 src = "On: closing a tab or split pane with a connected session or a running program asks first. Off: it closes at once. PROD sessions, a running Run on hosts and quitting MyXterm always ask."
-tgt = "Вкл.: закрытие вкладки или разделённой панели с подключённой сессией или работающей программой сначала спрашивает. Выкл.: закрывается сразу. Сессии PROD, работающий «Запуск на хостах» и выход из MyXterm спрашивают всегда."
-draft = "machine"
+tgt = "Вкл.: при закрытии вкладки или разделённой панели с подключённой сессией или работающей программой сначала запрашивается подтверждение. Выкл.: закрывается сразу. Сессии PROD, выполняющийся «Запуск на хостах» и выход из MyXterm всегда запрашивают подтверждение."
 
 [msg.0567ffd613a97e78]
 ctx = "identity strip: serial BREAK signal (keep BREAK)"
@@ -468,21 +461,18 @@ draft = "machine"
 
 [msg.06213b03f4ca5105]
 src = "Its route changed while this card was open, so nothing was sent. Reconnect to use the new route."
-tgt = "Его маршрут изменился, пока эта карточка была открыта, поэтому ничего не отправлено. Подключитесь заново, чтобы использовать новый маршрут."
-draft = "machine"
+tgt = "Маршрут изменился, пока эта карточка была открыта, поэтому ничего не отправлено. Переподключитесь, чтобы использовать новый маршрут."
 
 [msg.062fbc8efe738258]
 src = "Stop tracking {name}: an unchanged copy is deleted, a changed one asks first"
-tgt = "Прекратить отслеживание {name}: неизменённая копия удаляется, для изменённой сначала будет вопрос"
-draft = "machine"
+tgt = "Остановить отслеживание {name}: если копия не изменилась — удаляется, если изменилась — сначала запросит подтверждение."
 
 [msg.06620c73f0c39280]
 src_one = "Couldn't start the session: the system's open-file limit was reached with {n} terminal open. Close some tabs and try again."
 src_other = "Couldn't start the session: the system's open-file limit was reached with {n} terminals open. Close some tabs and try again."
-tgt_one = "Не удалось запустить сессию: достигнут системный лимит открытых файлов при {n} открытом терминале. Закройте несколько вкладок и повторите попытку."
-tgt_few = "Не удалось запустить сессию: достигнут системный лимит открытых файлов при {n} открытых терминалах. Закройте несколько вкладок и повторите попытку."
-tgt_many = "Не удалось запустить сессию: достигнут системный лимит открытых файлов при {n} открытых терминалах. Закройте несколько вкладок и повторите попытку."
-draft = "machine"
+tgt_one = "Не удалось запустить сессию: исчерпан системный лимит открытых файлов при {n} открытом терминале. Закройте несколько вкладок и повторите попытку."
+tgt_few = "Не удалось запустить сессию: исчерпан системный лимит открытых файлов при {n} открытых терминалах. Закройте несколько вкладок и повторите попытку."
+tgt_many = "Не удалось запустить сессию: исчерпан системный лимит открытых файлов при {n} открытых терминалах. Закройте несколько вкладок и повторите попытку."
 
 [msg.067cf560ace2f4f4]
 src = "SSH agent (off)"
@@ -491,8 +481,7 @@ draft = "machine"
 
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
-tgt = "{key} копирует только вне сессий PROD:"
-draft = "machine"
+tgt = "{key} копирует только когда сессия не PROD:"
 
 [msg.06f38015332e45a1]
 src = "log folder can't contain control characters"
@@ -514,8 +503,7 @@ draft = "machine"
 
 [msg.0730e56be497f704]
 src = "Off: checks run only when you press Check now."
-tgt = "Выкл.: проверки выполняются только по кнопке «Проверить сейчас»."
-draft = "machine"
+tgt = "Выкл.: проверки запускаются только при нажатии «Проверить сейчас»."
 
 [msg.07348e81761db212]
 src = "Empty: your Downloads folder"
@@ -556,8 +544,7 @@ draft = "machine"
 
 [msg.079a16ae51d9ed73]
 src = "The folders hold more than {max} items; delete them from the terminal instead."
-tgt = "В папках больше {max} элементов; удалите их из терминала."
-draft = "machine"
+tgt = "В папках больше {max} элементов; удалите их через терминал."
 
 [msg.079b0c820b44617f]
 ctx = "session tree"
@@ -568,8 +555,7 @@ draft = "machine"
 [msg.07d48fb10fc49270]
 ctx = "run stage"
 src = "canary"
-tgt = "канарейка"
-draft = "machine"
+tgt = "тестовый запуск"
 
 [msg.07d760385c1ae60d]
 src = "Only the first {n} keys are listed."
@@ -708,10 +694,9 @@ draft = "machine"
 [msg.09e94b2219f4e846]
 src_one = "{n} file from the remote is ready, but your clipboard changed meanwhile, so it was left alone."
 src_other = "{n} files from the remote are ready, but your clipboard changed meanwhile, so it was left alone."
-tgt_one = "{n} файл с удалённого компьютера готов, но буфер обмена за это время изменился, поэтому он не тронут."
-tgt_few = "{n} файла с удалённого компьютера готовы, но буфер обмена за это время изменился, поэтому он не тронут."
-tgt_many = "{n} файлов с удалённого компьютера готовы, но буфер обмена за это время изменился, поэтому он не тронут."
-draft = "machine"
+tgt_one = "{n} файл с удалённого хоста готов, но буфер обмена за это время изменился, поэтому его оставили как есть."
+tgt_few = "{n} файла с удалённого хоста готовы, но буфер обмена за это время изменился, поэтому его оставили как есть."
+tgt_many = "{n} файлов с удалённого хоста готовы, но буфер обмена за это время изменился, поэтому его оставили как есть."
 
 [msg.0a080bd571b3112e]
 src = "connect timeout must be 1–3600 seconds"
@@ -741,8 +726,7 @@ draft = "machine"
 
 [msg.0a740fba6612954c]
 src = "Stored only in the {store}, never in the sessions file."
-tgt = "Хранится только в {store}, не в файле сессий."
-draft = "machine"
+tgt = "Хранится только в {store} и никогда — в файле сессий."
 
 [msg.0aa1f898a60eee09]
 ctx = "files toolbar"
@@ -831,8 +815,7 @@ draft = "machine"
 
 [msg.0bf3c03ff94e9fab]
 src = "The next stage couldn't start ({why}); nothing of it was sent."
-tgt = "Следующий этап не удалось запустить ({why}); ничего из него не отправлено."
-draft = "machine"
+tgt = "Следующий этап не удалось запустить ({why}); ничего из него не было отправлено."
 
 [msg.0bf8a5c1a83ba335]
 ctx = "updates page"
@@ -1904,8 +1887,7 @@ draft = "machine"
 [msg.1c38a84256cae5f4]
 ctx = "setting search words"
 src = "open all, folder, bulk, cold tabs, many"
-tgt = "открыть все, папка, массово, холодные вкладки, много"
-draft = "machine"
+tgt = "открыть все, папка, массово, неактивные вкладки, много"
 
 [msg.1c3bdb0759ba0ffe]
 src = "type it again"
@@ -2015,8 +1997,7 @@ draft = "machine"
 
 [msg.1d2f01a8f62c45c0]
 src = "Click again to include {what} pane(s)"
-tgt = "Нажмите ещё раз, чтобы включить панели ({what})"
-draft = "machine"
+tgt = "Нажмите ещё раз, чтобы включить панель(и) ({what})"
 
 [msg.1d5f13bca80696e2]
 src = "Sends 3 magic packets to UDP port 9. Reaches the local network (or a directed broadcast such as 192.0.2.255 that your router forwards)."
@@ -2047,8 +2028,7 @@ draft = "machine"
 
 [msg.1d8140e967f77009]
 src = "Search tabs, hosts and commands, or type user@host"
-tgt = "Искать вкладки, хосты и команды или ввести user@host"
-draft = "machine"
+tgt = "Искать вкладки, хосты и команды или введите user@host"
 
 [msg.1d8cfcad837e4da3]
 src = "{full} — click to open in file manager"
@@ -2620,8 +2600,7 @@ draft = "machine"
 [msg.253c1b26f23088bd]
 ctx = "setting search words"
 src = "auto connect, reconnect, cold tabs, startup"
-tgt = "автоподключение, переподключение, холодные вкладки, запуск"
-draft = "machine"
+tgt = "автоподключение, переподключение, неактивные вкладки, запуск"
 
 [msg.256e8dd827305f6c]
 src = "Named logins shared by many sessions. Secrets are kept only in the {store} or in your password manager (1Password, Bitwarden, KeePassXC); MyXterm never shows them."
