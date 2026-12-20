@@ -14224,7 +14224,9 @@ mod admin_ui_tests {
         let later = t0 + std::time::Duration::from_millis(600);
         ws.update(cx, |ws, cx| ws.include_press(all, click, later, cx));
         assert_eq!(receives(&ws, ti, cx), (true, true), "included");
-        // A paste mirrored to the included ADMIN pane asks there.
+        // A paste mirrored to the included ADMIN pane asks there (once its first card is answered: a waiting card is
+        // never replaced, issue #302 M4).
+        admin.update(cx, |v, _| v.cancel_paste_for_test());
         plain.update(cx, |v, cx| v.paste_for_test("whoami\n", cx));
         cx.run_until_parked();
         assert_eq!(
