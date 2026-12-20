@@ -78,6 +78,10 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 - **A cancelled sign-in on a web tab shows the server's own page (PROTO-008)**: it no longer shows an error page (macOS 15). Covered by automated tests.
 - **Windows: device names are never dragged out (SFTP-108)**: remote files named like reserved Windows device names (CON, NUL, COM1, ...) are never dragged out to a local folder. Covered by automated tests.
 - **macOS app bundle includes the MCP preview (MCP-001)**: the bundle now keeps the MCP preview that the release build turns on. Covered by automated tests.
+- **Windows: typing in a form field no longer closes the app (APP-001)**: a text field whose value got shorter while its cursor stayed past the end crashed MyXterm at the next key (seen while filling in a new tunnel). Found in the 0.1.5 hand check; covered by an automated test.
+- **Linux: the font picker lists fixed-width fonts again (issue #391)**: it showed only the bundled font, so fonts from the `fonts` folder (and installed ones) couldn't be picked. Found in the 0.1.5 hand check; not yet re-checked by hand on Linux.
+- **Edit a paste: the card counts the lines left (issue #302)**: after removing lines it still said the original number.
+- **Reconnect: the line under the old output no longer says the new session is up before it is (#327)**: it now reads "reconnect HH:MM · new session below, previous process gone".
 
 ### Security
 - **Windows device names in downloaded file names**: a file on the server named like a Windows device (`CON .txt` with a space before the dot, `COM0`, `LPT0`, `COM¹`–`COM³`, `LPT¹`–`LPT³`, `CONIN$`, `CONOUT$`) is now saved with a leading `_`, as `CON` and `COM1` already were, in downloads and in Edit's local copies. Windows would otherwise open the device instead of creating the file. Covered by automated tests; not yet checked on Windows by hand.
@@ -95,6 +99,7 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 - **ADMIN (#360)**: elevation started later inside a shell (sudo, gsudo) is not detected. Running MyXterm itself as administrator ("Administrator" in the title) is not part of this release unless the lab checks pass.
 - **Interface size (#347)**: a live change applies the new minimum window size only at the next start, and a grown window may extend off-screen on Windows.
 - **AI agents over MCP (MCP-001)**: a preview on macOS and Linux only; Windows waits for a later release.
+- **Not checked by hand in this release**: dragging files out to the Linux file manager (the notice and Download to), clicks inside a web page, RDP past the sign-in screen, and Ctrl+Insert / Shift+Delete on Linux.
 
 ## [0.1.3] - 2026-12-14
 
