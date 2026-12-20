@@ -555,13 +555,12 @@ pub fn marker(identity: &Identity, hhmm: &str, automatic: bool) -> String {
         }
         _ if automatic => {
             // l10n: not-ui drawn into the terminal grid, English in every language
-            format!(
-                "— automatic reconnect {hhmm} · a new session starts below, the previous process is gone —"
-            )
+            format!("— automatic reconnect {hhmm} · new session below, previous process gone —")
         }
-        _ => format!(
-            "— reconnect {hhmm} · a new session starts below, the previous process is gone —"
-        ), // l10n: not-ui drawn into the terminal grid
+        _ => {
+            // l10n: not-ui drawn into the terminal grid, English in every language
+            format!("— reconnect {hhmm} · new session below, previous process gone —")
+        }
     }
 }
 
@@ -1001,7 +1000,7 @@ mod tests {
         let ssh = Identity::Ssh(ssh("h", false));
         assert_eq!(
             marker(&ssh, "14:03", false),
-            "— reconnect 14:03 · a new session starts below, the previous process is gone —"
+            "— reconnect 14:03 · new session below, previous process gone —"
         );
         let serial = Identity::Serial {
             port: "/dev/ttyUSB0".into(),
@@ -1011,7 +1010,7 @@ mod tests {
         assert_eq!(marker(&serial, "09:30", false), "— reconnect 09:30 —");
         assert_eq!(
             marker(&ssh, "14:05", true),
-            "— automatic reconnect 14:05 · a new session starts below, the previous process is gone —",
+            "— automatic reconnect 14:05 · new session below, previous process gone —",
             "an automatic reconnect says so (issue #327, Fable S5)"
         );
         let now = clock_hhmm();
