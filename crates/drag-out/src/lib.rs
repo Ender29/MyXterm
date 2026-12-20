@@ -123,10 +123,12 @@ mod tests {
 
     #[test]
     fn writes_go_only_into_the_folder_of_the_url() {
-        assert_eq!(
-            destination(Path::new("/Users/x/Desktop/a.txt")),
-            Ok(PathBuf::from("/Users/x/Desktop"))
-        );
+        let (file, dir) = if cfg!(windows) {
+            (r"C:\Users\x\Desktop\a.txt", r"C:\Users\x\Desktop")
+        } else {
+            ("/Users/x/Desktop/a.txt", "/Users/x/Desktop")
+        };
+        assert_eq!(destination(Path::new(file)), Ok(PathBuf::from(dir)));
         for bad in ["a.txt", "/", "/Users/x/../etc/a.txt", "relative/a.txt"] {
             assert!(destination(Path::new(bad)).is_err(), "{bad}");
         }

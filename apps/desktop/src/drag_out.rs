@@ -107,7 +107,10 @@ pub(crate) fn plan(entries: Vec<FileEntry>) -> Plan {
         if e.name == "." || e.name == ".." {
             continue;
         }
-        if local_name(&e.name).is_some() && join_remote("/", &e.name).is_some() {
+        // On Windows a device name is refused outright (BUG-210, M2): `local_name` would rename it ("_CON"), and a
+        // drag hands the OS the remote names.
+        let device = cfg!(windows) && myxterm_files::windows_device_name(&e.name);
+        if !device && local_name(&e.name).is_some() && join_remote("/", &e.name).is_some() {
             items.push(e);
         } else {
             rejected.push(e.name);

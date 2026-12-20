@@ -1864,7 +1864,10 @@ impl Page {
         };
         // Every early return drops `h`, which answers "cancel".
         let Some((user, password)) = answer else {
-            return;
+            // Cancel on the card: no credential is sent, and the page goes on to show the server's own answer (its
+            // 401 page), as browsers do. "Cancel" here would end the load instead on some WebKit versions (an
+            // NSURLErrorCancelled page on macOS 15).
+            return h.send().call((CHALLENGE_REJECT_SPACE, ptr::null_mut()));
         };
         let (Some(u), Some(pw)) = (ns_string(user), ns_string(password)) else {
             return;

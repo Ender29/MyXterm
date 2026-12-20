@@ -2009,7 +2009,8 @@ mod ui_tests {
         let prod = |bcx: &mut VisualTestContext| {
             let t = bcx.window_title().unwrap_or_default();
             assert!(t.ends_with("MyXterm"), "{t}");
-            t.starts_with("PROD \u{b7} ")
+            // An elevated app (a Windows CI runner) puts the administrator mark in front.
+            t.contains("PROD \u{b7} ")
         };
         assert!(prod(&mut bcx), "a PROD tab");
         let s = ws.read_with(cx, |ws, _| ws.strip_ix(win).expect("strip"));
