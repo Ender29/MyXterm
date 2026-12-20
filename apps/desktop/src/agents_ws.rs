@@ -926,7 +926,8 @@ impl Workspace {
                     self._subs.push(sub);
                     // M9: appended at the end, in the background. `active`, the recency list, the index shortcuts
                     // and the keyboard stay where they are.
-                    self.tabs.push(Tab::Agent(view));
+                    // Issue #342: agent tabs live in the main window.
+                    self.push_tab(MAIN_STRIP, Tab::Agent(view));
                 }
                 Effect::Changed(key) => {
                     if let (Some(view), Some(tab)) = (
@@ -991,17 +992,18 @@ impl Workspace {
         {
             self.agents.show_first = false;
             self.agents.show_last = false;
-            cx.defer_in(window, move |ws, window, cx| ws.activate(i, window, cx));
+            self.in_main(cx, move |ws, window, cx| ws.activate(i, window, cx));
         }
         let active = window.is_window_active();
+        let main_active = self.active_of(MAIN_STRIP);
         // S13: only the selected agent tab, and a tab whose card still counts as presented (it reports the change).
         let views: Vec<(bool, Entity<AgentTabView>)> = self
             .tabs
             .iter()
             .enumerate()
             .filter_map(|(i, t)| match t {
-                Tab::Agent(v) if i == self.active || v.read(cx).needs_observe() => {
-                    Some((i == self.active, v.clone()))
+                Tab::Agent(v) if i == main_active || v.read(cx).needs_observe() => {
+                    Some((i == main_active, v.clone()))
                 }
                 _ => None,
             })
@@ -1023,7 +1025,8 @@ impl Workspace {
         if self.agents.review.is_some() || self.agents.page.draft.is_some() {
             return ToastPlace::Held;
         }
-        let Some(Tab::Agent(v)) = self.tabs.get(self.active) else {
+        // Agent tabs and the toast stack's card live in the main window (issue #342).
+        let Some(Tab::Agent(v)) = self.tabs.get(self.active_of(MAIN_STRIP)) else {
             return ToastPlace::Normal;
         };
         let v = v.read(cx);
@@ -1274,10 +1277,14 @@ mod ui_tests {
         cx.update(|window, _| window.activate_window());
         cx.run_until_parked();
         let fake = attach(&ws, cx);
-        let before = ws.read_with(cx, |ws, _| (ws.active, ws.tabs.len(), ws.tab_mru.clone()));
+        let before = ws.read_with(cx, |ws, _| {
+            (ws.active_of(MAIN_STRIP), ws.tabs.len(), ws.tab_mru.clone())
+        });
         let focus_before = cx.update(|window, cx| window.focused(cx));
         send(&fake, "r1", "p1", cx);
-        let after = ws.read_with(cx, |ws, _| (ws.active, ws.tabs.len(), ws.tab_mru.clone()));
+        let after = ws.read_with(cx, |ws, _| {
+            (ws.active_of(MAIN_STRIP), ws.tabs.len(), ws.tab_mru.clone())
+        });
         assert_eq!(after.0, before.0, "selection unchanged");
         assert_eq!(after.1, before.1 + 1, "one agent tab");
         assert_eq!(after.2, before.2, "recency unchanged");
@@ -1305,7 +1312,7 @@ mod ui_tests {
         });
         assert_eq!(agents, crate::agents_desk::MAX_TABS);
         assert_eq!(ws.read_with(cx, |ws, _| ws.agents_waiting()), 10);
-        assert_eq!(ws.read_with(cx, |ws, _| ws.active), before.0);
+        assert_eq!(ws.read_with(cx, |ws, _| ws.active_of(MAIN_STRIP)), before.0);
         assert!(
             cx.debug_bounds("tab-agent-waiting-3").is_some()
                 || cx.debug_bounds("tab-agent-waiting-2").is_some()
@@ -2119,7 +2126,7 @@ mod ui_tests {
         cx.run_until_parked();
         assert!(
             ws.read_with(cx, |ws, _| matches!(
-                ws.tabs.get(ws.active),
+                ws.tabs.get(ws.active_of(MAIN_STRIP)),
                 Some(Tab::AgentsPage)
             )),
             "the page is open"

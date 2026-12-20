@@ -126,11 +126,14 @@ impl Workspace {
                 .filter(|id| self.session_password(id).is_some()),
             _ => None,
         };
+        let win = self.strips[self.strip_in(window)].win;
+        self.drop_floating_elsewhere(win, cx);
         // A new menu starts unarmed (Fable B1): the armed state lives in the menu, never beside it.
         self.menu = Some(ContextMenu {
             target,
             at,
             armed: None,
+            win,
         });
         window.focus(&self.menu_focus, cx);
         cx.notify();
@@ -362,8 +365,12 @@ impl Workspace {
     pub(super) fn tab_facts(&self, key: u64, cx: &App) -> Option<Facts> {
         let i = self.tab_index(key)?;
         let tab = &self.tabs[i];
-        let n = self.tabs.len();
-        let is_home = |j: usize| matches!(self.tabs.get(j), Some(Tab::Home));
+        // Close others / left / right and Move left / right are about this tab's window (issue #342): counted in
+        // its strip's own positions.
+        let s = self.strip_of(i);
+        let base = self.strip_start(s);
+        let n = self.strip_range(s).len();
+        let is_home = |j: usize| matches!(self.tabs.get(base + j), Some(Tab::Home));
         let saved = self
             .tab_session(tab)
             .and_then(|id| self.entry_by_id(&id).cloned())
@@ -374,7 +381,7 @@ impl Workspace {
         };
         let mut f = Facts {
             kind: TabKind::Tool,
-            active: i == self.active,
+            active: self.is_shown(i),
             dropped: false,
             duplicate: Ok(()),
             edit,
@@ -385,11 +392,11 @@ impl Workspace {
                 .as_ref()
                 .is_some_and(|e| self.menu_password.as_deref() == Some(e.id.as_str())),
             live_remote: false,
-            others: tab_menu::others(n, i, is_home).len(),
-            left: tab_menu::left_of(n, i, is_home).len(),
-            can_left: tab_menu::step_target(n, i, true, is_home).is_some(),
-            can_right: tab_menu::step_target(n, i, false, is_home).is_some(),
-            right: tab_menu::right_of(n, i, is_home).len(),
+            others: tab_menu::others(n, i - base, is_home).len(),
+            left: tab_menu::left_of(n, i - base, is_home).len(),
+            can_left: tab_menu::step_target(n, i - base, true, is_home).is_some(),
+            can_right: tab_menu::step_target(n, i - base, false, is_home).is_some(),
+            right: tab_menu::right_of(n, i - base, is_home).len(),
             forwards: Vec::new(),
             forwards_waiting: false,
             proxy: None,
@@ -398,6 +405,9 @@ impl Workspace {
             panes: 0,
             join_targets: Vec::new(),
             moves: self.move_blocked().map_or(Ok(()), Err),
+            new_window: self.new_window_blocked(i).map_or(Ok(()), Err),
+            main_window: (self.strip_of(i) != MAIN_STRIP)
+                .then(|| self.window_move_blocked(i).map_or(Ok(()), Err)),
         };
         match tab {
             Tab::Home => return None,
@@ -627,7 +637,7 @@ impl Workspace {
                 self.menu_return = None;
                 self.connect_cold(i, workspaces_view::Why::Asked, window, cx);
             }
-            (Action::Reconnect, Some(_)) => self.reconnect_dropped(cx),
+            (Action::Reconnect, Some(i)) => self.reconnect_dropped(self.strip_of(i), cx),
             (Action::Duplicate, Some(i)) => {
                 self.menu_return = None;
                 self.duplicate_tab(i, window, cx);
@@ -649,15 +659,17 @@ impl Workspace {
                 }
             }
             (Action::OpenFiles, Some(_)) => {
-                if !self.dock_visible(cx) {
+                let s = self.strip_in(window);
+                if !self.dock_visible(s, cx) {
                     // #348: the session's own "Open Files automatically" decides where the panel goes.
-                    let auto = self.active_files_auto();
-                    match self.tabs.get_mut(self.active) {
+                    let auto = self.active_files_auto(s);
+                    let ti = self.active_of(s);
+                    match self.tabs.get_mut(ti) {
                         Some(Tab::Terminal(t)) if auto => t.pane_mut().dock = Some(true),
                         _ => self.files_open = true,
                     }
                 }
-                self.ensure_files(window, cx);
+                self.ensure_files(s, cx);
             }
             (Action::SplitRight, Some(_)) => self.split(Layout::Columns, window, cx),
             (Action::ForwardInfo, Some(_)) => self.give_focus_back(window, cx),
@@ -723,14 +735,23 @@ impl Workspace {
             }
             (Action::CloseOthers, Some(i)) => {
                 self.give_focus_back(window, cx);
-                let n = self.tabs.len();
-                let set = tab_menu::others(n, i, |j| matches!(self.tabs.get(j), Some(Tab::Home)));
+                let set = self.in_strip_of(i, |n, j, h| tab_menu::others(n, j, h));
                 self.request_close(set, window, cx);
             }
             (Action::PaneToTab, Some(i)) => {
                 // Focus goes to the moved pane, not back to what had it before the menu.
                 self.menu_return = None;
                 self.pane_to_new_tab(i, window, cx);
+            }
+            // Focus goes to the moved tab in its new window; this window's to its neighbour (never back to the
+            // moved tab, Fable M4).
+            (Action::ToNewWindow, Some(i)) => {
+                self.menu_return = None;
+                self.move_tab_to_new_window(i, window, cx);
+            }
+            (Action::ToMainWindow, Some(i)) => {
+                self.menu_return = None;
+                self.move_tab_to_main(i, window, cx);
             }
             (Action::JoinInto(n), Some(i)) => {
                 self.menu_return = None;
@@ -751,14 +772,12 @@ impl Workspace {
             }
             (Action::CloseLeft, Some(i)) => {
                 self.give_focus_back(window, cx);
-                let n = self.tabs.len();
-                let set = tab_menu::left_of(n, i, |j| matches!(self.tabs.get(j), Some(Tab::Home)));
+                let set = self.in_strip_of(i, |n, j, h| tab_menu::left_of(n, j, h));
                 self.request_close(set, window, cx);
             }
             (Action::CloseRight, Some(i)) => {
                 self.give_focus_back(window, cx);
-                let n = self.tabs.len();
-                let set = tab_menu::right_of(n, i, |j| matches!(self.tabs.get(j), Some(Tab::Home)));
+                let set = self.in_strip_of(i, |n, j, h| tab_menu::right_of(n, j, h));
                 self.request_close(set, window, cx);
             }
             (Action::NewLocal, _) => {
@@ -1132,6 +1151,10 @@ impl Workspace {
             return;
         }
         if crate::close_sheet::disconnect_asks(&live, &self.sharing_of(i, cx)) {
+            if self.sheet_taken_elsewhere(window, cx) {
+                return;
+            }
+            self.claim_sheet(window);
             self.menu = None;
             self.pending_pane = None;
             self.pending_quit = false;
@@ -1206,15 +1229,16 @@ impl Workspace {
     pub(super) fn confirm_pending(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(tabs) = self.pending_tabs() else {
             self.drop_pending_close();
-            self.activate(self.active, window, cx);
+            self.activate(self.active_in(window), window, cx);
             return;
         };
         self.pending_close = None;
+        self.pending_window = None;
         if std::mem::take(&mut self.pending_disconnect) {
             if let Some(&i) = tabs.first() {
                 self.disconnect_now(i, cx);
             }
-            self.activate(self.active, window, cx);
+            self.activate(self.active_in(window), window, cx);
             return;
         }
         self.close_now(tabs, window, cx);
@@ -1241,25 +1265,49 @@ impl Workspace {
         }
     }
 
+    /// `f(n, i, is_home)` (`tab_menu::others` and the like) over the strip holding tab `i`, in that strip's own
+    /// positions; the result as indices into `tabs`.
+    fn in_strip_of(
+        &self,
+        i: usize,
+        f: impl Fn(usize, usize, &dyn Fn(usize) -> bool) -> Vec<usize>,
+    ) -> Vec<usize> {
+        let r = self.strip_range(self.strip_of(i));
+        if !r.contains(&i) {
+            return Vec::new();
+        }
+        let is_home = |j: usize| matches!(self.tabs.get(r.start + j), Some(Tab::Home));
+        f(r.len(), i - r.start, &is_home)
+            .into_iter()
+            .map(|j| r.start + j)
+            .collect()
+    }
+
     /// Moves the tab at `from` to `to` (owner request 2026-12-01). Only the order changes: sessions, connections,
     /// focus and the active tab stay as they are, and menus and close sheets target tabs by key, so they still mean the
     /// same tab afterwards.
     pub(super) fn move_tab(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
         let n = self.tabs.len();
-        if from >= n || to >= n || from == to {
+        // Inside one window's strip only.
+        if from >= n || to >= n || from == to || self.strip_of(from) != self.strip_of(to) {
             return;
         }
-        self.active = tab_menu::move_item(&mut self.tabs, from, to, self.active);
+        self.move_in_strip(from, to);
         self.tabs_changed(cx);
         cx.notify();
     }
 
     /// Move tab left / right by one place (keyboard, tab menu, palette); never past the pinned Hosts tab.
     pub(super) fn move_tab_step(&mut self, i: usize, left: bool, cx: &mut Context<Self>) {
-        let n = self.tabs.len();
-        let to = tab_menu::step_target(n, i, left, |j| matches!(self.tabs.get(j), Some(Tab::Home)));
+        let r = self.strip_range(self.strip_of(i));
+        if !r.contains(&i) {
+            return;
+        }
+        let to = tab_menu::step_target(r.len(), i - r.start, left, |j| {
+            matches!(self.tabs.get(r.start + j), Some(Tab::Home))
+        });
         if let Some(to) = to {
-            self.move_tab(i, to, cx);
+            self.move_tab(i, r.start + to, cx);
         }
     }
 
@@ -1268,12 +1316,16 @@ impl Workspace {
         let Some(from) = self.tab_index(d.key) else {
             return;
         };
-        let n = self.tabs.len();
-        let to = tab_menu::drop_target(n, from, onto, |j| {
-            matches!(self.tabs.get(j), Some(Tab::Home))
+        // A drop reorders inside the tab's own window (`onto` may be that strip's end).
+        let r = self.strip_range(self.strip_of(from));
+        if onto < r.start || onto > r.end {
+            return;
+        }
+        let to = tab_menu::drop_target(r.len(), from - r.start, onto - r.start, |j| {
+            matches!(self.tabs.get(r.start + j), Some(Tab::Home))
         });
         if let Some(to) = to {
-            self.move_tab(from, to, cx);
+            self.move_tab(from, r.start + to, cx);
         }
     }
 
@@ -1291,7 +1343,7 @@ impl Workspace {
         if !matches!(self.tabs[i], Tab::Terminal(_) | Tab::Rdp(_) | Tab::Cold(_)) {
             return;
         }
-        if i != self.active {
+        if !self.is_shown(i) {
             self.activate(i, window, cx);
         }
         let current = self

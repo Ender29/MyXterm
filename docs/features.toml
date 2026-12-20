@@ -1179,7 +1179,7 @@ name = "Files dock: drag files and folders out to Finder / Explorer / the deskto
 area = "files"
 tier = "P1"
 status = "in_progress"
-test_status = "unit"
+test_status = "partial"
 mobaxterm = "both"
 source = "GitHub issues #369, #326"
 notes = "2026-12-19: design docs/design/FILES_DRAG_OUT.md, Fable review docs/reviews/files/FABLE_FILES_DRAG_OUT_2026-12-19.md. Shared part: dock rows drag out a snapshot (folder, entries, connection binding); a release outside the window shows a notice whose Download to... downloads exactly that snapshot. macOS: file promises (crates/drag-out, NSFilePromiseProvider), written by the normal download into the drop folder. Windows virtual files (PR C) moved to 0.1.6. Not yet checked by hand."
@@ -3811,9 +3811,6 @@ acceptance = '''
 [[feature]]
 id = "TERM-142"
 name = "Edit a multi-line paste on the paste card before it is sent (SecureCRT style)"
-[[feature]]
-id = "TERM-141"
-name = "Text (I-beam) pointer over terminal text and a right-click menu in terminal panes"
 area = "terminal"
 tier = "P1"
 status = "implemented"
@@ -3842,6 +3839,9 @@ acceptance = '''
 1. Move pane to new tab: the pane's session keeps running (no reconnect, scrollback kept) in a new tab right after the old one, which keeps its other panes. [all]
 2. Join into: every pane of the tab joins the target's split; the source tab goes away; nothing reconnects; more than 9 panes is refused with no partial join. [all]
 3. A joined pane never receives multi-input until included; a moved-out pane receives nothing. [all]
+'''
+
+[[feature]]
 id = "TERM-143"
 name = "Fonts folder: font files loaded at start without installing them (portable)"
 area = "terminal"
@@ -3856,6 +3856,14 @@ acceptance = '''
 2. Open the fonts folder creates and opens it in the file manager. [all]
 3. A non-font, a link or an oversized file is left out; the app starts normally. [all]
 '''
+
+[[feature]]
+id = "TERM-141"
+name = "Text (I-beam) pointer over terminal text and a right-click menu in terminal panes"
+area = "terminal"
+tier = "P1"
+status = "implemented"
+test_status = "partial"
 mobaxterm = "both"
 source = "GitHub issue #391 (Ganesh-TNL)"
 notes = "2026-12-19: Settings > Terminal > \"Text pointer over the terminal\" (on by default): the I-beam over the text, the arrow while a program has the mouse, a hand over a link, the arrow over the scrollbar's grab zone. A right click opens the pane's menu (Copy, greyed without a selection; Paste; Find in scrollback; Save output to file; Clear scrollback; Split right; Split down) when \"Paste with the mouse\" gives the right button nothing and no program took the mouse; rows are the palette's commands and run on the pane that was clicked, Paste through the normal paste guard. Ctrl+right-click (Cmd on macOS) and the Menu key (at the text cursor) always open it. The open menu owns the keyboard like the tab menu (Fable M1): arrows/Tab skip greyed rows, Enter/Space run, Escape gives the keyboard back. Tests: terminal_view::mouse_report_tests::a_right_click_asks_for_the_menu_only_when_the_button_is_free, the_pointer_is_text_unless_a_link_a_program_or_the_setting_says_otherwise; workspace::tests::the_pane_menu_rows_are_real_commands; workspace::pane_menu_ui_tests::the_pane_menu_owns_the_keys_and_acts_on_the_clicked_pane. Not verified by hand; PROD paste through the menu is the keyboard-paste path (its guard tests cover it), not tested through the menu itself."
@@ -3864,4 +3872,3 @@ acceptance = '''
 2. With "Paste with the mouse" Off or Middle, a right click opens the menu at the pointer; its rows act on that pane. [all]
 3. With a right-click paste or copy setting, or a program that has the mouse, a right click does what it did before. [all]
 '''
-

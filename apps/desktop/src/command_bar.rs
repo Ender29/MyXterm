@@ -255,8 +255,8 @@ pub(crate) fn files_button(
 impl Workspace {
     /// The focused pane's SSH target as shown to the user (`user@host[:port]`, plus `via jump`), and whether that
     /// pane is PROD; `None` when the active tab isn't a terminal or its focused pane isn't SSH.
-    pub(super) fn focused_ssh_target(&self, cx: &App) -> Option<(String, bool)> {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+    pub(super) fn focused_ssh_target(&self, s: usize, cx: &App) -> Option<(String, bool)> {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             return None;
         };
         let pane = t.pane();
@@ -361,7 +361,8 @@ impl Workspace {
 
         let cmds = crate::palette::commands();
         let find = |id: &str| cmds.iter().find(|c| c.id == id);
-        let term = match self.tabs.get(self.active) {
+        let strip = self.strip_in(window);
+        let term = match self.tabs.get(self.active_of(strip)) {
             Some(Tab::Terminal(t)) => Some(t),
             _ => None,
         };
@@ -456,10 +457,10 @@ impl Workspace {
             // One rule for "can't act now" with the menus and the palette (command_blocked), and its reason is the
             // tooltip (R3 C4). Files (APP_REVIEW_R1 #11) is greyed unless the focused pane is SSH or the panel is
             // open (so it can always be closed); its tooltip names the focused pane's own target.
-            let blocked = self.command_blocked(b.cmd, cx);
-            let dock_open = b.cmd == "a-files" && self.dock_visible(cx);
+            let blocked = self.command_blocked(strip, b.cmd, cx);
+            let dock_open = b.cmd == "a-files" && self.dock_visible(strip, cx);
             let files = (b.cmd == "a-files").then(|| {
-                let target = self.focused_ssh_target(cx);
+                let target = self.focused_ssh_target(strip, cx);
                 files_button(
                     target.as_ref().map(|(l, prod)| (l.as_str(), *prod)),
                     dock_open,
@@ -725,7 +726,13 @@ impl Workspace {
     /// controls), so the tab bar knows how many tabs fit (APP_REVIEW_R1 #6).
     pub(super) fn tab_bar_tail_w(&self, window: &Window) -> f32 {
         let mut w = 8.0 + 4.0; // min width + right padding
-        if !self.bar_pinned {
+        if self.strip_in(window) != MAIN_STRIP {
+            // A detached window has no command bar: its tab bar is its title bar (issue #342, Fable M-6).
+            w += MIN_DRAG - 8.0;
+            if Self::csd(window) {
+                w += self.caption_count(window) as f32 * CAPTION_BTN;
+            }
+        } else if !self.bar_pinned {
             // Without the command bar the tab bar's empty end is the only place to grab the window (BUG-129).
             w += MIN_DRAG - 8.0 + ICON_BTN;
             if Self::csd(window) {
@@ -736,7 +743,11 @@ impl Workspace {
     }
 
     pub(super) fn tab_bar_tail(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let unpinned = !self.bar_pinned;
+        // A detached window has no command bar: the empty end of its tab bar moves the window, and with client-side
+        // decorations it draws the window controls (issue #342, Fable M-6). No ☰: the command bar is the main
+        // window's.
+        let detached = self.strip_in(window) != MAIN_STRIP;
+        let unpinned = !self.bar_pinned || detached;
         div()
             .flex_1()
             .min_w(px(8.0))
@@ -746,8 +757,9 @@ impl Workspace {
                 style.border_l_2().border_color(c(color::ACCENT))
             })
             .on_drop(
-                cx.listener(|ws, d: &super::tab_menu_view::DraggedTab, _, cx| {
-                    let n = ws.tabs.len();
+                cx.listener(|ws, d: &super::tab_menu_view::DraggedTab, window, cx| {
+                    // The end of this window's strip.
+                    let n = ws.strip_range(ws.strip_in(window)).end;
                     ws.drop_tab(d, n, cx);
                 }),
             )
@@ -775,13 +787,15 @@ impl Workspace {
                 cx,
             ))
             .when(unpinned, |d| {
-                d.child(
-                    Self::bar_icon_button("tb-show-bar", "menu", tr!("Menus and commands"), cx)
-                        .when(self.bar_peek, |d| d.bg(c(color::SELECTED)))
-                        .on_click(cx.listener(|_, _, window, cx| {
-                            window.dispatch_action(Box::new(ShowCommandBar), cx)
-                        })),
-                )
+                d.when(!detached, |d| {
+                    d.child(
+                        Self::bar_icon_button("tb-show-bar", "menu", tr!("Menus and commands"), cx)
+                            .when(self.bar_peek, |d| d.bg(c(color::SELECTED)))
+                            .on_click(cx.listener(|_, _, window, cx| {
+                                window.dispatch_action(Box::new(ShowCommandBar), cx)
+                            })),
+                    )
+                })
                 .when(Self::csd(window), |d| {
                     d.child(self.caption_controls(window, cx))
                 })
@@ -850,9 +864,17 @@ impl Workspace {
                     tr!(ctx = "window control", "Close"),
                     true,
                 )
+                .debug_selector(|| "wc-close".into())
                 .on_click(cx.listener(|ws, _, window, cx| {
-                    if ws.request_quit(window, cx) {
-                        cx.quit();
+                    // A detached window's drawn close button is its close button (issue #342, Fable M-6).
+                    let s = ws.strip_in(window);
+                    if s != MAIN_STRIP {
+                        let win = ws.strips[s].win;
+                        if ws.detached_should_close(win, window, cx) {
+                            window.remove_window();
+                        }
+                    } else if ws.request_quit(window, cx) {
+                        quit_app(cx);
                     }
                 })),
             )

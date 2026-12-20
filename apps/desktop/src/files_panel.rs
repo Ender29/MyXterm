@@ -1643,16 +1643,18 @@ impl FilesPanel {
         }
         let (from, items, binding) = (snapshot.dir, snapshot.items, snapshot.binding);
         self.pick_download_dir(
-            Some(Box::new(move |p: &mut Self, dir, cx: &mut Context<Self>| {
-                // The same connection, still ready, and the same engine as when the drag started (SFTP-108 §4.1).
-                match binding.check(cx) {
-                    Err(why) => p.notice = Some(why),
-                    Ok(_) if p.conn == Conn::Ready && !items.is_empty() => {
-                        p.download_items(&from, &items, dir, cx);
+            Some(Box::new(
+                move |p: &mut Self, dir, cx: &mut Context<Self>| {
+                    // The same connection, still ready, and the same engine as when the drag started (SFTP-108 §4.1).
+                    match binding.check(cx) {
+                        Err(why) => p.notice = Some(why),
+                        Ok(_) if p.conn == Conn::Ready && !items.is_empty() => {
+                            p.download_items(&from, &items, dir, cx);
+                        }
+                        Ok(_) => {}
                     }
-                    Ok(_) => {}
-                }
-            })),
+                },
+            )),
             true,
             cx,
         );

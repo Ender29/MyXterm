@@ -141,11 +141,15 @@ impl Workspace {
         key: u64,
         cx: &App,
     ) -> Vec<(u64, String, Result<(), &'static str>)> {
-        let Some(Tab::Terminal(src)) = self.tab_index(key).map(|i| &self.tabs[i]) else {
+        let Some(si) = self.tab_index(key) else {
+            return Vec::new();
+        };
+        let Tab::Terminal(src) = &self.tabs[si] else {
             return Vec::new();
         };
         let n = src.panes.len();
-        self.tabs
+        // Joins stay within one window (issue #342 step 2b: a pane changes window only with its tab).
+        self.tabs[self.strip_range(self.strip_of(si))]
             .iter()
             .filter_map(|t| match t {
                 Tab::Terminal(dst) if dst.uid != key => Some((
@@ -267,29 +271,31 @@ impl Workspace {
             facts.found = true;
             facts.live = !t.panes[pi].view.read(cx).link().is_down();
             facts.queued = self.wsp.queue.holds(t.uid);
-            facts.on_screen = ti == self.active;
+            facts.on_screen = self.is_shown(ti);
         }
         check(facts)
     }
 
     /// Takes pane `id` out of its tab for a move (§2.3 step 3): nothing ends, nothing disconnects, and it leaves
     /// multi-input. A tab left with no pane is retired the way [`Self::join_tab_into`] retires its source: removed and
-    /// forgotten, never closed (so "Reopen closed tab" can't open a second connection to it). `self.active` keeps
+    /// forgotten, never closed (so "Reopen closed tab" can't open a second connection to it). Its window's strip keeps
     /// pointing at the same tab. The caller checked the move ([`Self::move_check`]) in this same update.
     pub(super) fn take_pane(&mut self, id: gpui::EntityId, cx: &mut Context<Self>) -> Option<Pane> {
         let (ti, pi) = self.pane_at(id)?;
         let only = matches!(self.tabs.get(ti), Some(Tab::Terminal(t)) if t.panes.len() == 1);
         let mut pane = if only {
-            let Tab::Terminal(t) = self.tabs.remove(ti) else {
+            // Issue #342: the tab leaves its own window's strip; that strip keeps pointing at the same tab.
+            let s = self.strip_of(ti);
+            let pos = self.active_pos(s);
+            let Tab::Terminal(t) = self.remove_tab(ti) else {
                 return None;
             };
             // `forget_tab` also drops the tab from the bulk-connect queue: safe only because R6 refused a tab that
             // holds a place ([`Self::move_check`]). The retired tab's custom name goes with it.
             self.forget_tab(t.uid);
-            if self.active > ti {
-                self.active -= 1;
+            if pos > ti - self.strip_start(s) {
+                self.set_active_pos(s, pos - 1);
             }
-            self.active = self.active.min(self.tabs.len().saturating_sub(1));
             // An include armed in the retired tab no longer confirms.
             self.disarm(cx);
             t.panes.into_iter().next()?
@@ -325,12 +331,9 @@ impl Workspace {
         // The moved pane leaves multi-input (Fable M3): its new tab's is off, so it receives nothing.
         pane.member = Member::IDLE;
         let tab = TermTab::single(pane, cx);
-        self.tabs.insert(ti + 1, Tab::Terminal(tab));
-        self.sync_member_flags(ti + 1, cx);
-        if self.active > ti {
-            self.active += 1;
-        }
-        self.activate(ti + 1, window, cx);
+        let at = self.insert_tab(self.strip_of(ti), ti + 1, Tab::Terminal(tab));
+        self.sync_member_flags(at, cx);
+        self.activate(at, window, cx);
         self.tabs_changed(cx);
         cx.notify();
     }
@@ -357,7 +360,7 @@ impl Workspace {
         else {
             return;
         };
-        if si == di {
+        if si == di || self.strip_of(si) != self.strip_of(di) {
             return;
         }
         if !join_fits(d.panes.len(), s.panes.len()) {
@@ -367,15 +370,16 @@ impl Workspace {
         }
         // Fable M3: another live session joining a tab with multi-input on must not get typing meant for others.
         let on = d.broadcast != Broadcast::Off;
-        let Tab::Terminal(moved) = self.tabs.remove(si) else {
+        let ss = self.strip_of(si);
+        let pos = self.active_pos(ss);
+        let Tab::Terminal(moved) = self.remove_tab(si) else {
             return;
         };
         self.forget_tab(src);
         let di = if si < di { di - 1 } else { di };
-        if self.active > si {
-            self.active -= 1;
+        if pos > si - self.strip_start(ss) {
+            self.set_active_pos(ss, pos - 1);
         }
-        self.active = self.active.min(self.tabs.len() - 1);
         let first = match self.tabs.get(di) {
             Some(Tab::Terminal(d)) => d.focused.min(d.panes.len() - 1) + 1,
             _ => return,

@@ -57,6 +57,8 @@ mod command_bar;
 mod edit_guard;
 #[path = "env_labels_page.rs"]
 mod env_labels_page;
+#[path = "hub_route.rs"]
+mod hub_route;
 #[path = "import_view.rs"]
 mod import_view;
 #[path = "pane_move.rs"]
@@ -67,8 +69,12 @@ mod pane_split;
 mod settings_page;
 #[path = "sidebar_tree.rs"]
 mod sidebar_tree;
+#[path = "strips.rs"]
+pub(crate) mod strips;
 #[path = "tab_menu_view.rs"]
 mod tab_menu_view;
+#[path = "tab_window.rs"]
+pub(crate) mod tab_window;
 #[path = "term_settings.rs"]
 mod term_settings;
 #[path = "toasts.rs"]
@@ -88,6 +94,7 @@ pub(crate) fn update_view_sheet_cancel() -> ButtonKind {
     update_view::SHEET_CANCEL
 }
 use command_bar::MENU_IDS;
+use strips::MAIN_STRIP;
 
 struct PaletteState {
     input: Entity<TextInput>,
@@ -100,6 +107,8 @@ struct PaletteState {
     /// The session selected when the palette opened: "Edit selected session…" acts on it, the same selection the
     /// menu bar item uses (owner review 2026-11-30: the palette entry did nothing after a sidebar selection).
     session: Option<String>,
+    /// The window it opened in: it is drawn there and its "Open tabs" are the other tabs of that window's strip.
+    win: strips::WinId,
 }
 
 // One palette row (shared with the pure ranking in `palette.rs`, where it is tested).
@@ -643,6 +652,8 @@ struct ContextMenu {
     /// menu, so every way the menu closes or reopens drops it; the next act in the menu, a section change or the
     /// keyboard cursor leaving the row drops it too.
     armed: Option<ProxyArm>,
+    /// The window it is drawn in (Fable M6).
+    win: strips::WinId,
 }
 
 /// A PROD "Open a SOCKS proxy" row pressed once (issue #335).
@@ -664,7 +675,7 @@ struct TabRename {
 }
 
 pub struct Workspace {
-    tabs: Vec<Tab>,
+    tabs: strips::Tabs,
     editor: Option<Entity<SessionEditor>>,
     /// The first press of a two-step multi-input include (PROD / ADMIN), for one tab and one target only
     /// (MULTI_HOST_SPLIT.md §2.4). Replaces a workspace-wide flag that let an arm in one tab include in another.
@@ -677,6 +688,21 @@ pub struct Workspace {
     /// Tabs waiting for "close anyway?" because they hold live sessions, by key (TAB_MENU_R1 M1: resolved when the
     /// sheet is answered, so a tab opened or closed meanwhile never shifts the close onto another tab).
     pending_close: Option<Vec<u64>>,
+    /// Issue #342 (Fable M6): the window whose close sheet, palette or tab menu is open. These are single slots; a
+    /// request for one from another window while it is taken is refused, and the window holding it comes forward.
+    sheet_win: strips::WinId,
+    /// The close sheet asks about closing this detached window (three buttons: Cancel, Move tabs to main window,
+    /// Close), not about tabs.
+    pending_window: Option<strips::WinId>,
+    /// In that sheet, "Move tabs to main window" is the selected button.
+    close_on_move: bool,
+    /// The next detached window's `WinId`.
+    next_win: u64,
+    /// A dialog only the main window shows was open after the last change (`raise_main_for_sheet`).
+    main_sheet_open: bool,
+    /// Issue #342 (Fable M-1): the window the Command history sheet was asked in. It is drawn and has the keyboard
+    /// there, never in another window.
+    history_win: strips::WinId,
     /// The tunnel manager outlives its tab: closing the tab never stops running tunnels.
     tunnels: Option<Entity<TunnelsView>>,
     /// RDP/VNC launcher (SESS-111), created on first use; owns the tunnels it starts.
@@ -810,7 +836,8 @@ pub struct Workspace {
     /// Settings → Terminal (TERM-126): the stored font, size and scheme, and the page's controls.
     term_look: term_settings::TermLook,
     term_ui: term_settings::TermUi,
-    active: usize,
+    /// The tabs of each window, in `tabs` order: the main window's first (issue #342, strips.rs).
+    strips: Vec<strips::Strip>,
     /// A warning or error (stays until dismissed). Confirmations go to `info` and become toasts.
     banner: Option<String>,
     /// A problem with the app's own files found at start (damaged preferences, F-SEC-2): its own bar, which later
@@ -921,6 +948,8 @@ pub struct Workspace {
     geometry: crate::window_geometry::Tracker,
     /// The end-of-run work ran (`shutdown`): once, from whichever comes first, the quit or the last window closing.
     shut_down: bool,
+    /// The main window: hub callbacks run there, never in whichever window drew the hub last (issue #342, M1).
+    main: gpui::AnyWindowHandle,
     _subs: Vec<Subscription>,
 }
 
@@ -1157,12 +1186,15 @@ impl Workspace {
             (import.entries, note)
         };
         let mut ws = Workspace {
-            tabs: Vec::new(),
+            tabs: strips::Tabs::new(),
             editor: None,
             armed: None,
             arm_timer: None,
             mi_all_hitbox: Default::default(),
             pending_close: None,
+            sheet_win: strips::WinId::MAIN,
+            pending_window: None,
+            close_on_move: false,
             pending_quit: false,
             close_refocus: false,
             tunnels: None,
@@ -1236,7 +1268,13 @@ impl Workspace {
             auto: Default::default(),
             term_look: term_settings::TermLook::from_settings(&settings),
             term_ui: term_settings::TermUi::new(cx),
-            active: 0,
+            strips: vec![strips::Strip::new(
+                strips::WinId::MAIN,
+                Some(window.window_handle()),
+            )],
+            next_win: 1,
+            main_sheet_open: false,
+            history_win: strips::WinId::MAIN,
             banner,
             data_notice: settings_notice,
             crash_notice: crate::CRASH_NOTICE.lock().ok().and_then(|mut n| n.take()),
@@ -1336,6 +1374,7 @@ impl Workspace {
             upd_sheet_focus: false,
             geometry: crate::window_geometry::Tracker::new(),
             shut_down: false,
+            main: Self::main_window(window),
             _subs: Vec::new(),
         };
         // Issue #212: the window comes back where it was (written once it has been still for a moment, and at quit).
@@ -1388,7 +1427,8 @@ impl Workspace {
         }
         // BUG-072: every change of the workspace is followed by a look at what the open panes' PROD state derives
         // from (two integers and a pointer); only a change there walks the panes.
-        let sub = cx.observe_self(|ws, cx| ws.sync_safety(cx));
+        // Issue #342 (M1, R4): what used to run while drawing runs after every change instead.
+        let sub = cx.observe_self(|ws, cx| ws.after_change(cx));
         ws._subs.push(sub);
         // An update notice from this start: warnings stay as a banner, "Updated to …" is a toast.
         if let Some(n) = ws.upd.notice.take() {
@@ -1407,6 +1447,8 @@ impl Workspace {
                 None => note,
             });
         }
+        // The app-level Quit asks this workspace (issue #342, Fable M-2).
+        cx.set_global(HubGlobal(cx.weak_entity()));
         // Quit (menu, keys, the drawn close button, "Restart now"): the app's end-of-run work (`shutdown`). A close with
         // the window's own button runs it from the should-close handler below instead (BUG-111).
         let quit = cx.on_app_quit(|ws, cx| {
@@ -1471,13 +1513,8 @@ impl Workspace {
                 ws.closing_window = true;
                 let close = ws.request_quit(window, cx);
                 ws.closing_window = false;
-                if close && cx.windows().len() <= 1 {
-                    ws.shutdown(cx);
-                } else if close {
-                    // Review 3e S11: the window that serves agents closes among several; its requests are cancelled
-                    // and their records flushed now, as the sheet said, not left to drop order.
-                    #[cfg(feature = "agents")]
-                    ws.agents_quit();
+                if close {
+                    ws.main_window_closes(cx);
                 }
                 close
             })
@@ -1485,7 +1522,7 @@ impl Workspace {
         });
         // TERM-126: the terminal font, size and scheme, before the first pane draws.
         ws.apply_terminal_look(cx);
-        ws.tabs.push(Tab::Home);
+        ws.push_tab(MAIN_STRIP, Tab::Home);
         ws.activate(0, window, cx);
         // WS-001: the last session's tabs come back cold (nothing connects; local shells start when looked at).
         if ws.restore_last && !demo {
@@ -1706,7 +1743,10 @@ impl Workspace {
     ) {
         let store = crate::credentials_view::store_name();
         let rx = crate::vault_io::spawn(move || crate::vault_io::read_details_blocking(&ids));
-        cx.spawn_in(window, async move |this, cx| {
+        // Issue #342 (Fable M-5): the session opens in the window it was asked in, or in the main window if that one
+        // closed during the read.
+        let win = self.strips[self.strip_in(window)].win;
+        cx.spawn(async move |this, cx| {
             let timer = cx
                 .background_executor()
                 .timer(crate::vault_io::STORE_TIMEOUT);
@@ -1724,18 +1764,20 @@ impl Workspace {
                     rx.await.ok()
                 }
             };
-            let _ = this.update_in(cx, |ws, window, cx| {
-                ws.banner = match result {
-                    Some(Ok(())) => None,
-                    Some(Err(e)) => Some(tr!(
-                        "\"{name}\": {why}; signing in without it.",
-                        name = entry.name,
-                        why = e
-                    )),
-                    None => Some(format!("\"{}\": {}", entry.name, crate::vault_io::lost())),
-                };
-                open(ws, &entry, window, cx);
-                cx.notify();
+            let _ = this.update(cx, |ws, cx| {
+                ws.in_strip(win, cx, move |ws, window, cx| {
+                    ws.banner = match result {
+                        Some(Ok(())) => None,
+                        Some(Err(e)) => Some(tr!(
+                            "\"{name}\": {why}; signing in without it.",
+                            name = entry.name,
+                            why = e
+                        )),
+                        None => Some(format!("\"{}\": {}", entry.name, crate::vault_io::lost())),
+                    };
+                    open(ws, &entry, window, cx);
+                    cx.notify();
+                })
             });
         })
         .detach();
@@ -1845,8 +1887,11 @@ impl Workspace {
     ) {
         match self.ssh_pane_with(target, session, share, window, cx) {
             Ok(pane) => {
-                self.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
-                self.activate(self.tabs.len() - 1, window, cx);
+                let i = self.push_tab(
+                    self.strip_in(window),
+                    Tab::Terminal(TermTab::single(pane, cx)),
+                );
+                self.activate(i, window, cx);
             }
             Err(e) => {
                 self.banner = Some(platform::start_failed_message(&e, self.open_terminals()));
@@ -2301,7 +2346,7 @@ impl Workspace {
                 myxterm_vnc::engine_path().is_some(),
             ) {
                 VncOpen::Tab => self.open_vnc_tab(entry, window, cx),
-                VncOpen::SystemClient => self.open_in_system_client(entry, false, window, cx),
+                VncOpen::SystemClient => self.open_in_system_client(entry, false, cx),
             }
             return;
         }
@@ -2319,21 +2364,21 @@ impl Workspace {
             // client, which uses the tunnel, opens instead.
             if let Err(m) = crate::rdp_view::tab_supported(entry) {
                 self.info = Some(m);
-                self.open_in_system_client(entry, false, window, cx);
+                self.open_in_system_client(entry, false, cx);
                 return;
             }
             self.open_rdp_tab(entry, window, cx);
             return;
         }
-        self.open_in_system_client(entry, true, window, cx);
+        self.open_in_system_client(entry, true, cx);
     }
 
     /// Opens `entry` in the built-in RDP tab, at the end of the tab bar, and shows it.
     fn open_rdp_tab(&mut self, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) {
         match self.new_rdp_view(entry, window, cx) {
             Ok(view) => {
-                self.tabs.push(Tab::Rdp(view));
-                self.activate(self.tabs.len() - 1, window, cx);
+                let i = self.push_tab(MAIN_STRIP, Tab::Rdp(view));
+                self.activate(i, window, cx);
             }
             Err(m) => {
                 self.banner = Some(m);
@@ -2363,12 +2408,12 @@ impl Workspace {
         // The tunnel session, looked up now and again at every edit (its environment counts: review VNC-TUNNEL-R1 M8).
         let via = self.vnc_via(entry).cloned();
         let view = cx.new(|cx| crate::vnc_view::VncView::new(entry, via.as_ref(), window, cx));
-        let sub = cx.subscribe_in(
+        let sub = self.hub_subscribe(
             &view,
-            window,
+            cx,
             |ws, v, ev: &crate::vnc_view::VncEvent, window, cx| match ev {
                 crate::vnc_view::VncEvent::OpenInSystemClient(e) => {
-                    ws.open_in_system_client(e, false, window, cx)
+                    ws.open_in_system_client(e, false, cx)
                 }
                 crate::vnc_view::VncEvent::EditSession(id) => {
                     ws.open_editor(Some(id.clone()), Vec::new(), window, cx)
@@ -2392,8 +2437,8 @@ impl Workspace {
         );
         self._subs.push(sub);
         self.vnc_ids.insert(view.entity_id(), entry.id.clone());
-        self.tabs.push(Tab::Vnc(view));
-        self.activate(self.tabs.len() - 1, window, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::Vnc(view));
+        self.activate(i, window, cx);
     }
 
     /// The built-in RDP view of `entry`, wired to the workspace; the caller places it in a tab. Creating it moves
@@ -2421,13 +2466,13 @@ impl Workspace {
             self.credential_usage();
         }
         let view = cx.new(|cx| crate::rdp_view::RdpView::new(entry, saved, window, cx));
-        let sub = cx.subscribe_in(
+        let sub = self.hub_subscribe(
             &view,
-            window,
-            |ws, _, ev: &crate::rdp_view::RdpEvent, window, cx| match ev {
+            cx,
+            |ws, _, ev: &crate::rdp_view::RdpEvent, _, cx| match ev {
                 // Asked for from the tab itself: a missing client is reported, never answered with another tab.
                 crate::rdp_view::RdpEvent::OpenInSystemClient(e) => {
-                    ws.open_in_system_client(e, false, window, cx)
+                    ws.open_in_system_client(e, false, cx)
                 }
                 crate::rdp_view::RdpEvent::AssignCredential {
                     session,
@@ -2489,13 +2534,7 @@ impl Workspace {
 
     /// The system client launcher (SESS-111), also the "Open in system client" fallback of an RDP tab.
     /// `tab_fallback`: an RDP session no system client can open comes back as a MyXterm tab.
-    fn open_in_system_client(
-        &mut self,
-        entry: &Entry,
-        tab_fallback: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn open_in_system_client(&mut self, entry: &Entry, tab_fallback: bool, cx: &mut Context<Self>) {
         let via = entry
             .desktop
             .tunnel_via
@@ -2517,9 +2556,9 @@ impl Workspace {
                     cx.notify();
                 });
                 self._subs.push(sub);
-                let sub = cx.subscribe_in(
+                let sub = self.hub_subscribe(
                     &l,
-                    window,
+                    cx,
                     |ws, _, n: &crate::remote_desktop::NoSystemClient, window, cx| {
                         ws.on_no_system_client(n, window, cx)
                     },
@@ -2589,8 +2628,11 @@ impl Workspace {
         match TerminalView::open_stream(spec, identity, cx) {
             Ok(view) => {
                 let pane = self.wire_pane(view, session, window, cx);
-                self.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
-                self.activate(self.tabs.len() - 1, window, cx);
+                let i = self.push_tab(
+                    self.strip_in(window),
+                    Tab::Terminal(TermTab::single(pane, cx)),
+                );
+                self.activate(i, window, cx);
             }
             Err(e) => {
                 self.banner = Some(platform::start_failed_message(&e, self.open_terminals()));
@@ -2621,8 +2663,11 @@ impl Workspace {
     ) {
         match self.new_pane(cmd, identity, session, window, cx) {
             Ok(pane) => {
-                self.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
-                self.activate(self.tabs.len() - 1, window, cx);
+                let i = self.push_tab(
+                    self.strip_in(window),
+                    Tab::Terminal(TermTab::single(pane, cx)),
+                );
+                self.activate(i, window, cx);
             }
             Err(e) => {
                 self.banner = Some(platform::start_failed_message(&e, self.open_terminals()));
@@ -2652,9 +2697,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Pane {
-        let sub = cx.subscribe_in(
+        let sub = self.hub_subscribe(
             &view,
-            window,
+            cx,
             |ws, view, ev: &TerminalEvent, window, cx| match ev {
                 TerminalEvent::TitleChanged => cx.notify(),
                 TerminalEvent::Output => ws.mark_output(view, cx),
@@ -2775,8 +2820,8 @@ impl Workspace {
     }
 
     /// "Open Files automatically" as it applies to the active tab: its focused pane's session, else Settings.
-    fn active_files_auto(&self) -> bool {
-        match self.tabs.get(self.active) {
+    fn active_files_auto(&self, s: usize) -> bool {
+        match self.tabs.get(self.active_of(s)) {
             Some(Tab::Terminal(t)) => self.session_files_auto(t.pane().session.as_deref()),
             _ => self.files_auto,
         }
@@ -2790,8 +2835,8 @@ impl Workspace {
     /// The user acted on the active tab (came to it, moved to another pane of its split, switched the setting):
     /// the automatic Files rule is read for its focused pane now. Besides a pane's opening this is the only place
     /// that writes it, so the dock never appears or disappears behind a running program (BUG-075).
-    fn settle_dock(&mut self, cx: &App) {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+    fn settle_dock(&mut self, s: usize, cx: &App) {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             return;
         };
         let pane = t.pane();
@@ -2803,7 +2848,8 @@ impl Workspace {
             .as_ref()
             .map_or(crate::files_auto::Sftp::None, |f| f.read(cx).sftp());
         let decided = crate::files_auto::decide(sftp, self.had_sftp(pane.session.as_deref()));
-        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(self.active) {
+        let ti = self.active_of(s);
+        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) {
             t.pane_mut().auto_dock = decided;
         }
     }
@@ -2833,9 +2879,9 @@ impl Workspace {
     }
 
     /// What the dock rule knows about the active tab.
-    fn dock_tab(&self) -> crate::files_auto::ActiveTab {
+    fn dock_tab(&self, s: usize) -> crate::files_auto::ActiveTab {
         use crate::files_auto::ActiveTab;
-        match self.tabs.get(self.active) {
+        match self.tabs.get(self.active_of(s)) {
             Some(Tab::Terminal(t)) => ActiveTab::Terminal {
                 choice: t.pane().dock,
                 decided: t.pane().auto_dock,
@@ -2845,17 +2891,17 @@ impl Workspace {
     }
 
     /// SFTP came up on the active pane after its tab opened without the Files column: the status bar says so.
-    fn files_ready(&self, cx: &App) -> bool {
-        let sftp = match self.tabs.get(self.active) {
+    fn files_ready(&self, s: usize, cx: &App) -> bool {
+        let sftp = match self.tabs.get(self.active_of(s)) {
             Some(Tab::Terminal(t)) => t.pane().files.as_ref().map(|f| f.read(cx).sftp()),
             _ => None,
         };
-        sftp.is_some_and(|s| {
+        sftp.is_some_and(|sftp| {
             crate::files_auto::ready_hint(
-                self.active_files_auto(),
+                self.active_files_auto(s),
                 self.files_hidden,
-                self.dock_tab(),
-                s,
+                self.dock_tab(s),
+                sftp,
             )
         })
     }
@@ -2877,32 +2923,35 @@ impl Workspace {
         let weak = view.downgrade();
         match link {
             // Built-in engine: right after the shell opens; nothing if the tab closes or the sign-in fails first.
+            // Not tied to a window (issue #342, Fable M-5): the pane may move, or its window close, meanwhile.
             Some(link) => cx
-                .spawn_in(window, async move |ws, cx| {
+                .spawn(async move |ws, cx| {
                     if link.up().await
                         && let Some(view) = weak.upgrade()
                     {
-                        let _ = ws
-                            .update_in(cx, |ws, window, cx| ws.ensure_files_for(&view, window, cx));
+                        let _ = ws.update(cx, |ws, cx| ws.ensure_files_for(&view, cx));
                     }
                 })
                 .detach(),
             // System ssh: after the first frame; the engine itself waits for the signed-in control master.
-            None => cx.on_next_frame(window, move |ws, window, cx| {
-                if let Some(view) = weak.upgrade() {
-                    ws.ensure_files_for(&view, window, cx);
-                }
-            }),
+            None => {
+                let ws = cx.weak_entity();
+                window.on_next_frame(move |_, cx| {
+                    if let Some(view) = weak.upgrade() {
+                        let _ = ws.update(cx, |ws, cx| ws.ensure_files_for(&view, cx));
+                    }
+                });
+            }
         }
     }
 
     /// Whether the Files dock is shown for the active tab (files_auto::dock_open).
-    fn dock_visible(&self, _cx: &App) -> bool {
+    fn dock_visible(&self, s: usize, _cx: &App) -> bool {
         crate::files_auto::dock_open(
-            self.active_files_auto(),
+            self.active_files_auto(s),
             self.files_open,
             self.files_hidden,
-            self.dock_tab(),
+            self.dock_tab(s),
         )
     }
 
@@ -3059,9 +3108,12 @@ impl Workspace {
         }
     }
 
-    /// [`Self::sync_member_flags`] for the active tab (an arm came or went: only the active tab can hold one).
+    /// [`Self::sync_member_flags`] for the active tab (an arm came or went: only the active tab can hold one). Issue
+    /// #342: each window's active tab, since the arm may have been in any of them.
     fn sync_active_members(&mut self, cx: &mut Context<Self>) {
-        self.sync_member_flags(self.active, cx);
+        for s in 0..self.strips.len() {
+            self.sync_member_flags(self.active_of(s), cx);
+        }
     }
 
     /// Enter or Space while a pane's own multi-input control has the keyboard: that control's press, which must not
@@ -3074,12 +3126,19 @@ impl Workspace {
                 .is_some_and(|v| v.read(cx).multi_input_control_focused(window))
     }
 
-    /// The pane an arm is for (`None` for "Include all" or no arm), in the active tab.
+    /// The pane an arm is for (`None` for "Include all" or no arm), in the active tab (issue #342: the armed tab,
+    /// while its window shows it).
     fn armed_pane(&self) -> Option<Entity<TerminalView>> {
-        let multi_input::Target::Pane(id) = self.armed.as_ref()?.target else {
+        let arm = self.armed.as_ref()?;
+        let multi_input::Target::Pane(id) = arm.target else {
             return None;
         };
-        match self.tabs.get(self.active) {
+        let ti = self
+            .tabs
+            .iter()
+            .position(|t| matches!(t, Tab::Terminal(t) if t.uid == arm.tab))
+            .filter(|&ti| self.is_shown(ti))?;
+        match self.tabs.get(ti) {
             Some(Tab::Terminal(t)) => t
                 .panes
                 .iter()
@@ -3117,6 +3176,34 @@ impl Workspace {
     /// Whether a mouse press is on the armed target's own control (that pane's, or the strip's "Include all"),
     /// hit-tested in the frame on screen: a press on an overlay over it, another control, or with another button is
     /// "another press" (Fable A2 review S1).
+    /// A two-step include is cleared by any mouse press other than on an include control (MULTI_HOST_SPLIT.md
+    /// §2.4): a window-wide listener (only while armed), so a press on an overlay that occludes the workspace counts
+    /// too (Fable A1 review S2), decided at once from where the controls were drawn. Issue #342: every window that
+    /// draws the hub draws it, so a press in any of them clears the arm.
+    fn arm_clear_layer(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
+        self.armed.as_ref()?;
+        let ws = cx.weak_entity();
+        Some(
+            gpui::canvas(
+                |_, _, _| {},
+                move |_, _, window, _| {
+                    window.on_mouse_event(move |ev: &MouseDownEvent, phase, window, cx| {
+                        if phase == gpui::DispatchPhase::Capture {
+                            let _ = ws.update(cx, |ws, cx| {
+                                if !ws.press_on_include_control(ev, window, cx) {
+                                    ws.disarm(cx);
+                                }
+                            });
+                        }
+                    });
+                },
+            )
+            .absolute()
+            .size_0()
+            .into_any_element(),
+        )
+    }
+
     fn press_on_include_control(&self, ev: &MouseDownEvent, window: &Window, cx: &App) -> bool {
         if ev.button != MouseButton::Left {
             return false;
@@ -3142,9 +3229,11 @@ impl Workspace {
         press: multi_input::Press,
         cx: &mut Context<Self>,
     ) {
-        let Some(ti) = self.tab_of_view(view).filter(|ti| *ti == self.active) else {
+        // Issue #342: the tab its window shows.
+        let Some(ti) = self.tab_of_view(view).filter(|&ti| self.is_shown(ti)) else {
             return;
         };
+        let s = self.strip_of(ti);
         let id = view.entity_id().as_u64();
         let (member, moved) = {
             let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) else {
@@ -3166,7 +3255,7 @@ impl Workspace {
         };
         if member {
             if press.single() {
-                self.exclude_pane(id, cx);
+                self.exclude_pane(s, id, cx);
             }
             return;
         }
@@ -3174,6 +3263,7 @@ impl Workspace {
             self.disarm(cx);
         }
         self.include_press(
+            s,
             multi_input::Target::Pane(id),
             press,
             std::time::Instant::now(),
@@ -3185,7 +3275,8 @@ impl Workspace {
     /// one the keyboard goes to the pane's own control, where Enter, then Enter again after half a second, includes
     /// it (MULTI_HOST_SPLIT.md §2.4: never one keyboard act for a guarded host).
     fn palette_include_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+        let s = self.strip_in(window);
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             return;
         };
         let p = t.pane();
@@ -3207,6 +3298,7 @@ impl Workspace {
             return;
         }
         self.include_press(
+            s,
             multi_input::Target::Pane(id),
             multi_input::Press {
                 clicks: 1,
@@ -3271,15 +3363,14 @@ impl Workspace {
     /// Splits the active terminal tab: the new pane opens the same destination. A built-in SSH pane opens a new shell
     /// on the source pane's connection (SESS-106); a system-ssh pane reuses OpenSSH's control socket where it has one.
     fn split(&mut self, layout: Layout, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+        let ti = self.active_in(window);
+        let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
             // R1 S12: on a cold tab the reason is that it isn't connected, not that it isn't a terminal.
-            self.banner = Some(
-                if matches!(self.tabs.get(self.active), Some(Tab::Cold(_))) {
-                    tr!("This tab is not connected: press Connect first, then split it.").to_owned()
-                } else {
-                    tr!("Open a terminal tab first, then split it.").to_owned()
-                },
-            );
+            self.banner = Some(if matches!(self.tabs.get(ti), Some(Tab::Cold(_))) {
+                tr!("This tab is not connected: press Connect first, then split it.").to_owned()
+            } else {
+                tr!("Open a terminal tab first, then split it.").to_owned()
+            });
             cx.notify();
             return;
         };
@@ -3331,11 +3422,11 @@ impl Workspace {
         match made {
             Ok(pane) => {
                 let focus = pane.view.focus_handle(cx);
-                let at = match self.tabs.get(self.active) {
+                let at = match self.tabs.get(ti) {
                     Some(Tab::Terminal(t)) => t.focused + 1,
                     _ => 0,
                 };
-                self.insert_pane(self.active, at, pane, Some(layout), cx);
+                self.insert_pane(ti, at, pane, Some(layout), cx);
                 self.tabs_changed(cx);
                 window.focus(&focus, cx);
                 cx.notify();
@@ -3348,18 +3439,21 @@ impl Workspace {
     }
 
     fn focus_pane(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(self.active) {
+        let s = self.strip_in(window);
+        let ti = self.active_of(s);
+        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) {
             let n = t.panes.len() as isize;
             t.focused = ((t.focused as isize + delta).rem_euclid(n)) as usize;
             let focus = t.pane().view.focus_handle(cx);
             window.focus(&focus, cx);
-            self.settle_dock(cx);
+            self.settle_dock(s, cx);
             cx.notify();
         }
     }
 
-    fn cycle_layout(&mut self, cx: &mut Context<Self>) {
-        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(self.active) {
+    fn cycle_layout(&mut self, s: usize, cx: &mut Context<Self>) {
+        let ti = self.active_of(s);
+        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) {
             t.layout = match t.layout {
                 Layout::Columns => Layout::Rows,
                 Layout::Rows => Layout::Grid,
@@ -3593,6 +3687,7 @@ impl Workspace {
                 .justify_center()
                 .bg(theme::scrim())
                 .occlude()
+                .debug_selector(|| "close-sheet".into())
                 .child(
                     div()
                         .track_focus(&self.close_focus)
@@ -3600,11 +3695,11 @@ impl Workspace {
                         // which moved focus out of the sheet before its key handler saw them (RC1 S7.04: Tab never
                         // reached Close). The sheet takes the actions itself and moves between its two buttons.
                         .on_action(cx.listener(|ws, _: &FocusNextControl, _, cx| {
-                            ws.close_on_confirm = !ws.close_on_confirm;
+                            ws.close_sheet_step(false);
                             cx.notify();
                         }))
                         .on_action(cx.listener(|ws, _: &FocusPrevControl, _, cx| {
-                            ws.close_on_confirm = !ws.close_on_confirm;
+                            ws.close_sheet_step(true);
                             cx.notify();
                         }))
                         .on_key_down(cx.listener(move |ws, ev: &KeyDownEvent, window, cx| {
@@ -3616,21 +3711,28 @@ impl Workspace {
                                     ws.pending_disconnect = false;
                                     ws.pending_quit = false;
                                     ws.pending_pane = None;
-                                    ws.activate(ws.active, window, cx);
+                                    ws.pending_window = None;
+                                    ws.activate(ws.active_in(window), window, cx);
                                 }
                                 "tab" | "left" | "right" => {
-                                    ws.close_on_confirm = !ws.close_on_confirm;
+                                    let back = ev.keystroke.key == "left"
+                                        || (ev.keystroke.key == "tab"
+                                            && ev.keystroke.modifiers.shift);
+                                    ws.close_sheet_step(back);
                                     cx.notify();
                                 }
                                 "enter" | "space" => {
-                                    if ws.close_on_confirm {
+                                    if ws.close_on_move {
+                                        ws.close_sheet_move(window, cx);
+                                    } else if ws.close_on_confirm {
                                         ws.confirm_pending(window, cx);
                                     } else {
                                         ws.pending_close = None;
                                         ws.pending_disconnect = false;
                                         ws.pending_quit = false;
                                         ws.pending_pane = None;
-                                        ws.activate(ws.active, window, cx);
+                                        ws.pending_window = None;
+                                        ws.activate(ws.active_in(window), window, cx);
                                     }
                                 }
                                 _ => return,
@@ -3777,17 +3879,38 @@ impl Workspace {
                                         crate::close_sheet::cancel_button(),
                                         false,
                                     )
-                                    .when(!self.close_on_confirm, |d| d.shadow(theme::focus_ring()))
+                                    .when(!self.close_on_confirm && !self.close_on_move, |d| {
+                                        d.shadow(theme::focus_ring())
+                                    })
                                     .on_click(cx.listener(
                                         |ws, _, window, cx| {
                                             ws.pending_close = None;
                                             ws.pending_disconnect = false;
                                             ws.pending_quit = false;
                                             ws.pending_pane = None;
-                                            ws.activate(ws.active, window, cx);
+                                            ws.pending_window = None;
+                                            ws.activate(ws.active_in(window), window, cx);
                                         },
                                     )),
                                 )
+                                // Issue #342: closing a detached window can also keep its sessions in the main window.
+                                .when(self.pending_window.is_some(), |d| {
+                                    d.child(
+                                        Self::button(
+                                            "close-move",
+                                            "desktop",
+                                            crate::close_sheet::move_to_main_button(),
+                                            false,
+                                        )
+                                        .debug_selector(|| "close-move".into())
+                                        .when(self.close_on_move, |d| d.shadow(theme::focus_ring()))
+                                        .on_click(
+                                            cx.listener(|ws, _, window, cx| {
+                                                ws.close_sheet_move(window, cx)
+                                            }),
+                                        ),
+                                    )
+                                })
                                 .child(
                                     Self::button_kind(
                                         "close-confirm",
@@ -3826,14 +3949,15 @@ impl Workspace {
         }
     }
 
-    fn toggle_broadcast(&mut self, cx: &mut Context<Self>) {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+    fn toggle_broadcast(&mut self, s: usize, cx: &mut Context<Self>) {
+        let ti = self.active_of(s);
+        let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
             return;
         };
         if t.broadcast == Broadcast::On {
-            self.stop_multi_input(self.active, cx);
+            self.stop_multi_input(ti, cx);
         } else {
-            self.start_multi_input(self.active, cx);
+            self.start_multi_input(ti, cx);
         }
     }
 
@@ -3893,13 +4017,14 @@ impl Workspace {
     /// or mouse press, a tab switch or the 10 s timer clears the arm.
     fn include_press(
         &mut self,
+        s: usize,
         target: multi_input::Target,
         press: multi_input::Press,
         now: std::time::Instant,
         cx: &mut Context<Self>,
     ) {
         use multi_input::{Confirm, Target};
-        let ti = self.active;
+        let ti = self.active_of(s);
         let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
             return;
         };
@@ -4018,8 +4143,8 @@ impl Workspace {
     }
 
     /// Exclude one pane of the active tab: one act, never asked; it stays out until included again.
-    fn exclude_pane(&mut self, id: u64, cx: &mut Context<Self>) {
-        let ti = self.active;
+    fn exclude_pane(&mut self, s: usize, id: u64, cx: &mut Context<Self>) {
+        let ti = self.active_of(s);
         if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti)
             && let Some(p) = t
                 .panes
@@ -4035,8 +4160,8 @@ impl Workspace {
 
     /// "PROD included · exclude": every member of the active tab that is PROD or ADMIN goes out for its class (so
     /// "Include all" can bring it back with two presses).
-    fn exclude_guarded(&mut self, cx: &mut Context<Self>) {
-        let ti = self.active;
+    fn exclude_guarded(&mut self, s: usize, cx: &mut Context<Self>) {
+        let ti = self.active_of(s);
         let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
             return;
         };
@@ -4064,7 +4189,7 @@ impl Workspace {
         ) else {
             return;
         };
-        if ti != self.active && self.new_output.insert(self.tabs[ti].key()) {
+        if !self.is_shown(ti) && self.new_output.insert(self.tabs[ti].key()) {
             cx.notify();
         }
     }
@@ -4073,9 +4198,10 @@ impl Workspace {
     /// close, a new tab, a drag): the shown tab's panes don't watch and its mark goes; every other terminal tab's panes
     /// watch. Writes only what changed, so a frame with nothing new costs a read per pane.
     fn sync_output_watch(&mut self, cx: &mut Context<Self>) {
-        let shown = self.tabs.get(self.active).map(Tab::key);
-        if let Some(k) = shown {
-            self.new_output.remove(&k);
+        for s in 0..self.strips.len() {
+            if let Some(k) = self.tabs.get(self.active_of(s)).map(Tab::key) {
+                self.new_output.remove(&k);
+            }
         }
         if !self.new_output.is_empty() {
             // Closed tabs lose their mark (no allocation: a few marks, each checked against the open tabs).
@@ -4087,7 +4213,7 @@ impl Workspace {
             let Tab::Terminal(t) = tab else {
                 continue;
             };
-            let watch = i != self.active;
+            let watch = !self.is_shown(i);
             for p in &t.panes {
                 // Arming only from Off: a fired pane stays fired until shown (one event per background stay).
                 if p.view.read(cx).output_watch_off() == watch {
@@ -4115,7 +4241,7 @@ impl Workspace {
                 // Dropping the pane ends its session (issue #342: a move takes the same path and keeps it).
                 drop(self.remove_pane(ti, pi, cx));
             }
-            if ti == self.active {
+            if self.is_shown(ti) {
                 self.activate(ti, window, cx);
             }
             // The closed pane may have been the one keeping its tab's place in the bulk-connect queue: no pane event
@@ -4151,7 +4277,7 @@ impl Workspace {
     }
 
     fn refocus_active(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        match self.tabs.get(self.active) {
+        match self.tabs.get(self.active_in(window)) {
             Some(Tab::Terminal(t)) => window.focus(&t.pane().view.focus_handle(cx), cx),
             Some(Tab::Home) => window.focus(&self.home_focus, cx),
             Some(Tab::Credentials(v)) => window.focus(&v.focus_handle(cx), cx),
@@ -4167,7 +4293,16 @@ impl Workspace {
             Some(Tab::Web(v)) => window.focus(&v.focus_handle(cx), cx),
             Some(Tab::Cold(t)) => window.focus(&t.default_focus(), cx),
             Some(Tab::Workspaces) => window.focus(&self.wsp.page_focus, cx),
-            _ => window.focus(&self.focus, cx),
+            _ => window.focus(&self.root_focus(window), cx),
+        }
+    }
+
+    /// Where `window`'s keyboard rests when no tab content has it: the main window's root, or a detached window's.
+    fn root_focus(&self, window: &Window) -> FocusHandle {
+        let s = self.strip_in(window);
+        match &self.strips[s].focus {
+            Some(f) if s != MAIN_STRIP => f.clone(),
+            _ => self.focus.clone(),
         }
     }
 
@@ -4175,21 +4310,49 @@ impl Workspace {
         if i >= self.tabs.len() {
             return;
         }
+        // Issue #342: a tab shown by another window is activated in that window, which comes forward when the user
+        // acted in this one (the window in front). A window still opening shows it when it opens.
+        let s = self.strip_of(i);
+        let here = self.strip_of_handle(window.window_handle());
+        if here.is_some_and(|h| h != s) || (here.is_none() && s != MAIN_STRIP) {
+            if self.strips[s].handle.is_none() {
+                self.set_active(s, i);
+                return;
+            }
+            let key = self.tabs[i].key();
+            let raise = window.is_window_active();
+            self.in_strip(self.strips[s].win, cx, move |ws, window, cx| {
+                if let Some(i) = ws.tab_index(key) {
+                    ws.activate(i, window, cx);
+                    if raise {
+                        window.activate_window();
+                    }
+                }
+            });
+            return;
+        }
         // Switching tabs dismisses floating UI: otherwise the palette could stay on screen with keyboard focus
-        // already on the new tab, so Esc no longer reached it (found in the phase A pass).
-        self.palette = None;
-        self.menu = None;
+        // already on the new tab, so Esc no longer reached it (found in the phase A pass). Only this window's: a
+        // palette or menu open in another window keeps that window's keyboard (issue #342, Fable M-2).
+        let here = self.strips[s].win;
+        if self.palette.as_ref().is_some_and(|p| p.win == here) {
+            self.palette = None;
+        }
+        if self.menu.as_ref().is_some_and(|m| m.win == here) {
+            self.menu = None;
+        }
         // The Add grant sheet belongs to the AI agents page: leaving the page closes it, so nothing typed can reach a
-        // tab behind its scrim (step-3d-2 review S5).
+        // tab behind its scrim (step-3d-2 review S5). The page lives in the main window only (issue #342): a tab
+        // switch in a detached window leaves it as it is.
         #[cfg(feature = "agents")]
-        if !matches!(self.tabs[i], Tab::AgentsPage) {
+        if s == MAIN_STRIP && !matches!(self.tabs[i], Tab::AgentsPage) {
             self.agents.page.draft = None;
         }
         // A two-step include armed in one tab never confirms in another (MULTI_HOST_SPLIT.md §2.4).
-        if self.active != i {
+        if self.active_of(s) != i {
             self.disarm(cx);
         }
-        self.active = i;
+        self.set_active(s, i);
         // A session edited to PROD since this cold tab was restored: the card starts on its body, not Connect.
         self.refresh_cold_gate(i);
         let key = self.tabs[i].key();
@@ -4199,9 +4362,9 @@ impl Workspace {
         // Focus set by activation is automatic, not keyboard navigation (R3 C5).
         self.tab_nav = false;
         // Coming to a tab is when the Files dock follows what SFTP answered meanwhile (BUG-075).
-        self.settle_dock(cx);
-        if self.dock_visible(cx) {
-            self.ensure_files(window, cx);
+        self.settle_dock(s, cx);
+        if self.dock_visible(s, cx) {
+            self.ensure_files(s, cx);
         }
         match &self.tabs[i] {
             Tab::Terminal(t) => window.focus(&t.pane().view.focus_handle(cx), cx),
@@ -4232,11 +4395,14 @@ impl Workspace {
             Tab::Cold(t) => window.focus(&t.default_focus(), cx),
             Tab::Home => window.focus(&self.home_focus, cx),
         }
-        // Hidden RDP tabs draw nothing and ask their server to stop sending (RDP_EMBED_R1 Q4, P-10).
+        // Hidden RDP tabs draw nothing and ask their server to stop sending (RDP_EMBED_R1 Q4, P-10). Only this
+        // window's: another window shows its own active tab.
+        let range = self.strip_range(s);
         let rdp: Vec<(usize, Entity<crate::rdp_view::RdpView>)> = self
             .tabs
             .iter()
             .enumerate()
+            .filter(|(j, _)| range.contains(j))
             .filter_map(|(j, t)| match t {
                 Tab::Rdp(v) => Some((j, v.clone())),
                 _ => None,
@@ -4250,6 +4416,7 @@ impl Workspace {
             .tabs
             .iter()
             .enumerate()
+            .filter(|(j, _)| range.contains(j))
             .filter_map(|(j, t)| match t {
                 Tab::Vnc(v) => Some((j, v.clone())),
                 _ => None,
@@ -4267,21 +4434,16 @@ impl Workspace {
     }
 
     /// Creates the active SSH tab's Files panel on first use (bound to that tab's host for its lifetime).
-    fn ensure_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(Tab::Terminal(t)) = self.tabs.get(self.active) {
+    fn ensure_files(&mut self, s: usize, cx: &mut Context<Self>) {
+        if let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) {
             let view = t.pane().view.clone();
-            self.ensure_files_for(&view, window, cx);
+            self.ensure_files_for(&view, cx);
         }
     }
 
     /// Creates the Files panel of the pane showing `view` (any tab) if it has none yet. Built-in-engine panes open
     /// SFTP on their own connection (link), system ssh panes through the control master.
-    fn ensure_files_for(
-        &mut self,
-        view: &Entity<TerminalView>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn ensure_files_for(&mut self, view: &Entity<TerminalView>, cx: &mut Context<Self>) {
         let Some(ti) = self
             .tabs
             .iter()
@@ -4330,7 +4492,7 @@ impl Workspace {
             panel
         });
         pane.files = Some(panel.clone());
-        self.wire_files(view, &panel, window, cx);
+        self.wire_files(view, &panel, cx);
         cx.notify();
     }
 
@@ -4340,7 +4502,6 @@ impl Workspace {
         &mut self,
         view: &Entity<TerminalView>,
         panel: &Entity<FilesPanel>,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let weak = panel.downgrade();
@@ -4356,9 +4517,9 @@ impl Workspace {
                 }
             }));
         let source = view.downgrade();
-        self._subs.push(cx.subscribe_in(
+        let sub = self.hub_subscribe(
             panel,
-            window,
+            cx,
             move |ws, _, ev: &FilesEvent, window, cx| match ev {
                 FilesEvent::OpenTerminalHere(dir) => {
                     if let Some(view) = source.upgrade() {
@@ -4373,7 +4534,8 @@ impl Workspace {
                     }
                 }
             },
-        ));
+        );
+        self._subs.push(sub);
     }
 
     /// "Open in Commander" (SFTP-005): a Commander tab over the SFTP connection of the SSH pane showing `view`, bound
@@ -4428,18 +4590,20 @@ impl Workspace {
         }
         let weak = view.downgrade();
         let commander = cx.new(|cx| CommanderView::new(fc, weak, title, cx));
-        // Right after its SSH tab, so the pair stays together in the tab bar.
-        let at = (ti + 1).min(self.tabs.len());
-        self.tabs.insert(at, Tab::Commander(commander));
-        if self.active >= at {
-            self.active += 1;
-        }
+        // Right after its SSH tab, so the pair stays together in the tab bar. A detached window holds terminal tabs
+        // only (issue #342 step 2b): from there Commander opens at the end of the main window's tabs.
+        let s = self.strip_of(ti);
+        let at = if s == MAIN_STRIP {
+            self.insert_tab(s, ti + 1, Tab::Commander(commander))
+        } else {
+            self.push_tab(MAIN_STRIP, Tab::Commander(commander))
+        };
         self.activate(at, window, cx);
     }
 
     /// The palette / menu command: the active tab's focused SSH pane.
     fn open_commander(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        match self.tabs.get(self.active) {
+        match self.tabs.get(self.active_in(window)) {
             Some(Tab::Terminal(t)) => {
                 let view = t.pane().view.clone();
                 self.open_commander_for(&view, window, cx);
@@ -4514,8 +4678,8 @@ impl Workspace {
         }
     }
 
-    fn files_dock(&self, cx: &App) -> gpui::AnyElement {
-        match self.tabs.get(self.active) {
+    fn files_dock(&self, s: usize, cx: &App) -> gpui::AnyElement {
+        match self.tabs.get(self.active_of(s)) {
             Some(Tab::Terminal(t)) if t.pane().files.is_some() => t
                 .pane()
                 .files
@@ -4633,7 +4797,8 @@ impl Workspace {
         }
         if !self.close_asks(&tabs, cx) {
             self.close_now(tabs, window, cx);
-        } else {
+        } else if !self.sheet_taken_elsewhere(window, cx) {
+            self.claim_sheet(window);
             self.menu = None;
             self.pending_disconnect = false;
             self.pending_close = Some(self.keys_of(&tabs));
@@ -4694,6 +4859,7 @@ impl Workspace {
         self.pending_disconnect = false;
         self.pending_quit = false;
         self.pending_pane = None;
+        self.pending_window = None;
     }
 
     fn close_now(&mut self, mut tabs: Vec<usize>, window: &mut Window, cx: &mut Context<Self>) {
@@ -4702,31 +4868,37 @@ impl Workspace {
             return;
         }
         if std::mem::take(&mut self.pending_quit) {
-            cx.quit();
+            quit_app(cx);
             return;
         }
         tabs.sort_unstable();
         tabs.dedup();
+        // The window the close was asked in shows its next tab (a close covers one window's tabs).
+        let shown = self.strip_in(window);
         for &i in tabs.iter().rev() {
             if i < self.tabs.len() {
                 self.remember_closed_tab(i, cx);
-                let gone = self.tabs.remove(i);
+                let s = self.strip_of(i);
+                let gone = self.remove_tab(i);
                 self.forget_tab(gone.key());
                 #[cfg(feature = "agents")]
                 self.agents_tab_closed(&gone, cx);
-                if self.active > i {
-                    self.active -= 1;
+                let pos = self.active_pos(s);
+                if pos > i - self.strip_start(s) {
+                    self.set_active_pos(s, pos - 1);
                 }
             }
         }
         if self.tabs.is_empty() {
-            cx.quit();
+            quit_app(cx);
             return;
         }
-        let next = self.active.min(self.tabs.len() - 1);
+        let next = self.active_of(shown);
         self.activate(next, window, cx);
         // A closed tab may have held a place in the bulk-connect queue.
         self.queue_event(window, cx);
+        // The tab list changed (a detached window left without tabs closes after this change).
+        cx.notify();
     }
 
     /// A closed tab's custom title, pill position, rename and menu go with it.
@@ -4760,18 +4932,21 @@ impl Workspace {
             return;
         }
         self.remember_closed_tab(i, cx);
-        let gone = self.tabs.remove(i);
+        let s = self.strip_of(i);
+        let gone = self.remove_tab(i);
         self.forget_tab(gone.key());
         #[cfg(feature = "agents")]
         self.agents_tab_closed(&gone, cx);
         if self.tabs.is_empty() {
-            cx.quit(); // last tab closed: quit, like closing the last window
+            quit_app(cx); // last tab closed: quit, like closing the last window
             return;
         }
-        let next = self.active.min(self.tabs.len() - 1);
+        let next = self.active_of(s);
         self.activate(next, window, cx);
         // A closed tab may have held a place in the bulk-connect queue.
         self.queue_event(window, cx);
+        // The tab list changed (a detached window left without tabs closes after this change).
+        cx.notify();
     }
 
     /// credential id → number of saved sessions using it (shown in the Credentials tab).
@@ -4816,8 +4991,8 @@ impl Workspace {
             return;
         }
         let view = cx.new(|cx| CredentialsView::new(usage, cx));
-        self.tabs.push(Tab::Credentials(view));
-        self.activate(self.tabs.len() - 1, window, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::Credentials(view));
+        self.activate(i, window, cx);
     }
 
     fn session_snapshot(&self) -> Vec<Entry> {
@@ -4867,8 +5042,8 @@ impl Workspace {
             self.activate(i, window, cx);
             return;
         }
-        self.tabs.push(Tab::Tunnels(view));
-        self.activate(self.tabs.len() - 1, window, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::Tunnels(view));
+        self.activate(i, window, cx);
     }
 
     /// The sessions the sidebar selection stands for: selected sessions, then every session in selected folders
@@ -4919,15 +5094,15 @@ impl Workspace {
                 .and_then(|w| w.read(cx).log_settings.root())
         });
         let view = cx.new(|cx| RunOnView::new(ids, sessions, log_root, cx));
-        self.tabs.push(Tab::RunOn(view));
-        self.activate(self.tabs.len() - 1, window, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::RunOn(view));
+        self.activate(i, window, cx);
     }
 
     /// Network tools (TOOL-001): one tab; its target is prefilled with the active SSH tab's host, else the selected
     /// session's host. Opening it never runs anything.
     fn open_nettools(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
-        let host = match self.tabs.get(self.active) {
+        let host = match self.tabs.get(self.active_in(window)) {
             Some(Tab::Terminal(t)) => match t.pane().view.read(cx).identity() {
                 Identity::Ssh(s) => Some(s.host.clone()),
                 Identity::Telnet { host, .. } => Some(host.clone()),
@@ -4948,8 +5123,8 @@ impl Workspace {
             return;
         }
         let view = cx.new(|cx| NettoolsView::new(host, cx));
-        self.tabs.push(Tab::NetTools(view));
-        self.activate(self.tabs.len() - 1, window, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::NetTools(view));
+        self.activate(i, window, cx);
     }
 
     /// SSH keys, agent and known hosts (SSH-014): one tab. Opening it reads ~/.ssh and known_hosts off the UI thread and
@@ -4967,8 +5142,8 @@ impl Workspace {
                 .unwrap_or_default()
         });
         let view = cx.new(|cx| KeysView::new(targets, cx));
-        self.tabs.push(Tab::Keys(view));
-        self.activate(self.tabs.len() - 1, window, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::Keys(view));
+        self.activate(i, window, cx);
     }
 
     /// Open SSH panes on the built-in engine that are signed in: where a public key can be deployed over the pane's own
@@ -5002,8 +5177,8 @@ impl Workspace {
             return;
         }
         let view = cx.new(|_| AboutView::new());
-        self.tabs.push(Tab::About(view));
-        self.activate(self.tabs.len() - 1, window, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::About(view));
+        self.activate(i, window, cx);
     }
 
     fn save_target(&mut self, t: &SshTarget) -> Result<String, String> {
@@ -5074,7 +5249,7 @@ impl Workspace {
         match k.key.as_str() {
             "escape" => {
                 if self.filter.is_empty() {
-                    self.activate(self.active, window, cx);
+                    self.activate(self.active_in(window), window, cx);
                 } else {
                     self.set_filter(String::new(), cx);
                 }
@@ -5457,11 +5632,11 @@ impl Workspace {
     }
 
     /// Open tabs for the palette: all but the current one and Hosts, with their recency.
-    fn palette_tabs(&self, cx: &App) -> Vec<crate::palette::TabRow> {
+    fn palette_tabs(&self, s: usize, cx: &App) -> Vec<crate::palette::TabRow> {
         self.tabs
             .iter()
             .enumerate()
-            .filter(|(i, t)| *i != self.active && !matches!(t, Tab::Home))
+            .filter(|(i, t)| *i != self.active_of(s) && !matches!(t, Tab::Home))
             .map(|(i, t)| crate::palette::TabRow {
                 index: i,
                 title: self.tab_label(t, cx),
@@ -5646,13 +5821,23 @@ impl Workspace {
             .child(list)
     }
 
-    fn tab_bar(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn tab_bar(&self, s: usize, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         // DES-007 §5.3: inset pills, 4 px apart, no accent line. R3 T5: a 1 × 14 divider in the gap between two
         // inactive, unhovered tabs, so fixed-width inactive tabs still read as separate targets.
         let dark = theme::theme() == theme::Theme::Dark;
-        let n_tabs = self.tabs.len();
-        // Refilled by the drawn pills' prepaint: a tab that moved into the overflow list has no position.
-        self.tab_bounds.borrow_mut().clear();
+        // This window's tabs (issue #342): indices below are into `tabs`; `parts` and `mins` count from `base`.
+        let range = self.strip_range(s);
+        let base = range.start;
+        let n_tabs = range.len();
+        let active_tab = self.active_of(s);
+        // Refilled by the drawn pills' prepaint: a tab that moved into the overflow list has no position. Only this
+        // window's pills: another window's are drawn by its own frame.
+        {
+            let strip: Vec<u64> = self.tabs[range.clone()].iter().map(Tab::key).collect();
+            self.tab_bounds
+                .borrow_mut()
+                .retain(|k, _| !strip.contains(k));
+        }
         let mut bar = div()
             .h(px(size::TAB_BAR))
             .flex_none()
@@ -5668,8 +5853,7 @@ impl Workspace {
         let size = crate::tab_overflow::tab_size(self.tab_width);
         // What each pill shows besides its title, and so the least it is drawn in (BUG-146): its badges whole, the
         // title ellipsized. The Hosts tab has its own fixed width.
-        let parts: Vec<Option<crate::tab_fit::Parts>> = self
-            .tabs
+        let parts: Vec<Option<crate::tab_fit::Parts>> = self.tabs[range.clone()]
             .iter()
             .map(|tab| {
                 // Multi-input on: the pill's glyph and how many panes receive (findable from other tabs).
@@ -5739,16 +5923,24 @@ impl Workspace {
             } else {
                 self.top_inset().max(4.0)
             };
-            let home = self.tabs.iter().position(|t| matches!(t, Tab::Home));
+            let home = self.tabs[range.clone()]
+                .iter()
+                .position(|t| matches!(t, Tab::Home));
             let fixed = lead
                 + home.map_or(0.0, |_| ov::HOME_W + ov::TAB_GAP)
                 + ov::NEW_TAB_W
                 + ov::PLUS_MENU_W
                 + self.tab_bar_tail_w(window);
-            ov::plan(&mins, home, self.active, avail, fixed)
+            ov::plan(&mins, home, active_tab.saturating_sub(base), avail, fixed)
                 .unwrap_or_else(|| (0..n_tabs).collect())
+                .into_iter()
+                .map(|l| l + base)
+                .collect()
         };
-        let open_tabs = self.tabs.iter().filter(|t| !matches!(t, Tab::Home)).count();
+        let open_tabs = self.tabs[range.clone()]
+            .iter()
+            .filter(|t| !matches!(t, Tab::Home))
+            .count();
         let shown_tabs = order
             .iter()
             .filter(|i| !matches!(self.tabs.get(**i), Some(Tab::Home)))
@@ -5759,8 +5951,8 @@ impl Workspace {
                 continue;
             };
             let next = order.get(k + 1).copied();
-            let active = i == self.active;
-            let part = parts.get(i).copied().flatten();
+            let active = i == active_tab;
+            let part = parts.get(i - base).copied().flatten();
             let exited = part.is_some_and(|p| p.exited);
             let home = matches!(tab, Tab::Home);
             let waiting = part.is_some_and(|p| p.waiting);
@@ -5769,7 +5961,7 @@ impl Workspace {
             let prod = part.is_some_and(|p| p.prod != crate::tab_fit::Prod::No);
             let admin = part.is_some_and(|p| p.admin);
             let multi = part.and_then(|p| p.multi);
-            let min_w = mins.get(i).copied().unwrap_or(size.min);
+            let min_w = mins.get(i - base).copied().unwrap_or(size.min);
             let key = tab.key();
             // Output since this background tab was last shown (issue #322): a brighter title in medium weight and an
             // accent dot on its icon; neither changes the pill's width, so no tab moves when output arrives.
@@ -6100,7 +6292,7 @@ impl Workspace {
             bar = bar.child(t);
             // The 4 px gap after this tab; between two tabs it carries the divider, which hides while either tab is
             // active or hovered (each level of the slot hides on one neighbour's hover).
-            let next_active = next == Some(self.active);
+            let next_active = next == Some(active_tab);
             let divider = next.is_some() && !active && !next_active;
             bar = bar.child(
                 div()
@@ -6278,7 +6470,7 @@ impl Workspace {
         if self.agents_enabled {
             left = left.child(self.agents_plate(cx));
         }
-        match self.tabs.get(self.active) {
+        match self.tabs.get(self.active_in(window)) {
             Some(Tab::Terminal(t)) => {
                 let v = t.pane().view.read(cx);
                 let (cols, rows) = v.grid_size();
@@ -6409,7 +6601,7 @@ impl Workspace {
             .children(update)
             .when(self.main_width(window, cx) >= 760.0, |d| {
                 // A selected host on Hosts: the keys for it, with "Connect to PROD" said out loud (R2 S1).
-                let sel = matches!(self.tabs.get(self.active), Some(Tab::Home))
+                let sel = matches!(self.tabs.get(self.active_in(window)), Some(Tab::Home))
                     .then(|| {
                         self.selected
                             .as_deref()
@@ -6462,7 +6654,7 @@ impl Workspace {
                             crate::platform::keys(&["⌘", "⇧", "L"], &["Ctrl", "⇧", "L"]), // l10n: not-ui key names
                             // SFTP came up after this tab opened without the Files column: said here, in a row
                             // that never changes size; the dock itself waits for the user (BUG-075).
-                            if self.files_ready(cx) {
+                            if self.files_ready(self.strip_in(window), cx) {
                                 tr!("Files ready")
                             } else {
                                 tr!(ctx = "status bar hint", "Files")
@@ -6480,121 +6672,15 @@ impl Workspace {
         } else {
             0.0
         };
-        vw - side - crate::files_auto::dock_width(vw, self.dock_visible(cx))
+        vw - side - crate::files_auto::dock_width(vw, self.dock_visible(self.strip_in(window), cx))
     }
 }
 
-impl Render for Workspace {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_output_watch(cx);
-        static TRACED: std::sync::Once = std::sync::Once::new();
-        TRACED.call_once(|| {
-            if std::env::var_os("MYXTERM_TRACE_STARTUP").is_some()
-                && let Some(t0) = crate::STARTED.get()
-            {
-                eprintln!("startup: first render in {:?}", t0.elapsed()); // l10n: not-ui stderr log
-            }
-        });
-        // A divider drag that ended where no handler saw the mouse up (or whose tab went away) still settles.
-        if self.split_drag.is_some() && !cx.has_active_drag() {
-            self.settle_split_drag(cx);
-        }
-        if let Some(text) = self.info.take() {
-            self.push_toast(text, cx);
-        }
-        self.updates_after_first_frame(cx);
-        // Checks decided elsewhere (Settings, the Updates page): the "checks are on" toast has nothing left to say.
-        if !self.upd.strip {
-            self.toasts.retain(|t| !t.disclosure);
-        }
-        // The bulk-connect queue is driven by pane events and has no ticking timer (BUG-076). A place freed any
-        // other way, with tabs still waiting and nothing armed, is picked up after this frame.
-        if self.queue_stalled() {
-            cx.defer_in(window, |ws, window, cx| ws.queue_run(window, cx));
-        }
-        if std::mem::take(&mut self.upd_sheet_focus) && self.upd_sheet.is_some() {
-            window.focus(&self.close_focus, cx);
-        }
-        if std::mem::take(&mut self.close_refocus)
-            && self.pending_close.is_none()
-            && self.upd_sheet.is_none()
-            && self.close_focus.is_focused(window)
-        {
-            self.refocus_active(window, cx);
-        }
-        self.refresh_tree();
-        // Whatever changed the sessions or the labels, nothing is drawn with a pane guarding by an older state.
-        self.sync_safety(cx);
-        if self.tree.drag.is_some() && !cx.has_active_drag() {
-            self.tree.drag = None; // dropped outside the tree
-        }
-        let content: Option<gpui::AnyElement> = match self.tabs.get(self.active) {
-            Some(Tab::Home) => Some(self.home(window, cx).into_any_element()),
-            Some(Tab::Settings) => Some(self.settings_page(cx)),
-            Some(Tab::Updates) => Some(self.updates_page(cx)),
-            Some(Tab::Terminal(t)) => Some(self.panes_view(t, cx)),
-            Some(Tab::Cold(t)) => Some(self.cold_card(t, window, cx)),
-            Some(Tab::Workspaces) => Some(self.workspaces_page(window, cx)),
-            #[cfg(feature = "agents")]
-            Some(Tab::AgentsPage) => Some(self.agents_page(window, cx)),
-            Some(t) => t.view().map(|v| v.into_any_element()),
-            None => None,
-        };
-        let bar = self
-            .bar_pinned
-            .then(|| self.command_bar(false, window, cx).into_any_element());
-        let peek = (!self.bar_pinned && self.bar_peek)
-            .then(|| self.command_bar(true, window, cx).into_any_element());
-        let edges = self.csd_resize_edges(window);
-        // Every overlay drawn above the tab content this frame, in drawing order: one list is both what is drawn and
-        // what an agent card counts as covering it (MCP-001 3c recheck, review S3), so a new sheet can't be drawn
-        // without being counted. The peeking command bar is an overlay too.
-        let mut overlays: Vec<gpui::AnyElement> = Vec::new();
-        overlays.extend(self.editor.clone().map(IntoElement::into_any_element));
-        overlays.extend(
-            self.pw_sheet
-                .as_ref()
-                .map(|s| s.0.clone().into_any_element()),
-        );
-        overlays.extend(
-            self.history_sheet
-                .as_ref()
-                .map(|s| s.0.clone().into_any_element()),
-        );
-        overlays.extend(self.close_box(cx).map(IntoElement::into_any_element));
-        overlays.extend(self.edits_guard_box(cx).map(IntoElement::into_any_element));
-        overlays.extend(self.updates_sheet(cx).map(IntoElement::into_any_element));
-        overlays.extend(self.tree_confirm_box(cx).map(IntoElement::into_any_element));
-        overlays.extend(self.name_sheet_box(cx).map(IntoElement::into_any_element));
-        overlays.extend(self.move_picker_box(cx).map(IntoElement::into_any_element));
-        overlays.extend(self.icon_picker_box().map(IntoElement::into_any_element));
-        overlays.extend(
-            self.palette_box(window, cx)
-                .map(IntoElement::into_any_element),
-        );
-        overlays.extend(self.context_menu(cx).map(IntoElement::into_any_element));
-        #[cfg(feature = "agents")]
-        overlays.extend(self.agents_review_box(window, cx));
-        #[cfg(feature = "agents")]
-        overlays.extend(self.agents_grant_box(window, cx));
-        #[cfg(feature = "agents")]
-        self.agents_observe(peek.is_some() || !overlays.is_empty(), window, cx);
-        div()
-            .size_full()
-            .relative()
-            .flex()
-            .flex_col()
-            .bg(c(color::TERMINAL))
-            .font_family(theme::UI_FONT)
-            // DES-007 R2 #1: the base size for everything that doesn't set one (GPUI's default is ~16 px).
-            .text_size(px(size::UI_TEXT))
-            // Issue #219: and the base colour. GPUI's default is black, unreadable on the Dark and High contrast
-            // planes, so text that sets no colour of its own (a chip label, a checkbox caption) vanished there.
-            .text_color(c(color::TEXT))
-            // Inherited by every text below: no ligatures anywhere (hosts, ports and commands are facts).
-            .font_features(theme::no_ligatures())
-            .track_focus(&self.focus)
-            .key_context("Workspace")
+impl Workspace {
+    /// Every workspace action, bound on a window's root (issue #342: the main window's and each detached window's).
+    /// Each handler acts on the strip of the window it runs in.
+    fn bind_actions(root: gpui::Div, cx: &mut Context<Self>) -> gpui::Div {
+        root
             // Escape cancels a tree drag wherever focus is; nothing changes (R1 §2.2).
             .capture_key_down(cx.listener(|ws, ev: &KeyDownEvent, window, cx| {
                 // Any key press clears a two-step multi-input include, including keys a terminal takes and stops
@@ -6609,12 +6695,13 @@ impl Render for Workspace {
             .on_action(cx.listener(|ws, _: &NewTab, window, cx| ws.open_local(window, cx)))
             .on_action(cx.listener(|ws, _: &CloseTab, window, cx| {
                 // Split tab: close the focused pane; otherwise the tab.
-                match ws.tabs.get(ws.active) {
+                let ti = ws.active_in(window);
+                match ws.tabs.get(ti) {
                     Some(Tab::Terminal(t)) => {
                         let view = t.pane().view.clone();
                         ws.request_close_pane(view, window, cx)
                     }
-                    _ => ws.request_close(vec![ws.active], window, cx),
+                    _ => ws.request_close(vec![ti], window, cx),
                 }
             }))
             .on_action(
@@ -6625,27 +6712,38 @@ impl Render for Workspace {
             )
             // Issue #342: the active tab's focused pane out into a tab of its own (also in the tab menu).
             .on_action(cx.listener(|ws, _: &MovePaneToTab, window, cx| {
-                ws.pane_to_new_tab(ws.active, window, cx)
+                ws.pane_to_new_tab(ws.active_in(window), window, cx)
+            }))
+            // Issue #342 step 2b: the active tab into a window of its own, and back.
+            .on_action(cx.listener(|ws, _: &MoveTabToNewWindow, window, cx| {
+                ws.move_tab_to_new_window(ws.active_in(window), window, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &MoveTabToMainWindow, window, cx| {
+                ws.move_tab_to_main(ws.active_in(window), window, cx)
             }))
             .on_action(cx.listener(|ws, _: &NextPane, window, cx| ws.focus_pane(1, window, cx)))
             .on_action(cx.listener(|ws, _: &PrevPane, window, cx| ws.focus_pane(-1, window, cx)))
-            .on_action(cx.listener(|ws, _: &CycleLayout, _, cx| ws.cycle_layout(cx)))
-            .on_action(cx.listener(|ws, _: &ResizePaneLeft, _, cx| {
-                ws.nudge_split(crate::splits::Dir::Left, cx)
+            .on_action(cx.listener(|ws, _: &CycleLayout, window, cx| {
+                ws.cycle_layout(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &ResizePaneRight, _, cx| {
-                ws.nudge_split(crate::splits::Dir::Right, cx)
+            .on_action(cx.listener(|ws, _: &ResizePaneLeft, window, cx| {
+                ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Left, cx)
             }))
-            .on_action(
-                cx.listener(|ws, _: &ResizePaneUp, _, cx| {
-                    ws.nudge_split(crate::splits::Dir::Up, cx)
-                }),
-            )
-            .on_action(cx.listener(|ws, _: &ResizePaneDown, _, cx| {
-                ws.nudge_split(crate::splits::Dir::Down, cx)
+            .on_action(cx.listener(|ws, _: &ResizePaneRight, window, cx| {
+                ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Right, cx)
             }))
-            .on_action(cx.listener(|ws, _: &EqualPaneSizes, _, cx| ws.equal_splits(cx)))
-            .on_action(cx.listener(|ws, _: &ToggleMultiInput, _, cx| ws.toggle_broadcast(cx)))
+            .on_action(cx.listener(|ws, _: &ResizePaneUp, window, cx| {
+                ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Up, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &ResizePaneDown, window, cx| {
+                ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Down, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &EqualPaneSizes, window, cx| {
+                ws.equal_splits(ws.strip_in(window), cx)
+            }))
+            .on_action(cx.listener(|ws, _: &ToggleMultiInput, window, cx| {
+                ws.toggle_broadcast(ws.strip_in(window), cx)
+            }))
             .on_action(cx.listener(|ws, _: &OpenSelectionSplit, window, cx| {
                 ws.open_tree_selection_split(false, window, cx)
             }))
@@ -6656,53 +6754,36 @@ impl Render for Workspace {
                 ws.palette_include_pane(window, cx)
             }))
             .on_action(cx.listener(|ws, _: &MultiInputNotNow, window, cx| {
-                ws.dismiss_ready(ws.active, cx);
+                ws.dismiss_ready(ws.active_in(window), cx);
                 ws.refocus_active(window, cx);
             }))
-            .on_action(cx.listener(|ws, _: &MultiInputExcludePane, _, cx| {
-                if let Some(Tab::Terminal(t)) = ws.tabs.get(ws.active)
+            .on_action(cx.listener(|ws, _: &MultiInputExcludePane, window, cx| {
+                if let Some(Tab::Terminal(t)) = ws.tabs.get(ws.active_in(window))
                     && t.broadcast == Broadcast::On
                     && t.pane().member.is_in()
                 {
                     let id = t.pane().view.entity_id().as_u64();
-                    ws.exclude_pane(id, cx);
+                    ws.exclude_pane(ws.strip_in(window), id, cx);
                 }
             }))
-            // A two-step include is cleared by any mouse press other than on an include control (MULTI_HOST_SPLIT.md
-            // §2.4): a window-wide listener (only while armed), so a press on an overlay that occludes the workspace
-            // counts too (Fable A1 review S2), decided at once from where the controls were drawn.
-            .when(self.armed.is_some(), |d| {
-                let ws = cx.weak_entity();
-                d.child(
-                    gpui::canvas(
-                        |_, _, _| {},
-                        move |_, _, window, _| {
-                            window.on_mouse_event(move |ev: &MouseDownEvent, phase, window, cx| {
-                                if phase == gpui::DispatchPhase::Capture {
-                                    let _ = ws.update(cx, |ws, cx| {
-                                        if !ws.press_on_include_control(ev, window, cx) {
-                                            ws.disarm(cx);
-                                        }
-                                    });
-                                }
-                            });
-                        },
-                    )
-                    .absolute()
-                    .size_0(),
-                )
-            })
-            .on_action(cx.listener(|ws, _: &ToggleLogging, _, cx| ws.toggle_logging(cx)))
-            .on_action(cx.listener(|ws, _: &SaveOutput, _, cx| {
-                ws.save_output(myxterm_terminal::export::Scope::Scrollback, false, cx)
+            .on_action(cx.listener(|ws, _: &ToggleLogging, window, cx| {
+                ws.toggle_logging(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &SaveOutputHtml, _, cx| {
-                ws.save_output(myxterm_terminal::export::Scope::Scrollback, true, cx)
+            .on_action(cx.listener(|ws, _: &SaveOutput, window, cx| {
+                let s = ws.strip_in(window);
+                ws.save_output(s, myxterm_terminal::export::Scope::Scrollback, false, cx)
             }))
-            .on_action(cx.listener(|ws, _: &SaveScreen, _, cx| {
-                ws.save_output(myxterm_terminal::export::Scope::Screen, false, cx)
+            .on_action(cx.listener(|ws, _: &SaveOutputHtml, window, cx| {
+                let s = ws.strip_in(window);
+                ws.save_output(s, myxterm_terminal::export::Scope::Scrollback, true, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ReconnectDropped, _, cx| ws.reconnect_dropped(cx)))
+            .on_action(cx.listener(|ws, _: &SaveScreen, window, cx| {
+                let s = ws.strip_in(window);
+                ws.save_output(s, myxterm_terminal::export::Scope::Screen, false, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &ReconnectDropped, window, cx| {
+                ws.reconnect_dropped(ws.strip_in(window), cx)
+            }))
             .on_action(
                 cx.listener(|ws, _: &OpenCredentials, window, cx| ws.open_credentials(window, cx)),
             )
@@ -6716,19 +6797,19 @@ impl Render for Workspace {
                 _ws.agents_stop_all(_window, _cx);
             }))
             .on_action(cx.listener(|ws, _: &ShowOpenTabs, window, cx| ws.open_tab_list(window, cx)))
-            .on_action(
-                cx.listener(|ws, _: &MoveTabLeft, _, cx| ws.move_tab_step(ws.active, true, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &MoveTabRight, _, cx| ws.move_tab_step(ws.active, false, cx)),
-            )
+            .on_action(cx.listener(|ws, _: &MoveTabLeft, window, cx| {
+                ws.move_tab_step(ws.active_in(window), true, cx)
+            }))
+            .on_action(cx.listener(|ws, _: &MoveTabRight, window, cx| {
+                ws.move_tab_step(ws.active_in(window), false, cx)
+            }))
             .on_action(cx.listener(|ws, _: &RenameTab, window, cx| {
-                if let Some(key) = ws.tabs.get(ws.active).map(Tab::key) {
+                if let Some(key) = ws.tabs.get(ws.active_in(window)).map(Tab::key) {
                     ws.start_tab_rename(key, window, cx);
                 }
             }))
             .on_action(cx.listener(|ws, _: &TabActions, window, cx| {
-                if let Some(key) = ws.tabs.get(ws.active).map(Tab::key) {
+                if let Some(key) = ws.tabs.get(ws.active_in(window)).map(Tab::key) {
                     ws.open_tab_menu_by_key(key, window, cx);
                 }
             }))
@@ -6770,10 +6851,12 @@ impl Render for Workspace {
             .on_action(cx.listener(|ws, _: &ConnectColdTabs, window, cx| {
                 ws.connect_all_eligible(window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &EditInLocalEditor, _, cx| ws.edit_in_local_editor(cx)))
+            .on_action(cx.listener(|ws, _: &EditInLocalEditor, window, cx| {
+                ws.edit_in_local_editor(ws.strip_in(window), cx)
+            }))
             .on_action(cx.listener(|ws, _: &Quit, window, cx| {
                 if ws.request_quit(window, cx) {
-                    cx.quit();
+                    quit_app(cx);
                 }
             }))
             .on_action(cx.listener(|ws, _: &ToggleCommandBar, window, cx| {
@@ -6807,29 +6890,29 @@ impl Render for Workspace {
                 cx.listener(|ws, _: &OpenCommander, window, cx| ws.open_commander(window, cx)),
             )
             .on_action(cx.listener(|ws, _: &DuplicateTab, window, cx| {
-                ws.duplicate_tab_with(ws.active, true, window, cx)
+                ws.duplicate_tab_with(ws.active_in(window), true, window, cx)
             }))
             .on_action(cx.listener(|ws, _: &DuplicateTabNewSignIn, window, cx| {
-                ws.duplicate_tab_with(ws.active, false, window, cx)
+                ws.duplicate_tab_with(ws.active_in(window), false, window, cx)
             }))
             .on_action(cx.listener(|ws, _: &NextTab, window, cx| {
-                let n = ws.tabs.len().max(1);
-                ws.activate((ws.active + 1) % n, window, cx)
+                let next = ws.strip_step(ws.strip_in(window), 1);
+                ws.activate(next, window, cx)
             }))
             .on_action(cx.listener(|ws, _: &PrevTab, window, cx| {
-                let n = ws.tabs.len().max(1);
-                ws.activate((ws.active + n - 1) % n, window, cx)
+                let prev = ws.strip_step(ws.strip_in(window), -1);
+                ws.activate(prev, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &SelectTab1, window, cx| ws.activate(0, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab2, window, cx| ws.activate(1, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab3, window, cx| ws.activate(2, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab4, window, cx| ws.activate(3, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab5, window, cx| ws.activate(4, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab6, window, cx| ws.activate(5, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab7, window, cx| ws.activate(6, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab8, window, cx| ws.activate(7, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab1, window, cx| ws.select_nth(0, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab2, window, cx| ws.select_nth(1, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab3, window, cx| ws.select_nth(2, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab4, window, cx| ws.select_nth(3, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab5, window, cx| ws.select_nth(4, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab6, window, cx| ws.select_nth(5, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab7, window, cx| ws.select_nth(6, window, cx)))
+            .on_action(cx.listener(|ws, _: &SelectTab8, window, cx| ws.select_nth(7, window, cx)))
             .on_action(cx.listener(|ws, _: &SelectTab9, window, cx| {
-                let last = ws.tabs.len().saturating_sub(1);
+                let last = ws.strip_range(ws.strip_in(window)).end.saturating_sub(1);
                 ws.activate(last, window, cx)
             }))
             .on_action(cx.listener(|_, _: &Minimize, window, _| window.minimize_window()))
@@ -6842,9 +6925,11 @@ impl Render for Workspace {
                 cx.notify();
             }))
             .on_action(cx.listener(|ws, _: &ToggleFiles, window, cx| {
-                let open = !ws.dock_visible(cx);
-                let auto = ws.active_files_auto();
-                match ws.tabs.get_mut(ws.active) {
+                let s = ws.strip_in(window);
+                let open = !ws.dock_visible(s, cx);
+                let auto = ws.active_files_auto(s);
+                let ti = ws.active_of(s);
+                match ws.tabs.get_mut(ti) {
                     // Auto mode: the choice belongs to this pane, and it is remembered for the panes without a
                     // choice of their own, in every tab and after a restart (issue #212 item 5): closed by hand,
                     // the dock stops opening by itself until the user opens it again.
@@ -6858,17 +6943,17 @@ impl Render for Workspace {
                     _ => ws.files_open = open,
                 }
                 if open {
-                    ws.ensure_files(window, cx);
+                    ws.ensure_files(s, cx);
                 }
                 cx.notify();
             }))
-            .on_action(cx.listener(|ws, _: &ToggleFilesAuto, _, cx| {
+            .on_action(cx.listener(|ws, _: &ToggleFilesAuto, window, cx| {
                 ws.files_auto = !ws.files_auto;
                 if ws.files_auto {
                     // Switched on: the dock follows SFTP again, whatever it was closed by hand before.
                     ws.files_hidden = false;
                 }
-                ws.settle_dock(cx);
+                ws.settle_dock(ws.strip_in(window), cx);
                 ws.save_settings();
                 cx.notify();
             }))
@@ -6923,6 +7008,133 @@ impl Render for Workspace {
             .on_action(
                 cx.listener(|ws, _: &NewFolder, window, cx| ws.start_new_folder(None, window, cx)),
             )
+    }
+}
+
+impl Render for Workspace {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Issue #342: a detached window draws its own strip; a window that draws none (being closed) draws nothing.
+        // What follows is the main window's.
+        let here = window.window_handle();
+        if here != self.main {
+            return match self.strip_of_handle(here) {
+                Some(s) if s != MAIN_STRIP => self.render_detached(s, window, cx),
+                _ => div().into_any_element(),
+            };
+        }
+        #[cfg(test)]
+        tab_window::hooks::count_render(window);
+        static TRACED: std::sync::Once = std::sync::Once::new();
+        TRACED.call_once(|| {
+            if std::env::var_os("MYXTERM_TRACE_STARTUP").is_some()
+                && let Some(t0) = crate::STARTED.get()
+            {
+                eprintln!("startup: first render in {:?}", t0.elapsed()); // l10n: not-ui stderr log
+            }
+        });
+        // A divider drag that ended where no handler saw the mouse up (or whose tab went away) still settles.
+        if self.split_drag.is_some() && !cx.has_active_drag() {
+            self.settle_split_drag(cx);
+        }
+        self.updates_after_first_frame(cx);
+        // Checks decided elsewhere (Settings, the Updates page): the "checks are on" toast has nothing left to say.
+        if !self.upd.strip {
+            self.toasts.retain(|t| !t.disclosure);
+        }
+        if std::mem::take(&mut self.upd_sheet_focus) && self.upd_sheet.is_some() {
+            window.focus(&self.close_focus, cx);
+        }
+        if std::mem::take(&mut self.close_refocus)
+            && self.pending_close.is_none()
+            && self.upd_sheet.is_none()
+            && self.close_focus.is_focused(window)
+        {
+            self.refocus_active(window, cx);
+        }
+        self.refresh_tree();
+        if self.tree.drag.is_some() && !cx.has_active_drag() {
+            self.tree.drag = None; // dropped outside the tree
+        }
+        let strip = self.strip_in(window);
+        let content: Option<gpui::AnyElement> = match self.tabs.get(self.active_of(strip)) {
+            Some(Tab::Home) => Some(self.home(window, cx).into_any_element()),
+            Some(Tab::Settings) => Some(self.settings_page(cx)),
+            Some(Tab::Updates) => Some(self.updates_page(cx)),
+            Some(Tab::Terminal(t)) => Some(self.panes_view(t, cx)),
+            Some(Tab::Cold(t)) => Some(self.cold_card(t, window, cx)),
+            Some(Tab::Workspaces) => Some(self.workspaces_page(window, cx)),
+            #[cfg(feature = "agents")]
+            Some(Tab::AgentsPage) => Some(self.agents_page(window, cx)),
+            Some(t) => t.view().map(|v| v.into_any_element()),
+            None => None,
+        };
+        let bar = self
+            .bar_pinned
+            .then(|| self.command_bar(false, window, cx).into_any_element());
+        let peek = (!self.bar_pinned && self.bar_peek)
+            .then(|| self.command_bar(true, window, cx).into_any_element());
+        let edges = self.csd_resize_edges(window);
+        // Every overlay drawn above the tab content this frame, in drawing order: one list is both what is drawn and
+        // what an agent card counts as covering it (MCP-001 3c recheck, review S3), so a new sheet can't be drawn
+        // without being counted. The peeking command bar is an overlay too. Issue #342: only this (the main)
+        // window's sheets, palette and menu; a detached window draws its own.
+        let main = strips::WinId::MAIN;
+        let mut overlays: Vec<gpui::AnyElement> = Vec::new();
+        overlays.extend(self.editor.clone().map(IntoElement::into_any_element));
+        overlays.extend(
+            self.pw_sheet
+                .as_ref()
+                .map(|s| s.0.clone().into_any_element()),
+        );
+        overlays.extend(
+            self.history_sheet_in(main)
+                .map(IntoElement::into_any_element),
+        );
+        if self.sheet_win == main {
+            overlays.extend(self.close_box(cx).map(IntoElement::into_any_element));
+        }
+        overlays.extend(
+            self.edits_guard_box(main, cx)
+                .map(IntoElement::into_any_element),
+        );
+        overlays.extend(self.updates_sheet(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.tree_confirm_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.name_sheet_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.move_picker_box(cx).map(IntoElement::into_any_element));
+        overlays.extend(self.icon_picker_box().map(IntoElement::into_any_element));
+        if self.palette.as_ref().is_none_or(|p| p.win == main) {
+            overlays.extend(
+                self.palette_box(window, cx)
+                    .map(IntoElement::into_any_element),
+            );
+        }
+        overlays.extend(
+            self.context_menu(strip, cx)
+                .map(IntoElement::into_any_element),
+        );
+        #[cfg(feature = "agents")]
+        overlays.extend(self.agents_review_box(window, cx));
+        #[cfg(feature = "agents")]
+        overlays.extend(self.agents_grant_box(window, cx));
+        #[cfg(feature = "agents")]
+        self.agents_observe(peek.is_some() || !overlays.is_empty(), window, cx);
+        let root = div()
+            .size_full()
+            .relative()
+            .flex()
+            .flex_col()
+            .bg(c(color::TERMINAL))
+            .font_family(theme::UI_FONT)
+            // DES-007 R2 #1: the base size for everything that doesn't set one (GPUI's default is ~16 px).
+            .text_size(px(size::UI_TEXT))
+            // Issue #219: and the base colour. GPUI's default is black, unreadable on the Dark and High contrast
+            // planes, so text that sets no colour of its own (a chip label, a checkbox caption) vanished there.
+            .text_color(c(color::TEXT))
+            // Inherited by every text below: no ligatures anywhere (hosts, ports and commands are facts).
+            .font_features(theme::no_ligatures())
+            .track_focus(&self.focus)
+            .key_context("Workspace");
+        Self::bind_actions(root, cx)
             .children(bar)
             .child(
                 div()
@@ -6936,7 +7148,7 @@ impl Render for Workspace {
                             .min_w_0()
                             .flex()
                             .flex_col()
-                            .child(self.tab_bar(window, cx))
+                            .child(self.tab_bar(strip, window, cx))
                             .when_some(self.data_notice.clone(), |d, b| {
                                 d.child(self.banner_bar(b, true, cx))
                             })
@@ -6953,7 +7165,7 @@ impl Render for Workspace {
                                     .min_h_0()
                                     .flex()
                                     .child(div().flex_1().min_w_0().children(content))
-                                    .when(self.dock_visible(cx), |d| {
+                                    .when(self.dock_visible(strip, cx), |d| {
                                         d.child(
                                             div()
                                                 .w(px(380.0))
@@ -6961,7 +7173,7 @@ impl Render for Workspace {
                                                 .flex_none()
                                                 .border_l_1()
                                                 .border_color(c(color::SEPARATOR))
-                                                .child(self.files_dock(cx)),
+                                                .child(self.files_dock(strip, cx)),
                                         )
                                     }),
                             )
@@ -6971,8 +7183,54 @@ impl Render for Workspace {
             .children(peek)
             .children(edges)
             .children(overlays)
+            .children(self.arm_clear_layer(cx))
             .children(self.toast_stack(cx))
+            .into_any_element()
     }
+}
+
+/// The app quits: GPUI's quit, which runs every `on_app_quit` handler. Only after the live-session guard let it
+/// (a confirmed sheet, or nothing live), and the only way the workspace quits.
+fn quit_app(cx: &mut App) {
+    #[cfg(test)]
+    quit_tests::QUITS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    cx.quit();
+}
+
+/// The workspace, for the app-level Quit (see [`quit_guarded`]).
+struct HubGlobal(gpui::WeakEntity<Workspace>);
+
+impl gpui::Global for HubGlobal {}
+
+/// Issue #342 (Fable M-2): Quit that no workspace element handled. GPUI sends an action to the window's root when the
+/// focused element isn't drawn, and the root of a detached window isn't the workspace's element, so the app-level
+/// handler must ask too: it goes through the same live-session guard, in the window in front when it draws the
+/// workspace (else the main window). Never a quit without the guard.
+pub(crate) fn quit_guarded(cx: &mut App) {
+    // The action is dispatched while its window is being updated: ask after that.
+    cx.defer(|cx| {
+        let Some(hub) = cx.try_global::<HubGlobal>().and_then(|h| h.0.upgrade()) else {
+            quit_app(cx);
+            return;
+        };
+        let (main, front) = {
+            let ws = hub.read(cx);
+            let front = cx
+                .active_window()
+                .filter(|h| ws.strip_of_handle(*h).is_some());
+            (ws.main, front.unwrap_or(ws.main))
+        };
+        let ask = |w: gpui::AnyWindowHandle, cx: &mut App| {
+            w.update(cx, |_, window, cx| {
+                hub.update(cx, |ws, cx| ws.request_quit(window, cx))
+            })
+        };
+        let asked = ask(front, cx).or_else(|_| ask(main, cx));
+        // No window left to ask in: nothing can be shown, the run ends as it would have.
+        if asked.unwrap_or(true) {
+            quit_app(cx);
+        }
+    });
 }
 
 fn demo_store() -> (Option<Store>, Option<String>) {
@@ -8612,6 +8870,14 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #342 (Fable M-1): only the main window shows the editor, so it is made and given the keyboard there,
+        // with the main window's `Window` (the main window comes forward, `raise_main_for_sheet`).
+        if self.asked_elsewhere(window) {
+            self.in_main(cx, move |ws, window, cx| {
+                ws.open_editor(id, folder, window, cx)
+            });
+            return;
+        }
         self.menu = None;
         if self.store.is_none() {
             self.banner = Some(
@@ -8667,9 +8933,9 @@ impl Workspace {
             }
             ed
         });
-        let sub = cx.subscribe_in(
+        let sub = self.hub_subscribe(
             &editor,
-            window,
+            cx,
             |ws, _, ev: &EditorEvent, window, cx| match ev {
                 EditorEvent::Cancel => ws.close_editor(window, cx),
                 EditorEvent::CredentialsChanged => ws.credentials_changed(cx),
@@ -8731,7 +8997,7 @@ impl Workspace {
 
     fn close_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editor = None;
-        self.activate(self.active, window, cx);
+        self.activate(self.active_in(window), window, cx);
     }
 
     /// The banner (DES-007 §5.10): Info is a quiet neutral bar; Warn ("couldn't…", "can't…", "failed…") is a
@@ -8912,6 +9178,11 @@ impl Workspace {
             .into_iter()
             .filter(|&i| !matches!(self.tabs[i], Tab::Home))
             .collect();
+        // Fable M6: one quit sheet, in the window it was asked in; never a second one elsewhere.
+        if self.sheet_taken_elsewhere(window, cx) {
+            return false;
+        }
+        self.claim_sheet(window);
         self.menu = None;
         self.pending_disconnect = false;
         self.pending_pane = None;
@@ -8989,8 +9260,8 @@ impl Workspace {
     }
 
     /// Pane → Start or stop logging, for the focused pane of the active tab.
-    fn toggle_logging(&mut self, cx: &mut Context<Self>) {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+    fn toggle_logging(&mut self, s: usize, cx: &mut Context<Self>) {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             self.banner = Some(tr!("Open a terminal tab first, then start logging.").to_owned());
             cx.notify();
             return;
@@ -9013,11 +9284,12 @@ impl Workspace {
     /// Edit → Save output to file… / as HTML…, palette → Save visible screen…: the focused pane of the active tab.
     fn save_output(
         &mut self,
+        s: usize,
         scope: myxterm_terminal::export::Scope,
         html: bool,
         cx: &mut Context<Self>,
     ) {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             self.banner = Some(tr!("Open a terminal tab first, then save its output.").to_owned());
             cx.notify();
             return;
@@ -9096,8 +9368,8 @@ impl Workspace {
     }
 
     /// Why a command can't run right now (greyed in the menus with this as the tooltip), or `None`.
-    fn command_blocked(&self, id: &str, cx: &App) -> Option<&'static str> {
-        let term = match self.tabs.get(self.active) {
+    fn command_blocked(&self, s: usize, id: &str, cx: &App) -> Option<&'static str> {
+        let term = match self.tabs.get(self.active_of(s)) {
             Some(Tab::Terminal(t)) => Some(t),
             _ => None,
         };
@@ -9112,7 +9384,7 @@ impl Workspace {
             | "a-zoom-0" | "a-log" | "a-notes"
                 if term.is_none() =>
             {
-                if matches!(self.tabs.get(self.active), Some(Tab::Cold(_))) {
+                if matches!(self.tabs.get(self.active_of(s)), Some(Tab::Cold(_))) {
                     Some(tr!("This tab is not connected"))
                 } else {
                     Some(tr!("Needs a terminal tab"))
@@ -9154,26 +9426,30 @@ impl Workspace {
                 Some(tr!("Select a saved session first"))
             }
             // APP_REVIEW_R1 #11: Files needs a focused SSH pane; an open panel can still be closed.
-            "a-files" if self.focused_ssh_target(cx).is_none() && !self.dock_visible(cx) => {
+            "a-files" if self.focused_ssh_target(s, cx).is_none() && !self.dock_visible(s, cx) => {
                 Some(command_bar::files_needs_ssh())
             }
+            // Issue #342 step 2b.
+            "a-tab-new-window" => self.new_window_blocked(self.active_of(s)),
+            "a-tab-main-window" if s == MAIN_STRIP => Some(tab_window::in_main_already()),
+            "a-tab-main-window" => self.window_move_blocked(self.active_of(s)),
             _ => None,
         }
     }
 
     /// Check mark for toggle commands in the menus.
-    fn command_checked(&self, id: &str, cx: &App) -> bool {
+    fn command_checked(&self, s: usize, id: &str, cx: &App) -> bool {
         use crate::app_settings::ThemeChoice as T;
         match id {
             "a-sidebar" => self.sidebar_open,
-            "a-files" => self.dock_visible(cx),
+            "a-files" => self.dock_visible(s, cx),
             "a-files-auto" => self.files_auto,
             "a-bar-pin" => self.bar_pinned,
             "a-bar-labels" => self.bar_labels,
             "a-multi" => {
-                matches!(self.tabs.get(self.active), Some(Tab::Terminal(t)) if t.broadcast == Broadcast::On)
+                matches!(self.tabs.get(self.active_of(s)), Some(Tab::Terminal(t)) if t.broadcast == Broadcast::On)
             }
-            "a-log" => matches!(self.tabs.get(self.active),
+            "a-log" => matches!(self.tabs.get(self.active_of(s)),
                 Some(Tab::Terminal(t)) if t.pane().view.read(cx).log_state().is_some()),
             "a-theme-system" => self.theme_choice == T::System,
             "a-theme-dark" => self.theme_choice == T::Dark,
@@ -9212,9 +9488,14 @@ impl Workspace {
         self.menu_password = None;
         self.pane_menu_on = self.pane_menu_enabled(pane, cx);
         self.menu_cursor = keyboard.then(|| self.pane_menu_on.iter().position(|e| *e).unwrap_or(0));
+        // Issue #342 (Fable M6): the menu is drawn in the pane's window; one open elsewhere goes.
+        let win = self.strips[self.strip_in(window)].win;
+        self.drop_floating_elsewhere(win, cx);
         self.menu = Some(ContextMenu {
             target: MenuTarget::Pane(pane),
             at,
+            armed: None,
+            win,
         });
         window.focus(&self.menu_focus, cx);
         cx.notify();
@@ -9325,10 +9606,14 @@ impl Workspace {
             MenuTarget::Session(id) => self.session_password(id).map(|_| id.clone()),
             _ => None,
         };
+        // The sidebar's and command bar's menus: the main window's.
+        // The sidebar's menu is the main window's (Fable M-2: one slot).
+        self.drop_floating_elsewhere(strips::WinId::MAIN, cx);
         self.menu = Some(ContextMenu {
             target,
             at,
             armed: None,
+            win: strips::WinId::MAIN,
         });
         cx.notify();
     }
@@ -9352,6 +9637,14 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Issue #342 (Fable M-1): a main-window sheet, made and focused with the main window's `Window`.
+        if self.asked_elsewhere(window) {
+            let id = id.to_owned();
+            self.in_main(cx, move |ws, window, cx| {
+                ws.open_password_sheet(&id, window, cx)
+            });
+            return;
+        }
         self.menu = None;
         let Some((cred, label)) = self.session_password(id) else {
             self.banner = Some(
@@ -9372,9 +9665,9 @@ impl Workspace {
         let sheet = cx.new(|cx| {
             crate::password_change::PasswordSheet::new(cred, label, name, shared, window, cx)
         });
-        let sub = cx.subscribe_in(
+        let sub = self.hub_subscribe(
             &sheet,
-            window,
+            cx,
             |ws, _, ev: &crate::password_change::SheetEvent, window, cx| {
                 if let crate::password_change::SheetEvent::Saved { info } = ev {
                     ws.info = Some(info.clone());
@@ -9432,7 +9725,7 @@ impl Workspace {
     fn open_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
         self.palette = None;
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_in(window)) else {
             self.banner = Some(
                 tr!("Command history opens on a terminal tab: switch to one first.").to_owned(),
             );
@@ -9444,12 +9737,15 @@ impl Workspace {
         };
         let (source, _, prod) = self.history_source(&view, cx);
         let ret = window.focused(cx).filter(|h| *h != self.menu_focus);
+        // Issue #342 (Fable M-1): drawn, and given the keyboard, in the window it was asked in; its close puts the
+        // keyboard back there (its events are handled in that window, `window_for`).
+        self.history_win = self.strips[self.strip_in(window)].win;
         let target = view.downgrade();
         let sheet =
             cx.new(|cx| crate::cmd_history::HistorySheet::new(target, source, prod, window, cx));
-        let sub = cx.subscribe_in(
+        let sub = self.hub_subscribe(
             &sheet,
-            window,
+            cx,
             |ws, _, ev: &crate::cmd_history::SheetEvent, window, cx| {
                 let crate::cmd_history::SheetEvent::Closed { note } = ev;
                 if let Some(n) = note {
@@ -9527,8 +9823,12 @@ impl Workspace {
         shortcut_caps(s).pl_4()
     }
 
-    fn context_menu(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+    fn context_menu(&self, s: usize, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let m = self.menu.as_ref()?;
+        // Drawn only by the window it was opened in (Fable M6).
+        if self.strips.get(s).map(|x| x.win) != Some(m.win) {
+            return None;
+        }
         // The tab and strip menus own the keyboard (TAB_MENU_R1 M3); the others keep their row-focus model.
         let owns_keys = matches!(
             m.target,
@@ -9961,7 +10261,7 @@ impl Workspace {
                 let name = crate::palette::MENUS.get(which).copied().unwrap_or("");
                 // Pane-scoped commands act on the focused pane: say which one (DES-006 Q7).
                 if name == "Pane" // l10n: not-ui menu identity (the English name, not the title shown)
-                    && let Some(Tab::Terminal(t)) = self.tabs.get(self.active)
+                    && let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s))
                 {
                     items = items.child(
                         div()
@@ -9978,10 +10278,10 @@ impl Workspace {
                     .filter(|c| c.section == name && c.menu)
                 {
                     let action = cmd.action;
-                    let checked = self.command_checked(cmd.id, cx);
+                    let checked = self.command_checked(s, cmd.id, cx);
                     // DES-007 §5.8: the check sits in the left column; a command that can't run now is greyed and
                     // says why instead of silently doing nothing.
-                    let blocked = self.command_blocked(cmd.id, cx);
+                    let blocked = self.command_blocked(s, cmd.id, cx);
                     // R3 M1: icons only where they distinguish; in a command menu that is the check of a toggle.
                     let row = Self::menu_item(
                         cmd.id,
@@ -10085,7 +10385,7 @@ impl Workspace {
                         continue;
                     };
                     let action = cmd.action;
-                    let checked = self.command_checked(id, cx);
+                    let checked = self.command_checked(s, id, cx);
                     items = items.child(
                         focusable(div().id(id))
                             .h(px(28.0))
@@ -10250,7 +10550,7 @@ impl Workspace {
                     .text_color(c(color::ON_FILL))
                     .font_weight(FontWeight::SEMIBOLD)
                     .on_click(cx.listener(|ws, _, window, cx| {
-                        ws.start_multi_input(ws.active, cx);
+                        ws.start_multi_input(ws.active_in(window), cx);
                         ws.refocus_active(window, cx);
                     }))
                     .child(tr!(button, ctx = "shared input ready strip", "Start")),
@@ -10274,7 +10574,7 @@ impl Workspace {
                         &[],
                     ))
                     .on_click(cx.listener(|ws, _, window, cx| {
-                        ws.dismiss_ready(ws.active, cx);
+                        ws.dismiss_ready(ws.active_in(window), cx);
                         ws.refocus_active(window, cx);
                     }))
                     .child(tr!(button, ctx = "shared input ready strip", "Not now")),
@@ -10315,12 +10615,16 @@ impl Workspace {
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |ws, _: &MouseDownEvent, _, cx| {
-                            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active)
+                            let Some(ti) = ws.tab_of_view(&view).filter(|&ti| ws.is_shown(ti))
+                            else {
+                                return;
+                            };
+                            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ti)
                                 && let Some(pi) = t.panes.iter().position(|p| p.view == view)
                                 && t.focused != pi
                             {
                                 t.focused = pi;
-                                ws.settle_dock(cx);
+                                ws.settle_dock(ws.strip_of(ti), cx);
                                 cx.notify();
                             }
                         }),
@@ -10571,13 +10875,14 @@ impl Workspace {
                         .on_click(cx.listener(move |ws, ev: &gpui::ClickEvent, window, cx| {
                             if include {
                                 ws.include_press(
+                                    ws.strip_in(window),
                                     multi_input::Target::AllGuarded,
                                     press_of(ev),
                                     std::time::Instant::now(),
                                     cx,
                                 );
                             } else if press_of(ev).single() {
-                                ws.exclude_guarded(cx);
+                                ws.exclude_guarded(ws.strip_in(window), cx);
                             }
                             ws.refocus_active(window, cx);
                         }))
@@ -10597,7 +10902,7 @@ impl Workspace {
                     .text_color(c(color::WARN))
                     .font_weight(FontWeight::SEMIBOLD)
                     .on_click(cx.listener(|ws, _, window, cx| {
-                        ws.toggle_broadcast(cx);
+                        ws.toggle_broadcast(ws.strip_in(window), cx);
                         ws.refocus_active(window, cx);
                     }))
                     .child(tr!(button, ctx = "multi-input strip", "Stop")),
@@ -10621,23 +10926,26 @@ impl Workspace {
     /// order, the current tab selected. Enter or a click switches to the tab; Esc closes it.
     fn open_tab_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_palette_with(tr!("Filter open tabs"), "", window, cx);
+        let s = self.strip_in(window);
         let current = self
-            .tab_list_rows(cx)
+            .tab_list_rows(s, cx)
             .iter()
-            .position(|t| t.index == self.active);
+            .position(|t| t.index == self.active_of(s));
+        let several = self.strip_range(s).len() > 1;
         if let Some(p) = self.palette.as_mut() {
             p.tabs_only = true;
-            p.selected = current.or(Some(0)).filter(|_| self.tabs.len() > 1);
+            p.selected = current.or(Some(0)).filter(|_| several);
         }
         cx.notify();
     }
 
     /// Every open tab but Hosts, for the open-tab list (the current one included).
-    fn tab_list_rows(&self, cx: &App) -> Vec<crate::palette::TabRow> {
+    fn tab_list_rows(&self, s: usize, cx: &App) -> Vec<crate::palette::TabRow> {
+        let range = self.strip_range(s);
         self.tabs
             .iter()
             .enumerate()
-            .filter(|(_, t)| !matches!(t, Tab::Home))
+            .filter(|(i, t)| range.contains(i) && !matches!(t, Tab::Home))
             .map(|(i, t)| crate::palette::TabRow {
                 index: i,
                 title: self.tab_label(t, cx),
@@ -10656,6 +10964,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let here = self.strips[self.strip_in(window)].win;
+        self.drop_floating_elsewhere(here, cx);
         self.menu = None;
         // Saved workspaces are listed when typed (WS-001); a small file, read once, never while typing. An error
         // shows on the Workspaces page, not here.
@@ -10679,14 +10989,27 @@ impl Workspace {
                 cx.notify();
             },
         ));
-        let selected = self.palette_preselect(text, cx);
+        let win = here;
         self.palette = Some(PaletteState {
             input,
-            selected,
+            selected: None,
             tabs_only: false,
             session: self.selected.clone(),
+            win,
         });
+        let selected = self.palette_preselect(text, cx);
+        if let Some(p) = self.palette.as_mut() {
+            p.selected = selected;
+        }
         cx.notify();
+    }
+
+    /// The strip of the window the palette is open in (the main window's when none is open).
+    fn palette_strip(&self) -> usize {
+        self.palette
+            .as_ref()
+            .and_then(|p| self.strip_ix(p.win))
+            .unwrap_or(MAIN_STRIP)
     }
 
     /// The row Enter acts on for `query` (`palette::preselect`): a lone saved host only when it is not PROD.
@@ -10702,9 +11025,13 @@ impl Workspace {
     /// Ranked palette rows for `query` and the number that matched (see `palette::items`).
     fn palette_items(&self, query: &str, cx: &App) -> (Vec<PaletteItem>, usize) {
         if self.palette.as_ref().is_some_and(|p| p.tabs_only) {
-            return crate::palette::tab_inventory(query, &self.tab_list_rows(cx));
+            return crate::palette::tab_inventory(
+                query,
+                &self.tab_list_rows(self.palette_strip(), cx),
+            );
         }
-        let tabs = self.palette_tabs(cx);
+        let s = self.palette_strip();
+        let tabs = self.palette_tabs(s, cx);
         let hosts: Vec<&Entry> = self
             .store
             .iter()
@@ -10712,7 +11039,7 @@ impl Workspace {
             .chain(self.imported.iter())
             .collect();
         let cmds = crate::palette::commands();
-        let hidden = |id: &str| self.command_blocked(id, cx).is_some();
+        let hidden = |id: &str| self.command_blocked(s, id, cx).is_some();
         let workspaces = self.palette_workspaces();
         // The hosts are scored once per query: the input's change, every arrow key and every frame ask here,
         // and all but the first read the stored hits.
@@ -10756,7 +11083,7 @@ impl Workspace {
             self.activate(i, window, cx);
             return;
         }
-        self.activate(self.active, window, cx);
+        self.activate(self.active_in(window), window, cx);
         match item {
             PaletteItem::Command(i) => {
                 if let Some(c) = crate::palette::commands().get(i) {
@@ -10820,7 +11147,7 @@ impl Workspace {
         match k.key.as_str() {
             "escape" => {
                 self.palette = None;
-                self.activate(self.active, window, cx);
+                self.activate(self.active_in(window), window, cx);
             }
             "down" => {
                 if let Some(p) = self.palette.as_mut()
@@ -11130,7 +11457,7 @@ impl Workspace {
                     MouseButton::Left,
                     cx.listener(|ws, _: &MouseDownEvent, window, cx| {
                         ws.palette = None;
-                        ws.activate(ws.active, window, cx);
+                        ws.activate(ws.active_in(window), window, cx);
                     }),
                 )
                 .child(
@@ -11543,12 +11870,15 @@ impl Workspace {
         if !view.focus_handle(cx).contains_focused(window, cx) {
             return;
         }
-        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(self.active)
+        let Some(ti) = self.tab_of_view(view).filter(|&ti| self.is_shown(ti)) else {
+            return;
+        };
+        if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti)
             && let Some(pi) = t.panes.iter().position(|p| &p.view == view)
             && t.focused != pi
         {
             t.focused = pi;
-            self.settle_dock(cx);
+            self.settle_dock(self.strip_of(ti), cx);
             cx.notify();
         }
     }
@@ -11577,8 +11907,8 @@ impl Workspace {
 
     /// "Reconnect this tab": every dropped pane of the active tab. PROD panes arm on the first run and
     /// reconnect on the second (or on R in the pane), like PROD multi-input.
-    fn reconnect_dropped(&mut self, cx: &mut Context<Self>) {
-        let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
+    fn reconnect_dropped(&mut self, s: usize, cx: &mut Context<Self>) {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             self.banner = Some(tr!("Open a terminal tab first.").to_owned());
             cx.notify();
             return;
@@ -11808,8 +12138,11 @@ mod tests {
                 .unwrap_or_else(|| panic!("fn {name}"));
             &code[start..start + code[start..].find("\n    }\n").expect("end")]
         };
-        assert!(code.contains("cx.observe_self(|ws, cx| ws.sync_safety(cx))"));
-        assert!(body("render").contains("self.sync_safety(cx);"));
+        // Issue #342 (M1, R4): after every change of the workspace, not while drawing it.
+        assert!(code.contains("cx.observe_self(|ws, cx| ws.after_change(cx))"));
+        let hooks = include_str!("hub_route.rs");
+        let after = &hooks[hooks.find("fn after_change(").expect("after_change")..];
+        assert!(after[..after.find("\n    }\n").expect("end")].contains("self.sync_safety(cx);"));
         assert!(
             include_str!("env_labels_page.rs").contains("self.sync_safety(cx);"),
             "a label change reaches open panes at once"
@@ -12937,7 +13270,10 @@ mod middle_click_ui_tests {
         middle_click(cx, "home-row-0");
         assert_eq!(terminals(&ws, cx), 1, "the list row opened a tab");
         let (active_is_new, open) = ws.read_with(cx, |ws, _| {
-            (ws.active == ws.tabs.len() - 1, ws.is_open(&id))
+            (
+                ws.active_of(MAIN_STRIP) == ws.tabs.len() - 1,
+                ws.is_open(&id),
+            )
         });
         assert!(
             active_is_new && open,
@@ -12997,7 +13333,7 @@ mod reopen_dropped_ui_tests {
     }
 
     fn pane(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Entity<TerminalView> {
-        ws.read_with(cx, |ws, _| match &ws.tabs[ws.active] {
+        ws.read_with(cx, |ws, _| match &ws.tabs[ws.active_of(MAIN_STRIP)] {
             Tab::Terminal(t) => t.pane().view.clone(),
             _ => panic!("a terminal tab in front"),
         })
@@ -13139,12 +13475,10 @@ mod mouse_focus_ui_tests {
             let b = pane(b"\x1b[?1049h\x1b[?1000h\x1b[?1006h", cx);
             let views = (a.view.clone(), b.view.clone());
             let uid = next_tab_uid(cx);
-            ws.tabs.push(Tab::Terminal(TermTab::new(
-                uid,
-                vec![a, b],
-                0,
-                Layout::Columns,
-            )));
+            ws.push_tab(
+                MAIN_STRIP,
+                Tab::Terminal(TermTab::new(uid, vec![a, b], 0, Layout::Columns)),
+            );
             let i = ws.tabs.len() - 1;
             ws.activate(i, window, cx);
             views
@@ -13152,7 +13486,7 @@ mod mouse_focus_ui_tests {
         cx.update(|window, _| window.activate_window());
         cx.run_until_parked();
         let focused_pane = |ws: &Entity<Workspace>, cx: &mut gpui::VisualTestContext| {
-            ws.read_with(cx, |ws, _| match ws.tabs.get(ws.active) {
+            ws.read_with(cx, |ws, _| match ws.tabs.get(ws.active_of(MAIN_STRIP)) {
                 Some(Tab::Terminal(t)) => t.focused,
                 _ => usize::MAX,
             })
@@ -13228,7 +13562,7 @@ mod update_disclosure_ui_tests {
                 member: Member::IDLE,
                 guard: Guard::None,
             };
-            ws.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
             let i = ws.tabs.len() - 1;
             ws.activate(i, window, cx);
             view
@@ -13379,7 +13713,7 @@ mod scrollbar_ui_tests {
                 member: Member::IDLE,
                 guard: Guard::None,
             };
-            ws.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
             let i = ws.tabs.len() - 1;
             ws.activate(i, window, cx);
             view
@@ -13484,7 +13818,7 @@ mod close_guard_ui_tests {
         };
         let tab = TermTab::single(pane, cx);
         let key = tab.uid;
-        ws.tabs.push(Tab::Terminal(tab));
+        ws.push_tab(MAIN_STRIP, Tab::Terminal(tab));
         key
     }
 
@@ -13547,7 +13881,7 @@ mod close_guard_ui_tests {
         assert!(sheet(&ws, cx).is_some(), "on: a live tab asks");
         ws.update_in(cx, |ws, window, cx| {
             ws.pending_close = None;
-            ws.activate(ws.active, window, cx);
+            ws.activate(ws.active_in(window), window, cx);
             // The Settings switch's own handler.
             ws.confirm_close = false;
             ws.save_settings();
@@ -13836,7 +14170,7 @@ mod settings_scroll_ui_tests {
 
     /// The page shown in the active tab, and its scroll position.
     fn active_page(ws: &Workspace, cx: &App) -> (&'static str, PageScroll) {
-        match &ws.tabs[ws.active] {
+        match &ws.tabs[ws.active_of(MAIN_STRIP)] {
             Tab::Settings => ("Settings", ws.settings_scroll.clone()),
             Tab::Updates => ("Updates", ws.updates_scroll.clone()),
             Tab::Workspaces => ("Workspaces", ws.workspaces_scroll.clone()),
@@ -14131,6 +14465,8 @@ pub(crate) mod quit_tests {
 
     /// How many times `shutdown` did its work in this process (each test runs in its own child process).
     pub(crate) static SHUTDOWNS: AtomicUsize = AtomicUsize::new(0);
+    /// How many times the workspace quit the app (`quit_app`; GPUI's quit does nothing in tests).
+    pub(crate) static QUITS: AtomicUsize = AtomicUsize::new(0);
 
     fn shutdowns() -> usize {
         SHUTDOWNS.load(Ordering::SeqCst)
@@ -14560,10 +14896,10 @@ mod admin_ui_tests {
             // Plain tabs before it fill the bar, so every pill is down to its minimum.
             for _ in 0..8 {
                 let p = local_pane(ws, false, window, cx);
-                ws.tabs.push(Tab::Terminal(TermTab::single(p, cx)));
+                ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(p, cx)));
             }
             let a = local_pane(ws, true, window, cx);
-            ws.tabs.push(Tab::Terminal(TermTab::single(a, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(a, cx)));
             let ti = ws.tabs.len() - 1;
             let b = local_pane(ws, false, window, cx);
             ws.insert_pane(ti, 1, b, Some(Layout::Columns), cx);
@@ -14618,17 +14954,17 @@ mod admin_ui_tests {
         let (a, b, b2, c_view) = ws.update_in(cx, |ws, window, cx| {
             let pa = local_pane(ws, false, window, cx);
             let a = pa.view.clone();
-            ws.tabs.push(Tab::Terminal(TermTab::single(pa, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pa, cx)));
             let pb = local_pane(ws, false, window, cx);
             let b = pb.view.clone();
-            ws.tabs.push(Tab::Terminal(TermTab::single(pb, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pb, cx)));
             let tb = ws.tabs.len() - 1;
             let pb2 = local_pane(ws, false, window, cx);
             let b2 = pb2.view.clone();
             ws.insert_pane(tb, 1, pb2, Some(Layout::Columns), cx);
             let pc = local_pane(ws, false, window, cx);
             let c_view = pc.view.clone();
-            ws.tabs.push(Tab::Terminal(TermTab::single(pc, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pc, cx)));
             ws.activate(ws.tabs.len() - 3, window, cx); // tab A shown
             (a, b, b2, c_view)
         });
@@ -14706,7 +15042,7 @@ mod admin_ui_tests {
         // Closing the marked tab drops its mark.
         let key_b = ws.read_with(cx, |ws, _| ws.tabs[tb].key());
         ws.update_in(cx, |ws, window, cx| {
-            ws.tabs.remove(tb);
+            ws.remove_tab(tb);
             ws.activate(0, window, cx);
         });
         cx.run_until_parked();
@@ -14728,7 +15064,7 @@ mod admin_ui_tests {
         let (ti, admin, plain) = ws.update_in(cx, |ws, window, cx| {
             let a = local_pane(ws, true, window, cx);
             let admin = a.view.clone();
-            ws.tabs.push(Tab::Terminal(TermTab::single(a, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(a, cx)));
             let ti = ws.tabs.len() - 1;
             let b = local_pane(ws, false, window, cx);
             let plain = b.view.clone();
@@ -14763,15 +15099,19 @@ mod admin_ui_tests {
         assert_eq!(plain.read_with(cx, |v, _| v.pending_paste_for_test()), None);
 
         // T6: multi-input leaves the ADMIN pane out until it is included (a second, deliberate click).
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         assert_eq!(receives(&ws, ti, cx), (false, true), "ADMIN excluded");
         let t0 = std::time::Instant::now();
         let all = multi_input::Target::AllGuarded;
         let click = multi_input::Press::CLICK;
-        ws.update(cx, |ws, cx| ws.include_press(all, click, t0, cx));
+        ws.update(cx, |ws, cx| {
+            ws.include_press(MAIN_STRIP, all, click, t0, cx)
+        });
         assert_eq!(receives(&ws, ti, cx), (false, true), "armed only");
         let later = t0 + std::time::Duration::from_millis(600);
-        ws.update(cx, |ws, cx| ws.include_press(all, click, later, cx));
+        ws.update(cx, |ws, cx| {
+            ws.include_press(MAIN_STRIP, all, click, later, cx)
+        });
         assert_eq!(receives(&ws, ti, cx), (true, true), "included");
         // A paste mirrored to the included ADMIN pane asks there (once its first card is answered: a waiting card is
         // never replaced, issue #302 M4).
@@ -14795,7 +15135,7 @@ mod admin_ui_tests {
             Some(("whoami\n".to_string(), false, true)),
             "the card keeps the first paste"
         );
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         cx.run_until_parked();
         // Stopping drops the waiting paste, and the pane says so (Fable A1 review S5).
         assert_eq!(admin.read_with(cx, |v, _| v.pending_paste_for_test()), None);
@@ -14849,8 +15189,10 @@ mod multi_input_ui_tests {
                 Layout::Columns
             };
             let uid = next_tab_uid(cx);
-            ws.tabs
-                .push(Tab::Terminal(TermTab::new(uid, panes, 0, layout)));
+            ws.push_tab(
+                MAIN_STRIP,
+                Tab::Terminal(TermTab::new(uid, panes, 0, layout)),
+            );
             let ti = ws.tabs.len() - 1;
             ws.activate(ti, window, cx);
             (ti, views)
@@ -14894,7 +15236,7 @@ mod multi_input_ui_tests {
         at: Instant,
         cx: &mut VisualTestContext,
     ) {
-        ws.update(cx, |ws, cx| ws.include_press(target, p, at, cx));
+        ws.update(cx, |ws, cx| ws.include_press(MAIN_STRIP, target, p, at, cx));
         cx.run_until_parked();
     }
 
@@ -14911,7 +15253,7 @@ mod multi_input_ui_tests {
     fn background_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
         let (ti, v) = tab(&ws, &[false, false, false, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         assert_eq!(receiving(&ws, ti, cx), [true; 4]);
         typed(&v[0], b"a", cx);
         assert_eq!(
@@ -15008,7 +15350,7 @@ mod multi_input_ui_tests {
     fn lock_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
         let (ti, v) = tab(&ws, &[false, false, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         v[0].read_with(cx, |v, _| v.lock_input_for_test(true));
         typed(&v[0], b"rm -rf x\r", cx);
         v[0].update(cx, |v, cx| v.paste_for_test("echo hi\n", cx));
@@ -15037,7 +15379,7 @@ mod multi_input_ui_tests {
     fn two_step_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
         let (ti, v) = tab(&ws, &[true, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         assert_eq!(members(&ws, ti, cx)[0], Member::out(Why::Admin));
         let all = Target::AllGuarded;
         let t0 = Instant::now();
@@ -15105,9 +15447,9 @@ mod multi_input_ui_tests {
     fn cross_tab_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
         let (a, _) = tab(&ws, &[true, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         let (b, _) = tab(&ws, &[true, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         let all = Target::AllGuarded;
         let t0 = Instant::now();
         // Arm in A, switch to B: one press in B only arms there.
@@ -15125,7 +15467,7 @@ mod multi_input_ui_tests {
         // Even with the active tab changed under the arm (no activate), the arm is A's: B is not included.
         ws.update_in(cx, |ws, window, cx| ws.activate(a, window, cx));
         press(&ws, all, Press::CLICK, t0, cx);
-        ws.update(cx, |ws, _| ws.active = b);
+        ws.update(cx, |ws, _| ws.set_active(MAIN_STRIP, b));
         press(&ws, all, Press::CLICK, t0 + LATER, cx);
         assert_eq!(members(&ws, b, cx)[0], Member::out(Why::Admin));
     }
@@ -15173,14 +15515,16 @@ mod multi_input_ui_tests {
                 .collect();
             let views: Vec<_> = panes.iter().map(|p| p.view.clone()).collect();
             let uid = next_tab_uid(cx);
-            ws.tabs
-                .push(Tab::Terminal(TermTab::new(uid, panes, 0, Layout::Grid)));
+            ws.push_tab(
+                MAIN_STRIP,
+                Tab::Terminal(TermTab::new(uid, panes, 0, Layout::Grid)),
+            );
             let ti = ws.tabs.len() - 1;
             ws.activate(ti, window, cx);
             (ti, views)
         });
         cx.run_until_parked();
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         assert_eq!(receiving(&ws, ti, cx), [true; 3]);
         let tag = |env: Option<&str>, cx: &mut VisualTestContext| {
             let env = env.map(str::to_string);
@@ -15260,7 +15604,7 @@ mod multi_input_ui_tests {
     fn expiry_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
         let (ti, _) = tab(&ws, &[true, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         assert!(
             ws.read_with(cx, |ws, _| ws.arm_timer.is_none()),
             "no timer while unarmed"
@@ -15289,7 +15633,7 @@ mod multi_input_ui_tests {
     fn strip_click_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
         let (ti, _) = tab(&ws, &[true, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         cx.run_until_parked();
         let control = cx.debug_bounds("mi-prod").expect("the include control");
         cx.simulate_click(control.center(), Modifiers::none());
@@ -15351,6 +15695,60 @@ mod multi_input_ui_tests {
     }
 
     #[test]
+    fn a_closed_second_window_loses_no_pane_event() {
+        in_profile("workspace::multi_input_ui_tests::second_window_child");
+    }
+
+    /// Draws the workspace in a window of its own, the way a detached tab's window will (issue #342).
+    struct HubReader(Entity<Workspace>);
+
+    impl Render for HubReader {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let n = self.0.read(cx).tabs.len();
+            div().child(format!("{n} tabs")) // l10n: not-ui test view
+        }
+    }
+
+    /// Issue #342, Fable M1 / F3: a second window that drew the hub becomes the hub's "current" window, and once it
+    /// closes GPUI has no window to run `subscribe_in` callbacks in, so it drops them. With the main window not
+    /// drawing (hidden, minimized), a multi-input keystroke and a pane's close request were lost. The hub routes
+    /// every pane event to the main window by its handle, so both still arrive.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_closed_second_window_loses_no_pane_event"]
+    fn second_window_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        let (a, v) = tab(&ws, &[false, false], cx);
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
+        cx.run_until_parked();
+        assert_eq!(receiving(&ws, a, cx), [true, true]);
+
+        let hub = ws.clone();
+        let other = cx.update(|_, app| {
+            app.open_window(gpui::WindowOptions::default(), |_, cx| {
+                cx.new(|_| HubReader(hub))
+            })
+            .expect("second window")
+        });
+        cx.run_until_parked();
+        cx.update(|_, app| {
+            other
+                .update(app, |_, window, _| window.remove_window())
+                .expect("close the second window")
+        });
+        cx.run_until_parked();
+
+        typed(&v[0], b"x", cx);
+        assert_eq!(got(&v[1], cx), b"x", "multi-input still mirrors");
+        v[1].update(cx, |_, cx| cx.emit(TerminalEvent::CloseRequested));
+        cx.run_until_parked();
+        let panes = ws.read_with(cx, |ws, _| match ws.tabs.get(a) {
+            Some(Tab::Terminal(t)) => t.panes.len(),
+            _ => 0,
+        });
+        assert_eq!(panes, 1, "the close request reached the hub");
+    }
+
+    #[test]
     fn each_pane_has_its_own_control_by_mouse_and_keyboard() {
         in_profile("workspace::multi_input_ui_tests::pane_control_child");
     }
@@ -15365,7 +15763,7 @@ mod multi_input_ui_tests {
         let (ws, cx) = open(cx, 0);
         let (ti, v) = tab(&ws, &[false, false, true], cx);
         assert_eq!(shown(&v[0], cx), None, "off: no control");
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         cx.run_until_parked();
         let s = shown(&v[2], cx).expect("on: every pane has one");
         assert_eq!(
@@ -15563,7 +15961,7 @@ mod multi_input_ui_tests {
         ws.update_in(cx, |ws, window, cx| ws.palette_include_pane(window, cx));
         cx.run_until_parked();
         assert!(cx.update(|window, cx| v[2].read(cx).multi_input_control_focused(window)));
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         cx.run_until_parked();
         assert_eq!(shown(&v[2], cx), None);
         assert!(cx.update(|window, cx| v[2].read(cx).focus_handle(cx).is_focused(window)));
@@ -15624,7 +16022,7 @@ mod multi_input_ui_tests {
     fn pane_move_child(cx: &mut TestAppContext) {
         let (ws, cx) = open(cx, 0);
         let (a, v) = tab(&ws, &[false, false, false], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         assert_eq!(receiving(&ws, a, cx), [true; 3]);
 
         // Pane 2 of 3 out into its own tab, right after the source, active and focused.
@@ -15640,7 +16038,7 @@ mod multi_input_ui_tests {
             _ => panic!("a new terminal tab after the source"),
         });
         assert_eq!(out, [v[1].clone()], "the same view: nothing reconnected");
-        assert_eq!(ws.read_with(cx, |ws, _| ws.active), a + 1);
+        assert_eq!(ws.read_with(cx, |ws, _| ws.active_of(MAIN_STRIP)), a + 1);
         let focused = ws.update_in(cx, |_, window, cx| v[1].focus_handle(cx).is_focused(window));
         assert!(focused, "the moved pane has the keyboard");
         assert_eq!(
@@ -15788,18 +16186,19 @@ mod open_split_ui_tests {
         cx.run_until_parked();
 
         // One cold tab of three panes in selection order, marked for Ready, shown, titled by the rule.
-        let (panes, ready, title) = ws.read_with(cx, |ws, cx| match ws.tabs.get(ws.active) {
-            Some(Tab::Cold(t)) => (
-                t.saved
-                    .panes
-                    .iter()
-                    .filter_map(|p| p.session.clone())
-                    .collect::<Vec<_>>(),
-                t.ready_on_connect,
-                ws.tab_title(&ws.tabs[ws.active], cx),
-            ),
-            _ => panic!("a cold split tab"),
-        });
+        let (panes, ready, title) =
+            ws.read_with(cx, |ws, cx| match ws.tabs.get(ws.active_of(MAIN_STRIP)) {
+                Some(Tab::Cold(t)) => (
+                    t.saved
+                        .panes
+                        .iter()
+                        .filter_map(|p| p.session.clone())
+                        .collect::<Vec<_>>(),
+                    t.ready_on_connect,
+                    ws.tab_title(&ws.tabs[ws.active_of(MAIN_STRIP)], cx),
+                ),
+                _ => panic!("a cold split tab"),
+            });
         assert_eq!(panes, ids);
         assert!(ready);
         assert!(title.ends_with(" +2"), "the title rule: {title}");
@@ -15809,7 +16208,11 @@ mod open_split_ui_tests {
         );
 
         // In split without shared input, nothing open yet: no sheet.
-        ws.update(cx, |ws, _| ws.tabs.retain(|t| !matches!(t, Tab::Cold(_))));
+        ws.update(cx, |ws, _| {
+            while let Some(i) = ws.tabs.iter().rposition(|t| matches!(t, Tab::Cold(_))) {
+                ws.remove_tab(i);
+            }
+        });
         ws.update_in(cx, |ws, window, cx| {
             ws.request_open_split(ids[..2].to_vec(), false, window, cx)
         });
@@ -15819,7 +16222,7 @@ mod open_split_ui_tests {
             "no sheet"
         );
         assert!(ws.read_with(cx, |ws, _| matches!(
-            ws.tabs.get(ws.active),
+            ws.tabs.get(ws.active_of(MAIN_STRIP)),
             Some(Tab::Cold(t)) if t.saved.panes.len() == 2 && !t.ready_on_connect
         )));
         // The same sessions again: they are open in another tab now, so it asks and says so.
@@ -15848,12 +16251,12 @@ mod open_split_ui_tests {
         let (ws, cx) = open(cx, 3);
         let ids = saved_ids(&ws, cx);
         let active_term = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
-            ws.read_with(cx, |ws, cx| match ws.tabs.get(ws.active) {
+            ws.read_with(cx, |ws, cx| match ws.tabs.get(ws.active_of(MAIN_STRIP)) {
                 Some(Tab::Terminal(t)) => Some((
                     t.broadcast,
                     t.panes.iter().any(|p| p.member.is_in()),
                     t.panes.iter().map(|p| p.view.clone()).collect::<Vec<_>>(),
-                    ws.tab_title(&ws.tabs[ws.active], cx),
+                    ws.tab_title(&ws.tabs[ws.active_of(MAIN_STRIP)], cx),
                 )),
                 _ => None,
             })
@@ -15957,7 +16360,7 @@ mod open_split_ui_tests {
             })
         };
         let active_key = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
-            ws.read_with(cx, |ws, _| ws.tabs[ws.active].key())
+            ws.read_with(cx, |ws, _| ws.tabs[ws.active_of(MAIN_STRIP)].key())
         };
         let focused = |v: &Entity<TerminalView>, cx: &mut VisualTestContext| {
             cx.update(|window, cx| v.focus_handle(cx).is_focused(window))
@@ -16029,7 +16432,7 @@ mod open_split_ui_tests {
         assert_eq!(views_before, 4);
         // T1 with multi-input on.
         show(&ws, t1, &v1[0], cx);
-        ws.update(cx, |ws, cx| ws.toggle_broadcast(cx));
+        ws.update(cx, |ws, cx| ws.toggle_broadcast(MAIN_STRIP, cx));
         cx.run_until_parked();
         assert_eq!(
             ws.read_with(cx, |ws, _| match ws.tab_index(t1).map(|i| &ws.tabs[i]) {
@@ -16274,7 +16677,7 @@ mod open_split_ui_tests {
             1,
             "it kept session 4"
         );
-        let (b, any_in) = ws.read_with(cx, |ws, _| match ws.tabs.get(ws.active) {
+        let (b, any_in) = ws.read_with(cx, |ws, _| match ws.tabs.get(ws.active_of(MAIN_STRIP)) {
             Some(Tab::Terminal(t)) => (t.broadcast, t.panes.iter().any(|p| p.member.is_in())),
             _ => panic!("terminal tab"),
         });
@@ -16303,7 +16706,7 @@ mod open_split_ui_tests {
         let ids = saved_ids(&ws, cx);
         ws.update(cx, |ws, _| ws.open_many_cold = true);
         let active_key = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
-            ws.read_with(cx, |ws, _| ws.tabs[ws.active].key())
+            ws.read_with(cx, |ws, _| ws.tabs[ws.active_of(MAIN_STRIP)].key())
         };
         let connect = |ws: &Entity<Workspace>,
                        uid: u64,
@@ -16323,15 +16726,15 @@ mod open_split_ui_tests {
         let t = active_key(&ws, cx);
         connect(&ws, t, workspaces_view::Why::Asked, cx);
         let views: Vec<Entity<TerminalView>> =
-            ws.read_with(cx, |ws, _| match &ws.tabs[ws.active] {
+            ws.read_with(cx, |ws, _| match &ws.tabs[ws.active_of(MAIN_STRIP)] {
                 Tab::Terminal(t) => t.panes.iter().map(|p| p.view.clone()).collect(),
                 _ => panic!("T"),
             });
         ws.update_in(cx, |ws, window, cx| {
-            if let Some(Tab::Terminal(tt)) = ws.tabs.get_mut(ws.active) {
+            if let Some(Tab::Terminal(tt)) = ws.tabs.get_mut(ws.active_of(MAIN_STRIP)) {
                 tt.focused = 2;
             }
-            let a = ws.active;
+            let a = ws.active_of(MAIN_STRIP);
             ws.activate(a, window, cx);
         });
         cx.run_until_parked();
@@ -16413,14 +16816,14 @@ mod open_split_ui_tests {
             let uid = next_tab_uid(cx);
             let mut t = TermTab::new(uid, panes, 0, Layout::Grid);
             t.broadcast = Broadcast::Ready;
-            ws.tabs.push(Tab::Terminal(t));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(t));
             let i = ws.tabs.len() - 1;
             ws.activate(i, window, cx);
             views
         });
         cx.run_until_parked();
         let state = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
-            ws.read_with(cx, |ws, _| match ws.tabs.get(ws.active) {
+            ws.read_with(cx, |ws, _| match ws.tabs.get(ws.active_of(MAIN_STRIP)) {
                 Some(Tab::Terminal(t)) => t.broadcast,
                 _ => panic!("terminal tab"),
             })
@@ -16457,8 +16860,8 @@ mod open_split_ui_tests {
         );
         // Back to Ready (as a fresh open would leave it), then Not now: Off, the strip goes.
         ws.update(cx, |ws, cx| {
-            ws.stop_multi_input(ws.active, cx);
-            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active) {
+            ws.stop_multi_input(ws.active_of(MAIN_STRIP), cx);
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active_of(MAIN_STRIP)) {
                 t.broadcast = Broadcast::Ready;
             }
         });
@@ -16472,7 +16875,9 @@ mod open_split_ui_tests {
         // Not now from the keyboard (Fable MI-B S6): the palette row, offered only while Ready; the keyboard stays
         // with the terminal.
         let blocked = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
-            ws.read_with(cx, |ws, cx| ws.command_blocked("a-mi-not-now", cx))
+            ws.read_with(cx, |ws, cx| {
+                ws.command_blocked(MAIN_STRIP, "a-mi-not-now", cx)
+            })
         };
         assert!(blocked(&ws, cx).is_some(), "Off: nothing to dismiss");
         assert!(
@@ -16482,7 +16887,7 @@ mod open_split_ui_tests {
             "a palette row"
         );
         ws.update(cx, |ws, _| {
-            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active) {
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active_of(MAIN_STRIP)) {
                 t.broadcast = Broadcast::Ready;
             }
         });
@@ -16739,7 +17144,7 @@ mod pane_menu_ui_tests {
             let pa = ws.wire_pane(a.clone(), None, window, cx);
             let pb = ws.wire_pane(b.clone(), None, window, cx);
             let tab = TermTab::new(next_tab_uid(cx), vec![pa, pb], 0, Layout::Columns);
-            ws.tabs.push(Tab::Terminal(tab));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(tab));
             let i = ws.tabs.len() - 1;
             ws.activate(i, window, cx);
             (a, b)
@@ -16804,7 +17209,7 @@ mod pane_menu_ui_tests {
         cx.update(|w, cx| w.focus(&a.focus_handle(cx), cx));
         right_click(&b, cx);
         ws.update(cx, |ws, _| {
-            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active) {
+            if let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ws.active_of(MAIN_STRIP)) {
                 t.panes.retain(|p| p.view != b);
                 t.focused = 0;
             }
@@ -16912,7 +17317,7 @@ mod forward_controls_ui_tests {
             })
         });
         let pane = ws.wire_pane(view, session, window, cx);
-        ws.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
+        ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
         let i = ws.tabs.len() - 1;
         ws.activate(i, window, cx);
         (ws.tabs[i].key(), probe)

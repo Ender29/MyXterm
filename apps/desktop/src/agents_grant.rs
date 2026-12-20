@@ -719,7 +719,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
-        if !matches!(self.tabs.get(self.active), Some(Tab::AgentsPage)) {
+        if !matches!(
+            self.tabs.get(self.active_of(MAIN_STRIP)),
+            Some(Tab::AgentsPage)
+        ) {
             return None;
         }
         let replaces = self.agents_draft_replaces();

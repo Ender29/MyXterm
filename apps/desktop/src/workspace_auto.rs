@@ -464,11 +464,13 @@ mod tests {
             let panes: Vec<Pane> = (0..2).map(|_| local_pane(ws, false, window, cx)).collect();
             let views: Vec<_> = panes.iter().map(|p| p.view.clone()).collect();
             let uid = next_tab_uid(cx);
-            ws.tabs
-                .push(Tab::Terminal(TermTab::new(uid, panes, 0, Layout::Columns)));
+            ws.push_tab(
+                MAIN_STRIP,
+                Tab::Terminal(TermTab::new(uid, panes, 0, Layout::Columns)),
+            );
             let ti = ws.tabs.len() - 1;
             ws.activate(ti, window, cx);
-            ws.toggle_broadcast(cx);
+            ws.toggle_broadcast(MAIN_STRIP, cx);
             views
         });
         cx.run_until_parked();
@@ -502,7 +504,7 @@ mod tests {
             let p = local_pane(ws, false, window, cx);
             let view = p.view.clone();
             let uid = next_tab_uid(cx);
-            ws.tabs.push(Tab::Terminal(TermTab::single(p, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(p, cx)));
             let _ = uid;
             view
         });

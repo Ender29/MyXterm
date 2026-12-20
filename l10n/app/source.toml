@@ -94,6 +94,11 @@ kind = "plain"
 src = "no cache folder"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.01819a054720106e]
+kind = "plain"
+src = "Move tab to new window"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.018b7b17ada9a8a3]
 kind = "plain"
 src = "AI agents are not available on Windows yet."
@@ -285,6 +290,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Move Tab Right"
 files = ["apps/desktop/src/main.rs"]
+
+[msg.0387774171413f52]
+kind = "button"
+src = "Move tabs to main window"
+files = ["apps/desktop/src/close_sheet.rs"]
 
 [msg.038cdda75f279882]
 kind = "plain"
@@ -684,11 +694,6 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Allow AI agents to use MyXterm"
 files = ["apps/desktop/src/settings_page.rs"]
-
-[msg.09cb00a7597da214]
-kind = "plain"
-src = "listens on 127.0.0.1 only · key / agent sign-in"
-files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.09e102d953c6f99a]
 kind = "plain"
@@ -2145,11 +2150,6 @@ ctx = "theme menu"
 src = "System"
 files = ["apps/desktop/src/workspace.rs"]
 
-[msg.1e76f3b3d63abcaf]
-kind = "safety"
-src = "Click again to include this pane ({tag})"
-files = ["apps/desktop/src/workspace.rs"]
-
 [msg.1e91bb43c4ec9a64]
 kind = "plain"
 src = "A serial port can only be open in one tab."
@@ -3275,6 +3275,12 @@ kind = "plain"
 src = "Next pane"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.2f06d4a8dc3163ac]
+kind = "plain"
+ctx = "tab menu"
+src = "Move tab to new window"
+files = ["apps/desktop/src/tab_menu.rs"]
+
 [msg.2f086dc3a72ae77b]
 kind = "plain"
 src = "New session…"
@@ -3810,11 +3816,6 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy."
 files = ["apps/desktop/src/tunnels_view.rs"]
-
-[msg.37d96245181f748c]
-kind = "plain"
-src = "{label} · failed: {e}"
-files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.3812ec60c29de51e]
 kind = "plain"
@@ -7051,11 +7052,6 @@ kind = "safety"
 src = 'Every target is PROD or has no environment: pick the PROD canary with "Make PROD canary".'
 files = ["apps/desktop/src/run_on_view.rs"]
 
-[msg.66bfdab9afc804d0]
-kind = "safety"
-src = "Include this pane ({tag})…"
-files = ["apps/desktop/src/workspace.rs"]
-
 [msg.66cbc812d19739d0]
 kind = "plain"
 ctx = "agents grant"
@@ -8128,6 +8124,12 @@ kind = "plain"
 src = "{n}. {title} — {what}{env}  (focused)"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.7707ad2791ca4ce5]
+kind = "plain"
+ctx = "tab menu"
+src = "Move tab to main window"
+files = ["apps/desktop/src/tab_menu.rs"]
+
 [msg.7710d868aa1d7c49]
 kind = "plain"
 src = "Favorite (pinned at the top of Hosts)"
@@ -8925,6 +8927,12 @@ ctx = "tab title"
 src = "AI agents"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.83253551cadcfde8]
+kind = "plain"
+ctx = "tab menu"
+src = "This tab already has a window of its own"
+files = ["apps/desktop/src/tab_window.rs"]
+
 [msg.832791e9285ab5bf]
 kind = "plain"
 src = "Open selected, shared input"
@@ -9153,7 +9161,7 @@ files = ["apps/desktop/src/commander.rs"]
 [msg.872366c98dfdcbf8]
 kind = "plain"
 src = "Not used: {why}. Still using {saved}."
-files = ["apps/desktop/src/settings_page.rs"]
+files = ["apps/desktop/src/edit_guard.rs", "apps/desktop/src/settings_page.rs"]
 
 [msg.8727051e5e0bc334]
 kind = "button"
@@ -9303,6 +9311,11 @@ kind = "plain"
 src = "Show the copy of {name} in the file manager"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.89a62d7d1ec9f598]
+kind = "plain"
+src = "Couldn't open a new window ({error}). The tab stayed where it was."
+files = ["apps/desktop/src/tab_window.rs"]
+
 [msg.89b8ab2f7a0dc103]
 kind = "safety"
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
@@ -9337,6 +9350,12 @@ kind = "plain"
 ctx = "run stage"
 src = "the rest"
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.8a1a874bc4c02e06]
+kind = "plain"
+ctx = "tab menu"
+src = "Only terminal tabs can move to another window"
+files = ["apps/desktop/src/tab_window.rs"]
 
 [msg.8a9340a614055f3c]
 kind = "plain"
@@ -9722,6 +9741,11 @@ kind = "plain"
 ctx = "web"
 src = "Cancel"
 files = ["apps/desktop/src/web_tab.rs"]
+
+[msg.912a61d793ecb5ef]
+kind = "plain"
+src = "Move tab to main window"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.912ba2a8a7814bd8]
 kind = "plain"
@@ -10989,11 +11013,6 @@ src_one = "Open {n} session with shared input?"
 src_other = "Open {n} sessions with shared input?"
 files = ["apps/desktop/src/open_split.rs"]
 
-[msg.a30ce54d2d1690de]
-kind = "plain"
-src = "{label} · starting"
-files = ["apps/desktop/src/session_forwards.rs"]
-
 [msg.a32d19f474527b4a]
 kind = "plain"
 src = "Both"
@@ -11175,6 +11194,12 @@ ctx = "drag chip"
 src_one = "{n} item"
 src_other = "{n} items"
 files = ["apps/desktop/src/file_list.rs"]
+
+[msg.a5ea5dcf2492ad47]
+kind = "plain"
+ctx = "tab menu"
+src = "This tab is already in the main window"
+files = ["apps/desktop/src/tab_window.rs"]
 
 [msg.a5f5abdcc47c367a]
 kind = "plain"
@@ -11973,7 +11998,7 @@ files = ["apps/desktop/src/pane_split.rs"]
 [msg.b1e2739fee8ee37e]
 kind = "plain"
 src = "port must be 1–65535"
-files = ["apps/desktop/src/connect.rs", "apps/desktop/src/remote_desktop.rs", "apps/desktop/src/session_editor.rs"]
+files = ["apps/desktop/src/connect.rs", "apps/desktop/src/remote_desktop.rs", "apps/desktop/src/session_editor.rs", "apps/desktop/src/web_session.rs"]
 
 [msg.b23c83abb9a299ec]
 kind = "plain"
@@ -12231,7 +12256,7 @@ files = ["apps/desktop/src/update_view.rs"]
 [msg.b501a6de2ed21202]
 kind = "plain"
 src = """Can't open "{name}": {why}. Edit the session."""
-files = ["apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/web_session.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.b516193b123e95d3]
 kind = "button"
@@ -12755,11 +12780,6 @@ kind = "plain"
 ctx = "edit state"
 src = "not changed"
 files = ["apps/desktop/src/edit_copy.rs"]
-
-[msg.bce8c8beccf70dd7]
-kind = "plain"
-src = "{label} · listening on {at}"
-files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.bd1576643a8c6f3f]
 kind = "plain"
@@ -13285,12 +13305,6 @@ kind = "plain"
 src_one = "{n} was already open"
 src_other = "{n} were already open"
 files = ["apps/desktop/src/cold.rs"]
-
-[msg.c35560e88e67df3d]
-kind = "button"
-ctx = "multi-input strip"
-src = "Include this pane"
-files = ["apps/desktop/src/workspace.rs"]
 
 [msg.c37e15063f5fca58]
 kind = "plain"
@@ -14389,7 +14403,7 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 ctx = "data folder"
 src = "no data folder"
-files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs", "apps/desktop/src/web_tab.rs"]
 
 [msg.d3c2677296598103]
 kind = "safety"
@@ -14809,12 +14823,6 @@ files = ["apps/desktop/src/tunnels_view.rs"]
 kind = "plain"
 src = "Not changed: {e}. The old password is still stored; nothing was saved anywhere else."
 files = ["apps/desktop/src/password_change.rs"]
-
-[msg.d9a3589eba786ee7]
-kind = "button"
-ctx = "multi-input strip"
-src = "Exclude this pane"
-files = ["apps/desktop/src/workspace.rs"]
 
 [msg.d9ddad8e64b1129c]
 kind = "plain"
@@ -17244,11 +17252,6 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 src = "key file can't contain control characters"
 files = ["apps/desktop/src/connect.rs"]
-
-[msg.fad1dfe69c8a676a]
-kind = "plain"
-src = "Downloads from this tab go to your Downloads folder. Click to choose another folder (Shift+Enter: choose, then download the selection)"
-files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.fae6e906ba7253c7]
 kind = "plain"

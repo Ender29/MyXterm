@@ -97,6 +97,11 @@ src = "no cache folder"
 tgt = "没有缓存文件夹"
 draft = "machine"
 
+[msg.01819a054720106e]
+src = "Move tab to new window"
+tgt = "将标签页移到新窗口"
+draft = "machine"
+
 [msg.018b7b17ada9a8a3]
 src = "AI agents are not available on Windows yet."
 tgt = "AI 代理暂不支持 Windows。"
@@ -287,6 +292,11 @@ draft = "machine"
 [msg.0385d62283314e21]
 src = "Move Tab Right"
 tgt = "标签页右移"
+draft = "machine"
+
+[msg.0387774171413f52]
+src = "Move tabs to main window"
+tgt = "将标签页移到主窗口"
 draft = "machine"
 
 [msg.038cdda75f279882]
@@ -3275,6 +3285,12 @@ draft = "machine"
 [msg.2f02244c46ec6786]
 src = "Next pane"
 tgt = "下一个窗格"
+draft = "machine"
+
+[msg.2f06d4a8dc3163ac]
+ctx = "tab menu"
+src = "Move tab to new window"
+tgt = "将标签页移到新窗口"
 draft = "machine"
 
 [msg.2f086dc3a72ae77b]
@@ -8127,6 +8143,12 @@ src = "{n}. {title} — {what}{env}  (focused)"
 tgt = "{n}. {title} — {what}{env}（当前焦点）"
 draft = "machine"
 
+[msg.7707ad2791ca4ce5]
+ctx = "tab menu"
+src = "Move tab to main window"
+tgt = "将标签页移到主窗口"
+draft = "machine"
+
 [msg.7710d868aa1d7c49]
 src = "Favorite (pinned at the top of Hosts)"
 tgt = "收藏（固定在“主机”顶部）"
@@ -8923,6 +8945,12 @@ src = "AI agents"
 tgt = "AI 代理"
 draft = "machine"
 
+[msg.83253551cadcfde8]
+ctx = "tab menu"
+src = "This tab already has a window of its own"
+tgt = "此标签页已有自己的窗口"
+draft = "machine"
+
 [msg.832791e9285ab5bf]
 src = "Open selected, shared input"
 tgt = "所选，共享输入"
@@ -9299,6 +9327,11 @@ src = "Show the copy of {name} in the file manager"
 tgt = "在文件管理器中显示 {name} 的副本"
 draft = "machine"
 
+[msg.89a62d7d1ec9f598]
+src = "Couldn't open a new window ({error}). The tab stayed where it was."
+tgt = "无法打开新窗口（{error}）。标签页留在原处。"
+draft = "machine"
+
 [msg.89b8ab2f7a0dc103]
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD：再按一次 N，或点击“复制会话”，在新标签页中打开 {dest}"
@@ -9332,6 +9365,12 @@ draft = "machine"
 ctx = "run stage"
 src = "the rest"
 tgt = "其余"
+draft = "machine"
+
+[msg.8a1a874bc4c02e06]
+ctx = "tab menu"
+src = "Only terminal tabs can move to another window"
+tgt = "只有终端标签页可以移到其他窗口"
 draft = "machine"
 
 [msg.8a9340a614055f3c]
@@ -9717,6 +9756,11 @@ draft = "machine"
 ctx = "web"
 src = "Cancel"
 tgt = "取消"
+draft = "machine"
+
+[msg.912a61d793ecb5ef]
+src = "Move tab to main window"
+tgt = "将标签页移到主窗口"
 draft = "machine"
 
 [msg.912ba2a8a7814bd8]
@@ -11170,6 +11214,12 @@ ctx = "drag chip"
 src_one = "{n} item"
 src_other = "{n} items"
 tgt_other = "{n} 项"
+draft = "machine"
+
+[msg.a5ea5dcf2492ad47]
+ctx = "tab menu"
+src = "This tab is already in the main window"
+tgt = "此标签页已在主窗口中"
 draft = "machine"
 
 [msg.a5f5abdcc47c367a]

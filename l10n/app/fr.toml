@@ -99,6 +99,11 @@ src = "no cache folder"
 tgt = "aucun dossier de cache"
 draft = "machine"
 
+[msg.01819a054720106e]
+src = "Move tab to new window"
+tgt = "Déplacer l’onglet dans une nouvelle fenêtre"
+draft = "machine"
+
 [msg.018b7b17ada9a8a3]
 src = "AI agents are not available on Windows yet."
 tgt = "Les agents IA ne sont pas encore disponibles sous Windows."
@@ -299,6 +304,11 @@ draft = "machine"
 [msg.0385d62283314e21]
 src = "Move Tab Right"
 tgt = "Déplacer l’onglet à droite"
+draft = "machine"
+
+[msg.0387774171413f52]
+src = "Move tabs to main window"
+tgt = "Vers la fenêtre principale"
 draft = "machine"
 
 [msg.038cdda75f279882]
@@ -3365,6 +3375,12 @@ draft = "machine"
 [msg.2f02244c46ec6786]
 src = "Next pane"
 tgt = "Volet suivant"
+draft = "machine"
+
+[msg.2f06d4a8dc3163ac]
+ctx = "tab menu"
+src = "Move tab to new window"
+tgt = "Déplacer l’onglet dans une nouvelle fenêtre"
 draft = "machine"
 
 [msg.2f086dc3a72ae77b]
@@ -8323,6 +8339,12 @@ src = "{n}. {title} — {what}{env}  (focused)"
 tgt = "{n}. {title} — {what}{env}  (actif)"
 draft = "machine"
 
+[msg.7707ad2791ca4ce5]
+ctx = "tab menu"
+src = "Move tab to main window"
+tgt = "Déplacer l’onglet dans la fenêtre principale"
+draft = "machine"
+
 [msg.7710d868aa1d7c49]
 src = "Favorite (pinned at the top of Hosts)"
 tgt = "Favori (épinglé en haut de Hôtes)"
@@ -9133,6 +9155,12 @@ src = "AI agents"
 tgt = "Agents IA"
 draft = "machine"
 
+[msg.83253551cadcfde8]
+ctx = "tab menu"
+src = "This tab already has a window of its own"
+tgt = "Cet onglet a déjà sa propre fenêtre"
+draft = "machine"
+
 [msg.832791e9285ab5bf]
 src = "Open selected, shared input"
 tgt = "Sélection, saisie partagée"
@@ -9519,6 +9547,11 @@ src = "Show the copy of {name} in the file manager"
 tgt = "Afficher la copie de {name} dans le gestionnaire de fichiers"
 draft = "machine"
 
+[msg.89a62d7d1ec9f598]
+src = "Couldn't open a new window ({error}). The tab stayed where it was."
+tgt = "Impossible d’ouvrir une nouvelle fenêtre ({error}). L’onglet est resté où il était."
+draft = "machine"
+
 [msg.89b8ab2f7a0dc103]
 src = "PROD: press N again or click Duplicate to open {dest} in a new tab"
 tgt = "PROD : appuyez de nouveau sur N ou cliquez sur Dupliquer pour ouvrir {dest} dans un nouvel onglet"
@@ -9552,6 +9585,12 @@ draft = "machine"
 ctx = "run stage"
 src = "the rest"
 tgt = "le reste"
+draft = "machine"
+
+[msg.8a1a874bc4c02e06]
+ctx = "tab menu"
+src = "Only terminal tabs can move to another window"
+tgt = "Seuls les onglets de terminal peuvent aller dans une autre fenêtre"
 draft = "machine"
 
 [msg.8a9340a614055f3c]
@@ -9939,6 +9978,11 @@ draft = "machine"
 ctx = "web"
 src = "Cancel"
 tgt = "Annuler"
+draft = "machine"
+
+[msg.912a61d793ecb5ef]
+src = "Move tab to main window"
+tgt = "Déplacer l’onglet dans la fenêtre principale"
 draft = "machine"
 
 [msg.912ba2a8a7814bd8]
@@ -11428,6 +11472,12 @@ src_other = "{n} items"
 tgt_one = "{n} élément"
 tgt_many = "{n} éléments"
 tgt_other = "{n} éléments"
+draft = "machine"
+
+[msg.a5ea5dcf2492ad47]
+ctx = "tab menu"
+src = "This tab is already in the main window"
+tgt = "Cet onglet est déjà dans la fenêtre principale"
 draft = "machine"
 
 [msg.a5f5abdcc47c367a]

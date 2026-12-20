@@ -29,7 +29,8 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let (go, prod, bad) = web_session::bulk(entries);
-        let first = self.tabs.len();
+        // Web tabs open in the main window (issue #342).
+        let first = self.strip_range(MAIN_STRIP).end;
         for r in go {
             if !self.is_open(&r.id)
                 && let Some(e) = self.entry_by_id(&r.id).cloned()
@@ -37,7 +38,7 @@ impl Workspace {
                 self.web_tab_at_end(&e, window, cx);
             }
         }
-        if self.tabs.len() > first {
+        if self.strip_range(MAIN_STRIP).end > first {
             self.activate(first, window, cx);
         }
         if let Some(note) = web_session::bulk_note(&prod, &bad) {
@@ -60,7 +61,7 @@ impl Workspace {
             return t;
         }
         let t = self.web_tab_at_end(entry, window, cx);
-        self.activate(self.tabs.len() - 1, window, cx);
+        self.activate(self.strip_range(MAIN_STRIP).end - 1, window, cx);
         t
     }
 
@@ -68,37 +69,39 @@ impl Workspace {
     pub(super) fn web_tab_at_end(
         &mut self,
         entry: &Entry,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<WebTab> {
         let supported = self.web_supported;
         let view = cx.new(|cx| WebTab::new(entry, supported, cx));
-        let sub = cx.subscribe_in(
-            &view,
-            window,
-            |ws, v, ev: &WebTabEvent, window, cx| match ev {
-                WebTabEvent::Live => ws.web_went_live(v.entity_id().as_u64(), window, cx),
-                WebTabEvent::CopyUser(id) => {
-                    if let Some(e) = ws.entry_by_id(id).cloned() {
-                        ws.copy_web_user(e, window, cx);
-                    }
+        // Handled in the main window, where web tabs are drawn (issue #342, Fable M1).
+        let sub = self.hub_subscribe(&view, cx, |ws, v, ev: &WebTabEvent, window, cx| match ev {
+            WebTabEvent::Live => ws.web_went_live(v.entity_id().as_u64(), window, cx),
+            WebTabEvent::CopyUser(id) => {
+                if let Some(e) = ws.entry_by_id(id).cloned() {
+                    ws.copy_web_user(e, window, cx);
                 }
-                WebTabEvent::Toast(text) => ws.push_toast(text.clone(), cx),
-                WebTabEvent::EditSession(id) => {
-                    ws.open_editor(Some(id.clone()), Vec::new(), window, cx)
-                }
-            },
-        );
+            }
+            WebTabEvent::Toast(text) => ws.push_toast(text.clone(), cx),
+            WebTabEvent::EditSession(id) => {
+                ws.open_editor(Some(id.clone()), Vec::new(), window, cx)
+            }
+        });
         self._subs.push(sub);
         self.web_ids.insert(view.entity_id(), entry.id.clone());
-        self.tabs.push(Tab::Web(view.clone()));
+        self.push_tab(MAIN_STRIP, Tab::Web(view.clone()));
         view
     }
 
     /// A page went live: it counts against the cap; the oldest live page not on screen is unloaded (W14).
     fn web_went_live(&mut self, id: u64, _window: &mut Window, cx: &mut Context<Self>) {
-        let shown = self.tabs.get(self.active).map(|t| t.key());
-        let keep: Vec<u64> = [Some(id), shown].into_iter().flatten().collect();
+        // Every window's shown tab (issue #342).
+        let keep: Vec<u64> = std::iter::once(id)
+            .chain(
+                (0..self.strips.len())
+                    .filter_map(|s| self.tabs.get(self.active_of(s)).map(|t| t.key())),
+            )
+            .collect();
         for gone in self.web_live.admit(id, &keep) {
             if let Some(v) = self.tabs.iter().find_map(|t| match t {
                 Tab::Web(v) if v.entity_id().as_u64() == gone => Some(v.clone()),
@@ -221,7 +224,7 @@ mod web_ui_tests {
                 member: Member::IDLE,
                 guard: Guard::None,
             };
-            ws.tabs.push(Tab::Terminal(TermTab::single(pane, cx)));
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
             let i = ws.tabs.len() - 1;
             ws.activate(i, window, cx);
             view
@@ -337,7 +340,10 @@ mod web_ui_tests {
         assert!(cx.read_from_clipboard().is_none(), "Enter never copies");
         assert_eq!(cx.opened_url(), None, "no browser");
         ws.read_with(cx, |ws, _| {
-            assert!(matches!(ws.tabs.get(ws.active), Some(Tab::Web(_))), "shown");
+            assert!(
+                matches!(ws.tabs.get(ws.active_of(MAIN_STRIP)), Some(Tab::Web(_))),
+                "shown"
+            );
         });
         // Multi-input mirrors terminal panes only: with the web tab in front it turns nothing on (review M11; MCP
         // and Run on N work from SSH sessions, never from tabs, and run_on's own test excludes web sessions).
@@ -347,7 +353,10 @@ mod web_ui_tests {
         });
         cx.run_until_parked();
         ws.read_with(cx, |ws, _| {
-            assert!(matches!(ws.tabs.get(ws.active), Some(Tab::Web(_))));
+            assert!(matches!(
+                ws.tabs.get(ws.active_of(MAIN_STRIP)),
+                Some(Tab::Web(_))
+            ));
             assert!(
                 ws.tabs
                     .iter()
@@ -430,7 +439,9 @@ mod web_ui_tests {
             );
         });
         assert_eq!(web_tabs(&ws, cx).len(), 3, "no tab before the confirm");
-        ws.update_in(cx, |ws, window, cx| ws.close_confirm(sidebar_tree::Stop::Confirm, window, cx));
+        ws.update_in(cx, |ws, window, cx| {
+            ws.close_confirm(sidebar_tree::Stop::Confirm, window, cx)
+        });
         cx.run_until_parked();
         let w = web_tabs(&ws, cx);
         assert_eq!(w.len(), 14);

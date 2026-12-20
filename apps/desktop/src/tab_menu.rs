@@ -112,6 +112,11 @@ pub(crate) struct Facts {
     pub join_targets: Vec<(String, Result<(), &'static str>)>,
     /// Issue #342: a close sheet, rename or split drag is open: the moves are greyed with this reason.
     pub moves: Result<(), &'static str>,
+    /// Issue #342 step 2b: "Move tab to new window"; `Err` greys it with the reason (only terminal tabs move, a sheet
+    /// is open, the tab is already alone in its window).
+    pub new_window: Result<(), &'static str>,
+    /// The tab is in a detached window: "Move tab to main window" (`Err` greys it). `None` hides it.
+    pub main_window: Option<Result<(), &'static str>>,
 }
 
 /// Which rows the open tab menu shows: its own, or one of its in-place sections (each with a Back row).
@@ -193,6 +198,10 @@ pub(crate) enum Action {
     PaneToTab,
     /// Issue #342: every pane of this tab joins the split of the terminal tab at this place in `Facts::join_targets`.
     JoinInto(u8),
+    /// Issue #342 step 2b: the tab into a new window of its own.
+    ToNewWindow,
+    /// Issue #342 step 2b: the tab from its detached window back to the main window.
+    ToMainWindow,
 }
 
 impl Action {
@@ -252,6 +261,10 @@ pub(crate) const MOVE_RIGHT_SHORTCUT: &str = key("⌘⇧→", "Ctrl+Alt+PgDn");
 /// Split the pane (`main.rs` bindings). Windows/Linux Ctrl+Shift+D / Ctrl+Shift+S: no Alt+Shift (BUG-048).
 pub(crate) const SPLIT_RIGHT_SHORTCUT: &str = key("⌘D", "Ctrl+Shift+D");
 pub(crate) const SPLIT_DOWN_SHORTCUT: &str = key("⌘⇧D", "Ctrl+Shift+S");
+
+/// "Move tab to new window" (issue #342, design §8.6): ⌘⌥N on macOS. Windows and Linux have no free chord for it; the
+/// tab menu and the palette are the routes there.
+pub(crate) const NEW_WINDOW_SHORTCUT: &str = key("⌘⌥N", "");
 
 /// Where the tab at `from` goes when moved one place (`left`: towards the start): `None` at an end, for Hosts, and
 /// never past Hosts (it stays where it is pinned).
@@ -385,7 +398,8 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
             ..row(Action::Rename, tr!(ctx = "tab menu", "Rename tab…"), "n", 2)
         });
     }
-    if f.can_left || f.can_right || f.panes > 1 || !f.join_targets.is_empty() {
+    // Every tab but Hosts has the section: the window moves are there, greyed with the reason where they don't apply.
+    {
         out.push(row(
             Action::MoveMore,
             tr!(ctx = "tab menu", "Move tab \u{203a}"),
@@ -775,6 +789,28 @@ pub(crate) fn move_rows(f: &Facts) -> Vec<Row> {
             )
         });
     }
+    // Issue #342 step 2b: the tab into a window of its own, and back. The same session moves; nothing reconnects.
+    out.push(Row {
+        shortcut: shortcut(NEW_WINDOW_SHORTCUT).filter(|s| !s.is_empty()),
+        enabled: f.new_window,
+        ..row(
+            Action::ToNewWindow,
+            tr!(ctx = "tab menu", "Move tab to new window"),
+            "w",
+            1,
+        )
+    });
+    if let Some(m) = f.main_window {
+        out.push(Row {
+            enabled: m,
+            ..row(
+                Action::ToMainWindow,
+                tr!(ctx = "tab menu", "Move tab to main window"),
+                "a",
+                1,
+            )
+        });
+    }
     // Issue #342: the focused pane out into its own tab, and this tab into another tab's split. Nothing reconnects.
     if f.panes > 1 {
         out.push(Row {
@@ -787,11 +823,13 @@ pub(crate) fn move_rows(f: &Facts) -> Vec<Row> {
             )
         });
     }
+    // The section stays within MAX_ROWS: as many joins as there is room for.
+    let room = MAX_ROWS.saturating_sub(out.len());
     for (i, ((label, fits), k)) in f
         .join_targets
         .iter()
         .zip(JOIN_KEYS)
-        .take(JOIN_ROWS)
+        .take(JOIN_ROWS.min(room))
         .enumerate()
     {
         let n = u8::try_from(i).unwrap_or(u8::MAX);
@@ -1196,6 +1234,8 @@ mod tests {
             panes: 1,
             join_targets: Vec::new(),
             moves: Ok(()),
+            new_window: Ok(()),
+            main_window: None,
         }
     }
 
@@ -1216,6 +1256,9 @@ mod tests {
     #[test]
     fn a_forwards_section_has_its_controls_and_its_cap() {
         let mut f = facts(TabKind::Remote);
+        // No other tabs: the main menu has room for Open Files, so the section starts with the forwards (with the
+        // Move row every tab has since issue #342, a full menu folds Open Files into the section first).
+        f.others = 0;
         f.forwards = vec![fwd(7, "L 8080 → db:5432 · listening on 127.0.0.1:8080")];
         let k = FwdKey {
             generation: 1,
@@ -1401,12 +1444,14 @@ mod tests {
         );
         assert_eq!(rows(&f)[5].label, "Files and forwards \u{203a}");
         assert_eq!(forward_rows(&f, 0)[1].action, OpenFiles);
-        // Not movable (the only tab besides Hosts): nothing folds.
+        // Not movable within the strip (the only tab besides Hosts): the Move row stays (issue #342: Move tab to new
+        // window), so Open Files still folds and the Copy rows stay.
         let mut alone = f.clone();
         alone.can_left = false;
         alone.can_right = false;
         let a = actions(&alone);
-        assert!(a.contains(&OpenFiles) && a.contains(&ForwardsMore) && a.contains(&CopyAddress));
+        assert!(!a.contains(&OpenFiles) && a.contains(&ForwardsMore) && a.contains(&CopyAddress));
+        assert_eq!(actions(&alone), actions(&f));
         // With a stored password both fold: Files into Forwards, then Copy.
         f.password = true;
         let a = actions(&f);
@@ -1520,6 +1565,9 @@ mod tests {
     #[test]
     fn forwards_get_a_section_and_the_menu_keeps_its_cap() {
         let mut f = facts(TabKind::Remote);
+        // With room in the menu (no other tabs: the Move row every tab has since issue #342 costs one), Open Files
+        // stays beside the section row; the fullest menu below has other tabs again.
+        f.others = 0;
         f.forwards = vec![FwdRow {
             key: None,
             ..fwd(1, "L 8080 → db:5432 · listening on 127.0.0.1:8080")
@@ -1548,6 +1596,7 @@ mod tests {
         assert_eq!(action_for_key(&s, "a"), Some(AllowNetworkForwards));
         // The fullest menu.
         let mut full = f.clone();
+        full.others = 3;
         full.dropped = true;
         full.password = true;
         full.can_left = true;
@@ -1591,6 +1640,7 @@ mod tests {
                 Reconnect,
                 Duplicate,
                 Rename,
+                MoveMore,
                 EditSession,
                 OpenFiles,
                 SplitRight,
@@ -1612,6 +1662,7 @@ mod tests {
                 Reconnect,
                 Duplicate,
                 Rename,
+                MoveMore,
                 EditSession,
                 SplitRight,
                 Disconnect,
@@ -1625,12 +1676,13 @@ mod tests {
         // A local shell has nothing to disconnect: Close tab is the same act.
         assert_eq!(
             actions(&facts(TabKind::Local)),
-            [Duplicate, Rename, SplitRight, Close, CloseMore]
+            [Duplicate, Rename, MoveMore, SplitRight, Close, CloseMore]
         );
         assert_eq!(
             actions(&facts(TabKind::Rdp)),
             [
                 Rename,
+                MoveMore,
                 EditSession,
                 CopyAddress,
                 Disconnect,
@@ -1639,7 +1691,8 @@ mod tests {
             ]
         );
         for k in [TabKind::Commander, TabKind::Tool] {
-            assert_eq!(actions(&facts(k)), [Close, CloseMore], "{k:?}");
+            // Move tab ›: the window moves, greyed with the reason (issue #342: only terminal tabs move).
+            assert_eq!(actions(&facts(k)), [MoveMore, Close, CloseMore], "{k:?}");
         }
     }
 
@@ -1868,20 +1921,56 @@ mod tests {
     #[test]
     fn the_move_section_and_its_shortcuts() {
         let mut f = facts(TabKind::Remote);
-        assert!(!actions(&f).contains(&MoveMore), "nowhere to move: no row");
+        // Issue #342 step 2b: the section is always there; with nowhere to go in the strip it has the window move.
+        assert!(actions(&f).contains(&MoveMore));
+        assert_eq!(
+            move_rows(&f).iter().map(|r| r.action).collect::<Vec<_>>(),
+            [Back, ToNewWindow]
+        );
         f.can_left = true;
         f.can_right = true;
-        assert!(actions(&f).contains(&MoveMore));
         let r = move_rows(&f);
         assert_eq!(
             r.iter().map(|r| r.action).collect::<Vec<_>>(),
-            [Back, MoveLeft, MoveRight]
+            [Back, MoveLeft, MoveRight, ToNewWindow]
         );
         assert_eq!(r[1].shortcut, Some(MOVE_LEFT_SHORTCUT));
+        assert_eq!(
+            r[3].shortcut,
+            (!NEW_WINDOW_SHORTCUT.is_empty()).then_some(NEW_WINDOW_SHORTCUT)
+        );
         f.active = false;
         assert!(move_rows(&f).iter().all(|r| r.shortcut.is_none()));
         f.can_right = false;
-        assert_eq!(move_rows(&f).len(), 2);
+        assert_eq!(move_rows(&f).len(), 3);
+        // In a detached window: back to the main window too. A tab that can't move has both greyed, with the reason.
+        f.main_window = Some(Ok(()));
+        assert!(move_rows(&f).iter().any(|r| r.action == ToMainWindow));
+        f.new_window = Err("why");
+        f.main_window = Some(Err("why"));
+        for a in [ToNewWindow, ToMainWindow] {
+            let r = move_rows(&f)
+                .into_iter()
+                .find(|r| r.action == a)
+                .expect("row");
+            assert_eq!(r.enabled, Err("why"), "{a:?}");
+        }
+        if crate::platform::IS_MAC {
+            assert_eq!(NEW_WINDOW_SHORTCUT, "⌘⌥N");
+        } else {
+            assert_eq!(
+                NEW_WINDOW_SHORTCUT, "",
+                "Windows and Linux: no chord, the palette and the tab menu"
+            );
+        }
+        // The section stays within MAX_ROWS with the most joins.
+        let mut full = facts(TabKind::Remote);
+        full.can_left = true;
+        full.can_right = true;
+        full.panes = 2;
+        full.main_window = Some(Ok(()));
+        full.join_targets = (0..JOIN_ROWS).map(|i| (format!("t{i}"), Ok(()))).collect();
+        assert!(move_rows(&full).len() <= MAX_ROWS);
         if crate::platform::IS_MAC {
             assert_eq!((MOVE_LEFT_SHORTCUT, MOVE_RIGHT_SHORTCUT), ("⌘⇧←", "⌘⇧→"));
         } else {
