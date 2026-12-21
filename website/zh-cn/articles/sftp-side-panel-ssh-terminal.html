@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/assets/consent-default.js"></script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
+  <title>SSH 终端旁的 SFTP 侧边面板 | MyXterm</title>
+  <meta name="description" content="在 SSH 会话旁浏览、编辑和复制文件，无需再次登录：SFTP 侧边面板的工作原理、它能加快的日常工作，以及使用前需要检查的事项。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
+  <script src="/assets/theme.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://myxterm.org/zh-cn/articles/sftp-side-panel-ssh-terminal">
+  <!-- i18n:alternates:begin -->
+  <link rel="alternate" hreflang="en" href="https://myxterm.org/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="ar" href="https://myxterm.org/ar/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="de" href="https://myxterm.org/de/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="es" href="https://myxterm.org/es/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="fr" href="https://myxterm.org/fr/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="he" href="https://myxterm.org/he/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="pt-BR" href="https://myxterm.org/pt-br/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="ru" href="https://myxterm.org/ru/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="uk" href="https://myxterm.org/uk/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="zh-CN" href="https://myxterm.org/zh-cn/articles/sftp-side-panel-ssh-terminal">
+  <link rel="alternate" hreflang="x-default" href="https://myxterm.org/articles/sftp-side-panel-ssh-terminal">
+  <!-- i18n:alternates:end -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MyXterm">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="SSH 终端旁的 SFTP 侧边面板 | MyXterm">
+  <meta property="og:description" content="在 SSH 会话旁浏览、编辑和复制文件，无需再次登录：SFTP 侧边面板的工作原理、它能加快的日常工作，以及使用前需要检查的事项。">
+  <meta property="og:url" content="https://myxterm.org/zh-cn/articles/sftp-side-panel-ssh-terminal">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 上的 MyXterm：一个 SSH 会话拆分为两个窗格，旁边是“文件”面板（SFTP）。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SSH 终端旁的 SFTP 侧边面板 | MyXterm">
+  <meta name="twitter:description" content="在 SSH 会话旁浏览、编辑和复制文件，无需再次登录：SFTP 侧边面板的工作原理、它能加快的日常工作，以及使用前需要检查的事项。">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/analytics.js" defer></script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "SFTP 侧边面板", "item": "https://myxterm.org/zh-cn/articles/sftp-side-panel-ssh-terminal"}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "SSH 终端旁的 SFTP：文件侧边面板及其安全用法", "description": "在 SSH 会话旁浏览、编辑和复制文件，无需再次登录：SFTP 侧边面板的工作原理、它能加快的日常工作，以及使用前需要检查的事项。", "datePublished": "2026-12-21", "dateModified": "2026-12-21", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/sftp-side-panel-ssh-terminal", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="wordmark" href="/zh-cn/">MyXterm</a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/zh-cn/docs/">文档</a></li>
+          <li><a href="/zh-cn/articles/" aria-current="true">文章</a></li>
+          <li><a href="/zh-cn/alternatives">对比</a></li>
+          <li><a href="/zh-cn/faq">常见问题</a></li>
+          <li><a href="/zh-cn/roadmap">路线图</a></li>
+          <li><a href="/zh-cn/news">新闻</a></li>
+          <li><a href="https://github.com/adramelech/MyXterm">GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <!-- i18n:lang-header:begin --><details class="lang-menu"><summary aria-label="语言: 简体中文 ZH-CN"><span class="lang-name" lang="zh-CN">简体中文</span><span class="lang-code" aria-hidden="true">ZH-CN</span></summary><nav aria-label="语言"><a class="lang-link" href="/articles/sftp-side-panel-ssh-terminal" hreflang="en" lang="en">English</a><a class="lang-link" href="/ar/articles/sftp-side-panel-ssh-terminal" hreflang="ar" lang="ar">العربية</a><a class="lang-link" href="/de/articles/sftp-side-panel-ssh-terminal" hreflang="de" lang="de">Deutsch</a><a class="lang-link" href="/es/articles/sftp-side-panel-ssh-terminal" hreflang="es" lang="es">Español</a><a class="lang-link" href="/fr/articles/sftp-side-panel-ssh-terminal" hreflang="fr" lang="fr">Français</a><a class="lang-link" href="/he/articles/sftp-side-panel-ssh-terminal" hreflang="he" lang="he">עברית</a><a class="lang-link" href="/pt-br/articles/sftp-side-panel-ssh-terminal" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a><a class="lang-link" href="/ru/articles/sftp-side-panel-ssh-terminal" hreflang="ru" lang="ru">Русский</a><a class="lang-link" href="/uk/articles/sftp-side-panel-ssh-terminal" hreflang="uk" lang="uk">Українська</a></nav></details><!-- i18n:lang-header:end -->
+      <a class="header-download" href="/zh-cn/download">下载</a>
+      <details class="mobile-menu"><summary>菜单</summary><nav aria-label="移动端主导航"><a href="/zh-cn/docs/">文档</a><a href="/zh-cn/articles/">文章</a><a href="/zh-cn/alternatives">对比</a><a href="/zh-cn/faq">常见问题</a><a href="/zh-cn/roadmap">路线图</a><a href="/zh-cn/news">新闻</a><a href="https://github.com/adramelech/MyXterm">GitHub</a><div><button class="theme-toggle" type="button" aria-label="主题：跟随系统" title="主题：跟随系统" data-label-light="主题：浅色" data-label-dark="主题：深色"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="ti-system" d="M3 5h18v11H3zM8 20h8M12 16v4"/><path class="ti-light" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="ti-dark" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button></div></nav></details>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <p class="i18n-note" role="note">GitHub 上的 Issue 跟踪器为英文。我们用英文阅读 Issue，用俄语提交也可以。</p>
+      <p class="breadcrumbs"><a href="/zh-cn/">首页</a> / <a href="/zh-cn/articles/">文章</a> / SFTP 侧边面板</p>
+      <article class="doc guide">
+      <h1>SSH 终端旁的 SFTP：文件侧边面板及其安全用法</h1>
+      <p class="guide-meta">作者 Pavel Stegnii · 发布于 <time datetime="2026-12-21">2026-12-21</time> · <a href="/zh-cn/articles/">全部文章</a></p>
+      <div class="tldr">
+        <p><strong>简短回答。</strong>SFTP 侧边面板通过同一个连接，列出 SSH 终端所连接服务器上的文件。这样，下载日志、上传配置或编辑文件时，就不必再打开另一个程序并重新登录。它只有一条硬性规则：必须始终显示自己绑定的是哪台主机、哪个登录账号，并且绝不能悄悄跟着你切换到另一台机器。</p>
+      </div>
+
+      <p>大多数管理员用单独的 SFTP 客户端传文件，或者手动输入 <code>scp</code> 命令。两种方式都行，但都意味着要建立第二个连接：再输一次密码或 MFA 验证码，再配置一次跳板机，也多了一次从列表中选错服务器的机会。终端旁的面板省掉了这一步。本文介绍这类面板的工作原理、它能加快的日常工作，以及在生产主机上信任它之前应检查哪些方面。</p>
+
+      <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#why">为什么要在终端旁放一个面板</a></li><li><a href="#binding">规则：面板始终留在自己的主机上</a></li><li><a href="#workflows">日常工作流程</a></li><li><a href="#safe">安全的传输是什么样的</a></li><li><a href="#no-sftp">不支持 SFTP 的设备</a></li><li><a href="#myxterm">MyXterm 的做法</a></li><li><a href="#limits">MyXterm 目前还做不到什么</a></li></ul></nav>
+
+      <h2 id="why">为什么要在终端旁放一个面板</h2>
+      <p>SFTP 并不是一个使用独立端口的单独协议，而是运行在 SSH 连接内部的子系统 <a class="src" href="#s-sftp">[1]</a>。已经打开 SSH 连接的客户端可以在该连接上再开一个通道，并在其中使用 SFTP 通信。这带来几个实际好处：</p>
+      <ul>
+        <li><strong>无需再次登录。</strong>你登录终端时使用的密码、密钥、MFA 验证码或硬件令牌，同样适用于文件操作。</li>
+        <li><strong>跳板机自然就能用。</strong>如果终端是经由堡垒机连到服务器的，面板也走同一条路径，无需重复配置（参见 <a href="/zh-cn/articles/ssh-jump-host-proxyjump">SSH 跳板机详解</a>）。</li>
+        <li><strong>上下文不会割裂。</strong>你在终端里看到报错，一秒钟后就能在同一个窗口中取回报错里提到的文件。</li>
+      </ul>
+
+      <h2 id="binding">规则：面板始终留在自己的主机上</h2>
+      <p>终端可能在客户端不知情的情况下切换到别的主机：你输入 <code>ssh db02</code> 或 <code>sudo -i</code>，或者登录脚本跳转到了别处。如果文件面板试图根据提示符文本猜测新主机，它就可能列出错误机器上的文件，更糟的是往错误的机器上写文件。因此，一个好的面板应当：</p>
+      <ul>
+        <li>绑定到打开它时所用的连接，并始终在标题栏中显示该主机和登录账号；</li>
+        <li>当终端已经转到别处时明确提示（<q>终端位于另一台主机上</q>），而不是跟着走；</li>
+        <li>仅在你要求时才跟随终端的当前工作文件夹，并且仅当 Shell 报告的文件夹位于同一台主机上时才这样做，例如通过许多 Shell 都能发送的 OSC 7 转义序列。</li>
+      </ul>
+      <p>这一点在生产环境中最为重要。防止命令在错误服务器上执行的那些习惯，同样适用于文件；参见<a href="/zh-cn/articles/wrong-production-server-ssh">如何避免在错误的生产服务器上执行命令</a>。</p>
+
+      <h2 id="workflows">日常工作流程</h2>
+      <ul>
+        <li><strong>获取日志或 core dump。</strong>选中文件或整个文件夹，然后下载。好的面板允许你为这次下载选择目标文件夹，而不是总放到“下载”文件夹。</li>
+        <li><strong>推送配置。</strong>上传到你正在查看的文件夹。如果已存在同名文件，客户端应当询问：覆盖、跳过、重命名，还是保留较新的那个。</li>
+        <li><strong>用你自己的编辑器编辑远程文件。</strong>客户端把文件复制到一个私有的本地文件夹，用你的编辑器打开，并在你保存时上传。写入之前，它应当检查这段时间里是否有人在服务器上改动了该文件。</li>
+        <li><strong>在该文件夹中打开 Shell。</strong>从面板中的某个文件夹出发，在同一台主机上打开一个新终端，并以该文件夹为起始目录。</li>
+        <li><strong>批量复制。</strong>文件很多时，双面板视图（一侧是本机，另一侧是服务器）比一次拖一个文件要快。</li>
+      </ul>
+
+      <h2 id="safe">安全的传输是什么样的</h2>
+      <p>中途停止的复制，绝不能在原本完好的文件位置留下一个损坏的文件。无论使用哪个客户端，都应留意以下几点：</p>
+      <ul>
+        <li><strong>先写临时文件，再重命名。</strong>数据先写入一个临时文件名；只有复制完成后，才替换真正的文件。</li>
+        <li><strong>校验和。</strong>客户端在显示<q>完成</q>之前，会比较两端文件的哈希值（例如 SHA-256）。</li>
+        <li><strong>确认提示中写明主机。</strong>删除或覆盖的确认提示应显示主机、完整路径以及受影响的项目数量，而不只是一句<q>确定吗？</q></li>
+      </ul>
+
+      <h2 id="no-sftp">不支持 SFTP 的设备</h2>
+      <p>许多交换机、路由器和专用设备拒绝 SFTP 子系统，但仍接受用 SCP 传输单个文件，固件和配置通常就是这样复制的。能够回退到 SCP 的客户端可以让你在无法浏览目录的情况下传输这个文件，并且在 SFTP 被拒绝时也不会丢掉终端。</p>
+
+      <h2 id="myxterm">MyXterm 的做法</h2>
+      <p data-i18n="fact">MyXterm 是适用于 macOS、Linux 和 Windows 的免费开源（Apache-2.0）连接管理器和终端。<strong><data class="rel" value="v0.1.5">v0.1.5</data> 是当前稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未代码签名。</strong></p>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/ssh-files.png"><img src="/assets/remote/ssh-files.png" width="1234" height="651" loading="lazy" decoding="async" alt="拆分为两个窗格的 SSH 会话，“文件”面板打开在服务器的 /etc 目录。"></a><figcaption>在一台实验室服务器上，两个 SSH 窗格位于“文件”面板旁边。<span class="view-hint">查看完整窗口</span></figcaption></figure>
+      <ul data-i18n="fact">
+        <li><strong>“文件”面板使用标签页自己的连接。</strong>无需再次登录；标题栏会写明它绑定的主机和登录账号。<q>跟随终端所在文件夹</q>默认关闭，并且只有在主机一致时才使用 OSC 7 <span class="st st-partial">部分完成</span> <span class="id">SFTP-003</span>。</li>
+        <li><strong>按你的方式下载。</strong>可多选条目、下载整个文件夹，用<q>下载到…</q>为该标签页任选一个文件夹，也可以在设置中指定下载文件夹（或每次询问）<span class="st st-partial">部分完成</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">已实现</span> <span class="id">SFTP-109</span>。</li>
+        <li><strong>在你的编辑器中编辑。</strong>按 F4 会把不超过 8 MiB 的文件复制到一个私有文件夹，并用你在设置中选择的编辑器打开。保存时会出现一张卡片，提供“上传”按钮，并在服务器上的文件已被改动时发出警告 <span class="st st-partial">部分完成</span> <span class="id">SFTP-006</span>。</li>
+        <li><strong>经过校验的复制。</strong>每次传输都先写入临时文件，校验 SHA-256，然后才替换目标文件。遇到已存在的文件名时先询问：覆盖、跳过、重命名或仅在较新时覆盖 <span class="st st-partial">部分完成</span> <span class="id">XFER-002</span> <span class="id">XFER-102</span>。</li>
+        <li><strong>生产环境保护。</strong>删除、chmod 和覆盖操作都会写明主机和完整路径；在标记为 PROD 的主机上，Enter 不是默认按钮，需要再按一次才能确认。</li>
+        <li><strong>“Commander”与“在此打开终端”。</strong>通过同一个连接以双面板视图显示本机和服务器，并可新建一个从你正在查看的文件夹启动的窗格 <span class="st st-partial">部分完成</span> <span class="id">SFTP-005</span> <span class="id">SFTP-105</span>。</li>
+        <li><strong>SFTP 被拒绝时使用 SCP。</strong>单个文件通过 SCP 传输，终端照常工作 <span class="st st-partial">部分完成</span> <span class="id">SFTP-002</span>。</li>
+      </ul>
+      <p>每个版本新增的内容见<a href="/zh-cn/docs/changelog">版本说明</a>。如果文件夹中有数百台主机，请参见<a href="/zh-cn/docs/guides/manage-many-ssh-sessions">管理大量 SSH 会话</a>；如果你从 MobaXterm 迁移过来，请参见 <a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a>页面。</p>
+
+      <h2 id="limits">MyXterm 目前还做不到什么</h2>
+      <ul data-i18n="fact">
+        <li><strong>没有传输队列窗口。</strong>暂停、继续、优先级和带宽限制都在计划中 <span class="id">XFER-001</span>。</li>
+        <li><strong>不能以 sudo 身份浏览，也没有文件夹同步。</strong>两者都在计划中 <span class="id">SFTP-101</span> <span class="id">SFTP-103</span>。</li>
+        <li><strong>把文件拖出面板。</strong>在 macOS 上，从面板拖到 Finder 的文件会被下载到那里。在 Windows 和 Linux 上，拖放到窗口外时会改为提供<q>下载到…</q> <span class="st st-in_progress">进行中</span> <span class="id">SFTP-108</span>。</li>
+        <li><strong>并非在所有系统上都做过手工测试。</strong>这些功能大多只有自动化测试；把文件拖出面板的功能在任何系统上都没有手工检查过。依赖它之前，请先在测试主机上试一试。</li>
+      </ul>
+      <p class="actions"><a class="btn btn-primary" href="/zh-cn/download">下载 MyXterm</a> <a class="btn" href="/zh-cn/docs/features">功能与状态</a></p>
+
+      <h2 id="sources">来源</h2>
+      <p data-i18n="fact" class="small muted">阅读日期：2026年12月21日。MyXterm 的状态取自当天的 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a>；<q>部分完成</q>表示该功能已能在应用中使用，但尚未满足全部验收标准。</p>
+      <ol data-i18n="fact" class="small">
+        <li id="s-sftp">OpenBSD 手册，sftp(1)：<a href="https://man.openbsd.org/sftp.1">man.openbsd.org/sftp.1</a></li>
+        <li id="s-mx">MyXterm：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">features.toml</a> 中的 SFTP-002 至 SFTP-108、XFER-001、XFER-002 和 XFER-102；pull request <a href="https://github.com/adramelech/MyXterm/pull/318">#318</a>、<a href="https://github.com/adramelech/MyXterm/pull/400">#400</a> 和 <a href="https://github.com/adramelech/MyXterm/pull/420">#420</a></li>
+      </ol>
+      <p class="updated">最后更新于 <time datetime="2026-12-21">2026-12-21</time></p>
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="fact"><strong>永久免费开源。无需账号。无遥测。</strong></p>
+      <div class="footer-cols">
+        <nav aria-label="站点">
+          <h2 class="footer-h">站点</h2>
+          <ul>
+            <li><a href="/zh-cn/download">下载</a></li>
+            <li><a href="/zh-cn/docs/">文档</a></li>
+            <li><a href="/zh-cn/alternatives">对比</a></li>
+            <li><a href="/zh-cn/free">永久免费</a></li>
+            <li><a href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></li>
+            <li><a href="/zh-cn/docs/guides/">指南</a></li>
+            <li><a href="/zh-cn/articles/">文章</a></li>
+            <li><a href="/zh-cn/termius-securecrt-alternative">Termius、SecureCRT 替代品</a></li>
+            <li><a href="/zh-cn/faq">常见问题</a></li>
+            <li><a href="/zh-cn/news">新闻</a></li>
+            <li><a href="/zh-cn/docs/changelog">发行说明</a></li>
+            <li><a href="/zh-cn/roadmap">路线图</a></li>
+            <li><a href="/zh-cn/docs/security">安全</a></li>
+            <li><a href="/zh-cn/privacy">隐私</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="GitHub">
+          <h2 class="footer-h">GitHub</h2>
+          <ul>
+            <li><a href="https://github.com/adramelech/MyXterm">代码仓库</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/issues">Issues</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/discussions">讨论</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/releases">Releases</a></li>
+            <li><a href="https://github.com/adramelech/MyXterm/security">安全政策</a></li>
+          </ul>
+        </nav>
+        <!-- i18n:lang-footer:begin -->
+        <nav class="lang-switch" aria-label="语言">
+          <h2 class="footer-h">语言</h2>
+          <ul><li><a href="/articles/sftp-side-panel-ssh-terminal" hreflang="en" lang="en">English</a></li><li><a href="/ar/articles/sftp-side-panel-ssh-terminal" hreflang="ar" lang="ar">العربية</a></li><li><a href="/de/articles/sftp-side-panel-ssh-terminal" hreflang="de" lang="de">Deutsch</a></li><li><a href="/es/articles/sftp-side-panel-ssh-terminal" hreflang="es" lang="es">Español</a></li><li><a href="/fr/articles/sftp-side-panel-ssh-terminal" hreflang="fr" lang="fr">Français</a></li><li><a href="/he/articles/sftp-side-panel-ssh-terminal" hreflang="he" lang="he">עברית</a></li><li><a href="/pt-br/articles/sftp-side-panel-ssh-terminal" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></li><li><a href="/ru/articles/sftp-side-panel-ssh-terminal" hreflang="ru" lang="ru">Русский</a></li><li><a href="/uk/articles/sftp-side-panel-ssh-terminal" hreflang="uk" lang="uk">Українська</a></li><li><a href="/zh-cn/articles/sftp-side-panel-ssh-terminal" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li></ul>
+          <p class="small lang-credits">本翻译尚未经母语者审校，欢迎在 GitHub 上帮助改进： <a href="/zh-cn/docs/contributing#translations">如何参与翻译</a></p>
+        </nav>
+      <!-- i18n:lang-footer:end -->
+      </div>
+      <p>© 2026 Pavel Stegnii 和 MyXterm 贡献者 · 基于 <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> 许可 · 开发者：Pavel Stegnii，<a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
+      <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
+      <p>Rust 和 Cargo 是 Rust Foundation 的商标。Docker 是 Docker, Inc. 的商标。</p>
+      <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-21">2026-12-21</time></p>
+    </div>
+  </footer>
+</body>
+</html>

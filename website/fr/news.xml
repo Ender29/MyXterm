@@ -5,9 +5,35 @@
   <id>tag:myxterm.org,2026:news-fr</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/fr/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/fr/news"/>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-21T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Files et le Commander à deux panneaux</title>
+    <id>tag:myxterm.org,2026-12-21:fr/news/files-and-commander</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/fr/news/files-and-commander"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>SFTP sur la connexion du terminal, des transferts vérifiés avant d’être déclarés terminés, et un Commander à deux panneaux aux touches de Total Commander.</summary>
+    <content type="html">&lt;p&gt;Quand vous ouvrez un onglet SSH dans MyXterm, le panneau Files à côté passe par la même connexion : pas de seconde authentification et pas de seconde question sur la clé d’hôte. Cet article explique comment cela fonctionne et ce que « terminé » veut dire pour un transfert.&lt;/p&gt;
+&lt;h2 id=&quot;files-sur-la-connexion-de-l-onglet&quot;&gt;Files sur la connexion de l’onglet&lt;/h2&gt;
+&lt;p&gt;La première version est arrivée le 27 novembre 2026 et utilisait le socket de contrôle de l’OpenSSH du système (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/6001002&quot;&gt;6001002&lt;/a&gt;). Le 28 novembre, elle a aussi gagné le moteur SSH intégré, où SFTP s’ouvre comme un nouveau canal sur la connexion de l’onglet (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/588d0bf&quot;&gt;588d0bf&lt;/a&gt;). Si ce canal échoue, seul Files le signale et propose Reconnect. Le terminal continue de fonctionner.&lt;/p&gt;
+&lt;p&gt;Files s’ouvre aussi tout seul désormais. Dès que le shell d’un onglet SSH est prêt, MyXterm tente discrètement SFTP. Sur un serveur Linux ou Unix, le panneau s’ouvre sur votre dossier personnel. Sur un commutateur, un routeur ou un pare-feu sans SFTP, il reste fermé, sans erreur. Si vous l’ouvrez à la main sur un tel équipement, il affiche « This device has no SFTP ». View &amp;gt; « Open Files automatically » désactive ce comportement.&lt;/p&gt;
+&lt;p&gt;Le panneau est lié à un hôte et à une identité explicites. Il ne devine jamais où vous êtes d’après le texte de l’invite.&lt;/p&gt;
+&lt;h2 id=&quot;ce-que-signifie-un-transfert-terminé&quot;&gt;Ce que signifie un transfert terminé&lt;/h2&gt;
+&lt;p&gt;Un transfert n’est annoncé comme terminé qu’après avoir été vérifié (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/b58a6f4&quot;&gt;b58a6f4&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f7290fc&quot;&gt;f7290fc&lt;/a&gt;) :&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Les données vont dans un nouveau fichier temporaire caché, au nom aléatoire, à côté de la cible. Un fichier existant n’est jamais écrit.&lt;/li&gt;
+&lt;li&gt;La taille et la date de modification sont vérifiées. La vérification SHA-256 est activée par défaut : elle lance &lt;code&gt;sha256sum&lt;/code&gt; ou &lt;code&gt;shasum&lt;/code&gt; sur la même connexion, avec le chemin sur stdin et jamais sur la ligne de commande.&lt;/li&gt;
+&lt;li&gt;Ce n’est qu’ensuite que le fichier prend sa place. Un nouveau nom ne peut pas écraser un fichier apparu entre-temps, et un remplacement conserve les permissions de l’ancien fichier.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Si la cible existe, une carte nomme l’hôte et le chemin complet, avec la taille et la date des deux côtés. Elle propose Skip, Rename, Newer only et Overwrite, avec « apply to all » pour le lot (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/101c56d&quot;&gt;101c56d&lt;/a&gt;). Les dossiers sont copiés avec tout leur contenu, les liens ne sont jamais suivis, et le parcours s’arrête à 100 000 éléments ou 64 niveaux en le disant (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/170bbf8&quot;&gt;170bbf8&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;le-commander&quot;&gt;Le Commander&lt;/h2&gt;
+&lt;p&gt;Le 28 novembre est arrivé Tools &amp;gt; « Open in Commander » (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f6e63d2&quot;&gt;f6e63d2&lt;/a&gt;). Il ouvre un onglet avec cet ordinateur à gauche et le serveur à droite, via la connexion existante de l’onglet SSH. Les touches sont celles de Total Commander : Tab change de panneau, F5 copie, F6 déplace, F7 crée un dossier, F8 supprime et F2 renomme. Vous pouvez aussi glisser des fichiers d’un panneau à l’autre.&lt;/p&gt;
+&lt;p&gt;Chaque copie, déplacement et suppression affiche une carte qui nomme les deux côtés, et en production il faut un second appui. Un déplacement ne supprime chaque original qu’après la vérification de sa copie. Une suppression locale va à la corbeille sur macOS 15 et plus récent, et sous Linux quand &lt;code&gt;gio&lt;/code&gt; est installé. Ailleurs, la carte indique que la suppression est définitive. Files et le Commander partagent une seule file de transferts, et chacun prend son environnement de son propre volet (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/01089ff&quot;&gt;01089ff&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;limites&quot;&gt;Limites&lt;/h2&gt;
+&lt;p&gt;Au 28 novembre 2026, SFTP sous Windows nécessite le moteur intégré, et personne n’a encore vérifié le Commander à l’œil sous Windows ou Linux. Les fonctions de transfert sont marquées partielles (SFTP-001, SFTP-005 et XFER-002 dans &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt;).&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.5 : onglets dans leurs fenêtres, reconnexion automatique, tunnels et fichiers</title>
     <id>tag:myxterm.org,2026-12-20:fr/news/myxterm-0-1-5</id>

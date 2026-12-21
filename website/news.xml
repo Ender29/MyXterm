@@ -5,9 +5,35 @@
   <id>tag:myxterm.org,2026:devlog</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/news"/>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-21T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Files and the two-panel Commander</title>
+    <id>tag:myxterm.org,2026-12-21:news/files-and-commander</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/news/files-and-commander"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>SFTP over the terminal&#x27;s own connection, transfers that are verified before they count as done, and a two-panel Commander with Total Commander keys.</summary>
+    <content type="html">&lt;p&gt;When you open an SSH tab in MyXterm, the Files dock next to it works over the same connection: no second sign-in and no second host-key question. This post covers how that works and what &quot;done&quot; means for a transfer.&lt;/p&gt;
+&lt;h2 id=&quot;files-on-the-tab-s-own-connection&quot;&gt;Files on the tab&#x27;s own connection&lt;/h2&gt;
+&lt;p&gt;The first version landed on 27 November 2026 and used the system OpenSSH&#x27;s control socket (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/6001002&quot;&gt;6001002&lt;/a&gt;). On 28 November it gained the built-in SSH engine as well, where SFTP opens as a new channel on the tab&#x27;s connection (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/588d0bf&quot;&gt;588d0bf&lt;/a&gt;). If that channel fails, only Files says so and offers Reconnect. The terminal keeps working.&lt;/p&gt;
+&lt;p&gt;Files also opens by itself now. Once an SSH tab&#x27;s shell is up, MyXterm quietly tries SFTP. On a Linux or Unix server the dock opens on your home folder. On a switch, router or firewall without SFTP it stays closed, with no error. If you open it by hand there, it says &quot;This device has no SFTP&quot;. View &amp;gt; &quot;Open Files automatically&quot; turns this off.&lt;/p&gt;
+&lt;p&gt;The dock is bound to an explicit host and identity. It never guesses where you are from the prompt text.&lt;/p&gt;
+&lt;h2 id=&quot;what-a-finished-transfer-means&quot;&gt;What a finished transfer means&lt;/h2&gt;
+&lt;p&gt;A transfer is reported as finished only after it has been checked (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/b58a6f4&quot;&gt;b58a6f4&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f7290fc&quot;&gt;f7290fc&lt;/a&gt;):&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;The data goes to a new, random, hidden temporary file next to the target. An existing file is never written to.&lt;/li&gt;
+&lt;li&gt;Size and modification time are checked. SHA-256 verification is on by default: it runs &lt;code&gt;sha256sum&lt;/code&gt; or &lt;code&gt;shasum&lt;/code&gt; through the same connection, with the path on stdin and never on the command line.&lt;/li&gt;
+&lt;li&gt;Only then does the file move into place. A new name can&#x27;t overwrite a file that appeared in the meantime, and a replacement keeps the old file&#x27;s permissions.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;If the target exists, a card names the host and full path with the size and date on both sides. It offers Skip, Rename, Newer only and Overwrite, with &quot;apply to all&quot; for the batch (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/101c56d&quot;&gt;101c56d&lt;/a&gt;). Folders copy with everything inside, links are never followed, and the walk stops at 100,000 items or 64 levels and says so (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/170bbf8&quot;&gt;170bbf8&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;the-commander&quot;&gt;The Commander&lt;/h2&gt;
+&lt;p&gt;On 28 November, Tools &amp;gt; &quot;Open in Commander&quot; arrived (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f6e63d2&quot;&gt;f6e63d2&lt;/a&gt;). It opens a tab with this computer on the left and the server on the right, over the SSH tab&#x27;s existing connection. The keys are the Total Commander ones: Tab switches panel, F5 copies, F6 moves, F7 makes a folder, F8 deletes and F2 renames. You can also drag files between panels.&lt;/p&gt;
+&lt;p&gt;Every copy, move and delete shows a card that names both sides, and on production it needs a second press. A move removes each original only after its copy has been verified. A local delete goes to the Trash on macOS 15 and later, and on Linux when &lt;code&gt;gio&lt;/code&gt; is installed. Elsewhere the card says the delete is permanent. Files and the Commander share one transfer queue, and each takes its environment from its own pane (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/01089ff&quot;&gt;01089ff&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;limits&quot;&gt;Limits&lt;/h2&gt;
+&lt;p&gt;As of 28 November 2026, SFTP on Windows needs the built-in engine, and nobody has checked the Commander by eye on Windows or Linux yet. The transfer features are marked partial (SFTP-001, SFTP-005 and XFER-002 in &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt;).&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.5: tabs in their own windows, automatic reconnect, tunnels and files</title>
     <id>tag:myxterm.org,2026-12-20:news/myxterm-0-1-5</id>

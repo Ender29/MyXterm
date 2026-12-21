@@ -5,9 +5,35 @@
   <id>tag:myxterm.org,2026:news-ar</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/ar/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news"/>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-21T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Files وCommander ثنائي اللوحتين</title>
+    <id>tag:myxterm.org,2026-12-21:ar/news/files-and-commander</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news/files-and-commander"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>SFTP عبر اتصال الطرفية نفسه، وعمليات نقل تُتحقق منها قبل أن تُعدّ منتهية، وCommander ثنائي اللوحتين باختصارات Total Commander.</summary>
+    <content type="html">&lt;p&gt;عندما تفتح علامة تبويب SSH في MyXterm، تعمل لوحة Files المجاورة لها عبر الاتصال نفسه: بلا تسجيل دخول ثانٍ وبلا سؤال ثانٍ عن مفتاح المضيف. يتناول هذا المنشور كيف يعمل ذلك، وماذا يعني &quot;تم&quot; بالنسبة إلى عملية النقل.&lt;/p&gt;
+&lt;h2 id=&quot;files-على-اتصال-علامة-التبويب-نفسها&quot;&gt;Files على اتصال علامة التبويب نفسها&lt;/h2&gt;
+&lt;p&gt;وصلت النسخة الأولى في 27 نوفمبر 2026 واستخدمت مقبس التحكم الخاص بـ OpenSSH في النظام (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/6001002&quot;&gt;6001002&lt;/a&gt;). وفي 28 نوفمبر أضيف إليها المحرّك المدمج لـ SSH أيضًا، حيث يُفتح SFTP قناةً جديدة على اتصال علامة التبويب (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/588d0bf&quot;&gt;588d0bf&lt;/a&gt;). وإذا فشلت هذه القناة، تعلن Files وحدها ذلك وتعرض Reconnect. وتبقى الطرفية تعمل.&lt;/p&gt;
+&lt;p&gt;وتُفتح Files الآن من تلقاء نفسها أيضًا. فبمجرد أن تعمل صدفة علامة تبويب SSH، يجرّب MyXterm SFTP بهدوء. على خادم Linux أو Unix تُفتح اللوحة على مجلدك الرئيسي. وعلى مبدّل أو جهاز توجيه أو جدار حماية بلا SFTP تبقى مغلقة، دون أي خطأ. وإذا فتحتها يدويًا هناك فإنها تقول &quot;This device has no SFTP&quot;. ويعطّل View &amp;gt; &quot;Open Files automatically&quot; هذا السلوك.&lt;/p&gt;
+&lt;p&gt;اللوحة مرتبطة بمضيف وهوية صريحين. ولا تخمّن أبدًا أين أنت من نص موجّه الأوامر.&lt;/p&gt;
+&lt;h2 id=&quot;ماذا-يعني-أن-عملية-النقل-انتهت&quot;&gt;ماذا يعني أن عملية النقل انتهت&lt;/h2&gt;
+&lt;p&gt;لا يُبلَّغ عن انتهاء عملية النقل إلا بعد التحقق منها (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/b58a6f4&quot;&gt;b58a6f4&lt;/a&gt;، &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f7290fc&quot;&gt;f7290fc&lt;/a&gt;):&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;تذهب البيانات إلى ملف مؤقت جديد عشوائي الاسم ومخفي بجوار الهدف. ولا يُكتب أبدًا في ملف موجود.&lt;/li&gt;
+&lt;li&gt;يُفحص الحجم ووقت التعديل. والتحقق بـ SHA-256 مفعّل افتراضيًا: يشغّل &lt;code&gt;sha256sum&lt;/code&gt; أو &lt;code&gt;shasum&lt;/code&gt; عبر الاتصال نفسه، مع المسار على stdin وليس على سطر الأوامر أبدًا.&lt;/li&gt;
+&lt;li&gt;عندها فقط ينتقل الملف إلى مكانه. ولا يمكن لاسم جديد أن يستبدل ملفًا ظهر في الأثناء، ويحتفظ الاستبدال بأذونات الملف القديم.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;إذا كان الهدف موجودًا، تذكر بطاقة المضيف والمسار الكامل مع الحجم والتاريخ على الجانبين. وتعرض Skip وRename وNewer only وOverwrite، مع &quot;apply to all&quot; للدفعة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/101c56d&quot;&gt;101c56d&lt;/a&gt;). وتُنسخ المجلدات بكل ما فيها، ولا تُتبع الروابط أبدًا، ويتوقف المسح عند 100,000 عنصر أو 64 مستوى ويذكر ذلك (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/170bbf8&quot;&gt;170bbf8&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;commander&quot;&gt;Commander&lt;/h2&gt;
+&lt;p&gt;في 28 نوفمبر وصل Tools &amp;gt; &quot;Open in Commander&quot; (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f6e63d2&quot;&gt;f6e63d2&lt;/a&gt;). يفتح علامة تبويب فيها هذا الحاسوب على اليسار والخادم على اليمين، عبر اتصال علامة تبويب SSH القائم. والمفاتيح هي مفاتيح Total Commander: Tab يبدّل اللوحة، وF5 ينسخ، وF6 ينقل، وF7 ينشئ مجلدًا، وF8 يحذف، وF2 يعيد التسمية. ويمكنك أيضًا سحب الملفات بين اللوحتين.&lt;/p&gt;
+&lt;p&gt;تعرض كل عملية نسخ أو نقل أو حذف بطاقة تذكر الجانبين، وتتطلب ضغطة ثانية في بيئة الإنتاج. ولا يزيل النقل كل أصل إلا بعد التحقق من نسخته. ويذهب الحذف المحلي إلى سلة المحذوفات (Trash) على macOS 15 وما بعده، وعلى Linux عند تثبيت &lt;code&gt;gio&lt;/code&gt;. وفي غير ذلك تذكر البطاقة أن الحذف نهائي. وتشترك Files وCommander في طابور نقل واحد، وتأخذ كل منهما بيئتها من جزئها الخاص (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/01089ff&quot;&gt;01089ff&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;الحدود&quot;&gt;الحدود&lt;/h2&gt;
+&lt;p&gt;حتى 28 نوفمبر 2026، يتطلب SFTP على Windows المحرّك المدمج، ولم يفحص أحد Commander بالعين على Windows أو Linux بعد. وتُصنَّف ميزات النقل جزئية (SFTP-001 وSFTP-005 وXFER-002 في &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt;).&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.5: علامات تبويب في نوافذ مستقلة وإعادة اتصال تلقائية وأنفاق وملفات</title>
     <id>tag:myxterm.org,2026-12-20:ar/news/myxterm-0-1-5</id>
