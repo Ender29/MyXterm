@@ -364,3 +364,50 @@ class PublicDevlogWording(unittest.TestCase):
         self.assertEqual(devlog.clean("Finalize UI_SPEC after Fable; align tiers"), "Finalize UI_SPEC; align tiers")
         self.assertEqual(devlog.clean("Fable UI blockers: close guard"), "UI blockers: close guard")
         self.assertEqual(devlog.clean("LLM search pass"), "")
+
+
+class UpdateMetadataTest(unittest.TestCase):
+    """fetch_update_metadata: the updater's myxterm.org source (deploy builds only, never fails the build)."""
+
+    META = b'{"channel": "stable", "version": "9.9.9", "schema": 1}'
+    SIG = b"untrusted comment: signature from minisign secret key\nRUT...\n"
+
+    def run_with(self, environ, answers):
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            value = answers[url.endswith(".minisig")]
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+        with tempfile.TemporaryDirectory() as d:
+            site = pathlib.Path(d)
+            written = news.fetch_update_metadata(site=site, environ=environ, fetch=fetch)
+            files = {p.name: p.read_bytes() for p in site.iterdir()}
+        return written, files, calls
+
+    def test_only_deploy_builds_fetch(self):
+        written, files, calls = self.run_with({}, {False: self.META, True: self.SIG})
+        self.assertEqual((written, files, calls), ([], {}, []))
+
+    def test_copies_both_files_byte_for_byte(self):
+        for env in ({"CF_PAGES": "1"}, {"MYXTERM_SITE_DEPLOY": "1"}):
+            written, files, calls = self.run_with(env, {False: self.META, True: self.SIG})
+            self.assertEqual(len(written), 2)
+            self.assertEqual(files, {"latest.json": self.META, "latest.json.minisig": self.SIG})
+            self.assertEqual(calls, [news.UPDATE_METADATA_URL, news.UPDATE_METADATA_URL + ".minisig"])
+
+    def test_bad_or_missing_metadata_writes_nothing(self):
+        env = {"CF_PAGES": "1"}
+        cases = [
+            {False: OSError("offline"), True: self.SIG},
+            {False: self.META, True: OSError("404")},
+            {False: b"<html>", True: self.SIG},
+            {False: b'{"channel": "preview", "version": "1"}', True: self.SIG},
+            {False: self.META, True: b"<html>"},
+        ]
+        for answers in cases:
+            written, files, _ = self.run_with(env, answers)
+            self.assertEqual((written, files), ([], {}), answers)
