@@ -23,3 +23,7 @@ packaging/winget/out/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Copied from the GitHub release by deploy builds only (scripts/website/news.py, fetch_update_metadata)
+/website/latest.json
+/website/latest.json.minisig

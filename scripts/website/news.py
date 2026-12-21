@@ -917,6 +917,49 @@ def run_llms(check):
 # builds and CI keep them. mirror.py drops the README from the GitHub Pages copy the same way.
 NOT_DEPLOYED = ("README.md",)
 
+# The in-app updater's last public source (crates/update/src/source.rs, WEBSITE): https://myxterm.org/latest.json and
+# its .minisig. A deploy build copies both from the newest stable release on GitHub. The copy is byte for byte: the app
+# checks the minisign signature with the key built into it, so this script never has to trust or change the file.
+UPDATE_METADATA_URL = "https://github.com/adramelech/MyXterm/releases/latest/download/latest.json"
+UPDATE_METADATA_MAX = 1024 * 1024
+
+
+def fetch_update_metadata(site=None, environ=None, fetch=None):
+    """On a deploy build (CF_PAGES=1, or the GitHub Pages mirror with MYXTERM_SITE_DEPLOY=1), write latest.json and
+    latest.json.minisig into the site folder. Any failure leaves both out and prints why; it never fails the build.
+    Returns the written paths."""
+    env = os.environ if environ is None else environ
+    if env.get("CF_PAGES") != "1" and env.get("MYXTERM_SITE_DEPLOY") != "1":
+        return []
+    site = ROOT / "website" if site is None else site
+
+    def get(url):
+        import urllib.request
+        req = urllib.request.Request(url, headers={"User-Agent": "myxterm-site-build"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            body = r.read(UPDATE_METADATA_MAX + 1)
+        if len(body) > UPDATE_METADATA_MAX:
+            raise ValueError("larger than 1 MiB")
+        return body
+
+    fetch = get if fetch is None else fetch
+    try:
+        meta = fetch(UPDATE_METADATA_URL)
+        sig = fetch(UPDATE_METADATA_URL + ".minisig")
+        doc = json.loads(meta)
+        if not isinstance(doc, dict) or not isinstance(doc.get("version"), str) or doc.get("channel") != "stable":
+            raise ValueError("not a stable latest.json")
+        if not sig.startswith(b"untrusted comment:"):
+            raise ValueError("not a minisign signature")
+    except Exception as e:  # noqa: BLE001 - the site deploys without the file rather than not at all
+        print(f"news: latest.json left out: {e}")
+        return []
+    out = [site / "latest.json", site / "latest.json.minisig"]
+    out[0].write_bytes(meta)
+    out[1].write_bytes(sig)
+    print(f"news: latest.json {doc['version']} copied from the GitHub release")
+    return out
+
 
 def prune_for_deploy(site=None, environ=None):
     """On a Cloudflare Pages build, delete NOT_DEPLOYED from the site folder; returns the deleted paths."""
@@ -955,6 +998,7 @@ def cmd_build(today):
         sys.exit("news: llms.py failed")
     for path in prune_for_deploy():
         print(f"news: removed {path.relative_to(ROOT)} from the deployed folder (CF_PAGES=1)")
+    fetch_update_metadata()
 
 
 def cmd_check(today):
