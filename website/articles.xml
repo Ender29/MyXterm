@@ -96,20 +96,20 @@
     <summary>MobaXterm is Windows-only. MyXterm is a free SSH client for Linux with an SFTP browser: .deb, .rpm, AppImage, Wayland, keyring, serial and known limits.</summary>
   </entry>
   <entry>
+    <title>Is there MobaXterm for Mac? No, it is Windows-only. What works on a Mac</title>
+    <id>tag:myxterm.org,2026-12-04:articles/mobaxterm-for-mac</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/mobaxterm-for-mac"/>
+    <published>2026-12-04T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>No: MobaXterm is Windows-only and has no Mac version. What works on a Mac for its session list, SFTP panel, tunnels, X11, RDP, VNC and serial.</summary>
+  </entry>
+  <entry>
     <title>Termius without an account or subscription: local-first SSH on Mac, Windows and Linux</title>
     <id>tag:myxterm.org,2026-12-04:articles/termius-without-account-or-subscription</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/termius-without-account-or-subscription"/>
     <published>2026-12-04T00:00:00Z</published>
     <updated>2026-12-16T00:00:00Z</updated>
     <summary>What Termius says about accounts and what its free plan includes, plus free, open-source SSH clients for Mac, Windows and Linux that need no account.</summary>
-  </entry>
-  <entry>
-    <title>Is there a MobaXterm for Mac? Free alternatives in 2026</title>
-    <id>tag:myxterm.org,2026-12-04:articles/mobaxterm-for-mac</id>
-    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/mobaxterm-for-mac"/>
-    <published>2026-12-04T00:00:00Z</published>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <summary>There is no MobaXterm for macOS. Which Mac apps cover its session list, SFTP panel, tunnels, X11, RDP, VNC and serial, and where MyXterm fits.</summary>
   </entry>
   <entry>
     <title>Is MobaXterm free for work? Home vs Professional explained</title>

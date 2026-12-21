@@ -171,16 +171,16 @@ feed_subtitle = "פוסטים שבועיים על מה שכבר עובד ב־MyX
 credits_unreviewed = "התרגום עדיין לא נבדק על ידי דובר עברית שפת אם. אפשר לעזור לשפר אותו ב־GitHub:"
 credits_help = "איך לעזור בתרגום"
 
-[segments.1e7c1d0e4fed]
+[segments.ce3e4c24008c]
 pages = ["index"]
-src = "MyXterm: free SSH client for Mac, Windows and Linux"
-tgt = "MyXterm: לקוח SSH חינמי ל־Mac, Windows ו־Linux"
+src = "MyXterm: free SSH connection manager for Mac, Windows, Linux"
+tgt = "MyXterm: מנהל חיבורי SSH חינמי ל־Mac, Windows ו־Linux"
 
-[segments.7c3dbafc1008]
+[segments.1f48e9ad9a69]
 pages = ["index"]
 fact = true
-src = "MyXterm is a free, open-source SSH client for macOS, Windows and Linux: tabs, SFTP, tunnels, RDP and VNC in a tab, MobaXterm session import. No account."
-tgt = "MyXterm הוא לקוח SSH חינמי בקוד פתוח ל־macOS, Windows ו־Linux: לשוניות, SFTP, tunnels, RDP ו־VNC בלשונית, וייבוא sessions מ־MobaXterm. בלי חשבון."
+src = "MyXterm is a free SSH client and connection manager for Mac, Windows and Linux: SFTP, RDP and VNC tabs, MobaXterm session import. No account."
+tgt = "MyXterm הוא לקוח SSH ומנהל חיבורים חינמי ל־Mac, Windows ו־Linux: לשוניות SFTP, RDP ו־VNC, ייבוא session מ־MobaXterm. בלי חשבון."
 
 [segments.9ac124a568bf]
 pages = ["index", "news"]
@@ -837,11 +837,11 @@ fact = true
 src = "Passwords only in the OS keychain. No account, no telemetry, no paid edition."
 tgt = "סיסמאות רק במאגר הסיסמאות של מערכת ההפעלה. בלי חשבון, בלי טלמטריה, בלי מהדורה בתשלום."
 
-[segments.16b15ad71855]
+[segments.bfdf54b62ca3]
 pages = ["index"]
 fact = true
-src = '''<a href="/docs/features">Full feature status</a> · <a href="/roadmap">Roadmap</a> · <a href="/mobaxterm-alternative">Coming from MobaXterm?</a> · <a href="/alternatives">Compare with other tools</a>'''
-tgt = '''<a href="/docs/features">מצב היכולות המלא</a> · <a href="/roadmap">מפת דרכים</a> · <a href="/mobaxterm-alternative">מגיעים מ־MobaXterm?</a> · <a href="/alternatives">השוואה לכלים אחרים</a>'''
+src = '''<a href="/docs/features">Full feature status</a> · <a href="/roadmap">Roadmap</a> · <a href="/mobaxterm-alternative">Coming from MobaXterm?</a> · <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a> · <a href="/alternatives">Compare with other tools</a>'''
+tgt = '''<a href="/docs/features">מצב היכולות המלא</a> · <a href="/roadmap">מפת דרכים</a> · <a href="/mobaxterm-alternative">מגיעים מ־MobaXterm?</a> · <a href="/articles/mobaxterm-for-mac">MobaXterm ל־Mac</a> · <a href="/alternatives">השוואה לכלים אחרים</a>'''
 
 [segments.4b0d26db9cbf]
 pages = ["index"]
@@ -3973,11 +3973,11 @@ pages = ["mobaxterm-alternative"]
 src = '''What MobaXterm Home and Professional cost, and whether you need a license key at all: <a href="/mobaxterm-license-key">MobaXterm price</a>.'''
 tgt = '''כמה עולות מהדורות MobaXterm Home ו־Professional, והאם בכלל צריך מפתח רישיון: <a href="/mobaxterm-license-key">מחיר MobaXterm</a>.'''
 
-[segments.2aaf9a691f2e]
+[segments.4235ecdf857a]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''<a href="/alternatives">All alternatives compared</a> · <a href="/ssh-client-mac-linux">SSH client for Mac and Linux</a> · <a href="/termius-securecrt-alternative">Termius, SecureCRT and Royal TS compared</a> · Free SSH client for <a href="/download-macos">Mac</a>, <a href="/download-linux">Linux</a> and <a href="/download-windows">Windows</a> · <a href="/faq">FAQ</a>'''
-tgt = '''<a href="/alternatives">כל החלופות בהשוואה</a> · <a href="/ssh-client-mac-linux">לקוח SSH ל־Mac ול־Linux</a> · <a href="/termius-securecrt-alternative">Termius, SecureCRT ו־Royal TS בהשוואה</a> · לקוח SSH חינמי ל־<a href="/download-macos">Mac</a>, ל־<a href="/download-linux">Linux</a> ול־<a href="/download-windows">Windows</a> · <a href="/faq">שאלות נפוצות</a>'''
+src = '''<a href="/alternatives">All alternatives compared</a> · <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a> · <a href="/ssh-client-mac-linux">SSH client for Mac and Linux</a> · <a href="/termius-securecrt-alternative">Termius, SecureCRT and Royal TS compared</a> · Free SSH client for <a href="/download-macos">Mac</a>, <a href="/download-linux">Linux</a> and <a href="/download-windows">Windows</a> · <a href="/faq">FAQ</a>'''
+tgt = '''<a href="/alternatives">כל החלופות בהשוואה</a> · <a href="/articles/mobaxterm-for-mac">MobaXterm ל־Mac</a> · <a href="/ssh-client-mac-linux">לקוח SSH ל־Mac ול־Linux</a> · <a href="/termius-securecrt-alternative">Termius, SecureCRT ו־Royal TS בהשוואה</a> · לקוח SSH חינמי ל־<a href="/download-macos">Mac</a>, ל־<a href="/download-linux">Linux</a> ול־<a href="/download-windows">Windows</a> · <a href="/faq">שאלות נפוצות</a>'''
 
 [segments.8efedf9f1f1a]
 pages = ["termius-securecrt-alternative"]
@@ -7273,6 +7273,16 @@ pages = ["alternatives", "putty-alternative", "termius-alternative", "securecrt-
 fact = true
 src = '''<a href="/docs/features">What works today, feature by feature</a> and the <a href="/docs/security">security model</a>'''
 tgt = '''<a href="/docs/features">מה עובד היום, יכולת אחר יכולת</a> ו<a href="/docs/security">מודל האבטחה</a>'''
+
+[segments.579c101afe52]
+pages = ["alternatives"]
+src = '''On a Mac? <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a>: it is Windows-only, and what runs on a Mac instead'''
+tgt = '''ב־Mac? <a href="/articles/mobaxterm-for-mac">MobaXterm ל־Mac</a>: הוא ל־Windows בלבד, ומה רץ במקומו ב־Mac'''
+
+[segments.af5efae47cf0]
+pages = ["alternatives"]
+src = '''By tool: <a href="/articles/securecrt-alternatives-network-engineers">SecureCRT alternatives for network engineers</a>, <a href="/articles/securecrt-free-license">SecureCRT free license</a> and <a href="/articles/termius-without-account-or-subscription">Termius without an account or subscription</a>'''
+tgt = '''לפי כלי: <a href="/articles/securecrt-alternatives-network-engineers">חלופות ל־SecureCRT למהנדסי רשת</a>, <a href="/articles/securecrt-free-license">רישיון חינמי ל־SecureCRT</a> ו־<a href="/articles/termius-without-account-or-subscription">Termius בלי חשבון או מנוי</a>'''
 
 [segments.93be2fdc413e]
 pages = ["alternatives"]
@@ -27981,32 +27991,32 @@ fact = true
 src = "Is MobaXterm free for work?"
 tgt = "האם MobaXterm חינמי לעבודה?"
 
-[segments.4cb5e78f2687]
+[segments.5e764f3d9ba5]
 pages = ["articles/mobaxterm-for-mac"]
-src = "MobaXterm for Mac: no download exists, free alternatives"
-tgt = "MobaXterm ל־Mac: אין הורדה, יש חלופות חינמיות"
+src = "Is there MobaXterm for Mac? No, Windows only; what works"
+tgt = "האם יש MobaXterm ל־Mac? לא, רק ל־Windows; מה עובד"
 
-[segments.556ca5dc382f]
+[segments.99e1f17f913e]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = "There is no MobaXterm for macOS. Which Mac apps cover its session list, SFTP panel, tunnels, X11, RDP, VNC and serial, and where MyXterm fits."
-tgt = "אין MobaXterm ל־macOS. אילו אפליקציות Mac מכסות את רשימת ה־sessions, לוח ה־SFTP, ה־tunnels, X11, RDP, VNC ו־serial שלו, ואיפה MyXterm נכנס."
+src = "No: MobaXterm is Windows-only and has no Mac version. What works on a Mac for its session list, SFTP panel, tunnels, X11, RDP, VNC and serial."
+tgt = "לא: MobaXterm הוא ל־Windows בלבד ואין לו גרסה ל־Mac. מה עובד ב־Mac עבור רשימת ה־sessions, חלונית SFTP, מנהרות, X11, RDP, VNC וחיבור טורי."
 
 [segments.5fb99e3252c8]
 pages = ["articles/mobaxterm-for-mac"]
 src = '''<a href="/">Home</a> / <a href="/articles/">Articles</a> / Is there a MobaXterm for Mac?'''
 tgt = '''<a href="/">דף הבית</a> / <a href="/articles/">מאמרים</a> / האם יש MobaXterm ל־Mac?'''
 
-[segments.422fa00bc30c]
+[segments.96b09e6490ce]
 pages = ["articles/mobaxterm-for-mac"]
-src = "Is there a MobaXterm for Mac? Free alternatives in 2026"
-tgt = "האם יש MobaXterm ל־Mac? חלופות חינמיות ב־2026"
+src = "Is there MobaXterm for Mac? No, it is Windows-only. What works on a Mac"
+tgt = "האם יש MobaXterm ל־Mac? לא, הוא ל־Windows בלבד. מה עובד ב־Mac"
 
-[segments.62434902b40c]
+[segments.8426738110e6]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = '''<strong>Short answer.</strong> No, there is no MobaXterm for Mac and no Mac download: Mobatek describes MobaXterm as an enhanced terminal for Windows, and its changelog mentions the Mac only as a place to run the Windows program under Wine. On a Mac you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does, such as MyXterm, a free download from the <a href="/download-macos">MyXterm for Mac page</a>. The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026.'''
-tgt = '''<strong>תשובה קצרה.</strong> לא, אין MobaXterm ל־Mac ואין הורדה ל־Mac: Mobatek מתארת את MobaXterm כמסוף משופר ל־Windows, וב־changelog שלה ה־Mac מוזכר רק כמקום להרצת תוכנת ה־Windows תחת Wine. ב־Mac אפשר לשלב כמה אפליקציות (Terminal עם OpenSSH, XQuartz, Windows App, Screen Sharing) או לבחור אפליקציה אחת שמכסה את רוב מה ש־MobaXterm עושה, כמו MyXterm, הורדה חינמית מ<a href="/download-macos">דף MyXterm ל־Mac</a>. הטבלה שלמטה מראה מה כל אפשרות מכסה. נבדק בדפי היצרנים ב־4 בדצמבר 2026.'''
+src = '''<strong>Short answer.</strong> No, there is no MobaXterm for Mac: MobaXterm is Windows-only, and there is no Mac download. Mobatek describes it as an enhanced terminal for Windows, and its changelog mentions the Mac only as a place to run the Windows program under Wine. Here is what works on a Mac: you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does, such as MyXterm, a free download from the <a href="/download-macos">MyXterm for Mac page</a>. The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026.'''
+tgt = '''<strong>תשובה קצרה.</strong> לא, אין MobaXterm ל־Mac: MobaXterm הוא ל־Windows בלבד ואין לו הורדה ל־Mac. Mobatek מתארת אותו כמסוף משופר ל־Windows, וב־changelog שלה ה־Mac מוזכר רק כמקום להרצת תוכנת ה־Windows תחת Wine. הנה מה שעובד ב־Mac: אפשר לשלב כמה אפליקציות (Terminal עם OpenSSH, XQuartz, Windows App, Screen Sharing) או לבחור אפליקציה אחת שמכסה את רוב מה ש־MobaXterm עושה, כמו MyXterm, הורדה חינמית מ<a href="/download-macos">דף MyXterm ל־Mac</a>. הטבלה שלמטה מראה מה כל אפשרות מכסה. נבדק בדפי היצרנים ב־4 בדצמבר 2026.'''
 
 [segments.af4f675e19ad]
 pages = ["articles/mobaxterm-for-mac"]
@@ -28028,6 +28038,11 @@ tgt = '''<a href="#parts">מה צריך להחליף</a>'''
 pages = ["articles/mobaxterm-for-mac"]
 src = '''<a href="#options">Mac options compared</a>'''
 tgt = '''<a href="#options">אפשרויות ל־Mac בהשוואה</a>'''
+
+[segments.591d1eef057c]
+pages = ["articles/mobaxterm-for-mac"]
+src = '''<a href="#myxterm-015">What MyXterm 0.1.5 does on a Mac</a>'''
+tgt = '''<a href="#myxterm-015">מה MyXterm 0.1.5 עושה ב־Mac</a>'''
 
 [segments.7270913d9fe0]
 pages = ["articles/mobaxterm-for-mac"]
@@ -28363,6 +28378,47 @@ pages = ["articles/mobaxterm-for-mac"]
 fact = true
 src = '''<strong>Also:</strong> Telnet <span class="st st-partial">partial</span> <span class="id">PROTO-001</span>, mosh through your own <code>mosh-client</code> <span class="st st-partial">partial</span> <span class="id">PROTO-002</span>, jump hosts <span class="st st-partial">partial</span> <span class="id">SSH-009</span> and split panes <span class="st st-partial">partial</span> <span class="id">TERM-004</span>.'''
 tgt = '''<strong>וגם:</strong> Telnet <span class="st st-partial">partial</span> <span class="id">PROTO-001</span>, mosh דרך ה־<code>mosh-client</code> שלכם <span class="st st-partial">partial</span> <span class="id">PROTO-002</span>, jump hosts <span class="st st-partial">partial</span> <span class="id">SSH-009</span> וחלוניות מפוצלות <span class="st st-partial">partial</span> <span class="id">TERM-004</span>.'''
+
+[segments.88cb4420f24d]
+pages = ["articles/mobaxterm-for-mac"]
+src = "What MyXterm 0.1.5 does on a Mac"
+tgt = "מה MyXterm 0.1.5 עושה ב־Mac"
+
+[segments.d33842b61c79]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = '''From the <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">0.1.5 changelog</a> (20 December 2026). What each item says was checked is in the changelog:'''
+tgt = '''מתוך <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">ה־changelog של 0.1.5</a> (20 בדצמבר 2026). מה נבדק בכל פריט כתוב ב־changelog:'''
+
+[segments.1de1e182e18a]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Drag files out of the Files panel.</strong> On macOS, drop them on Finder, the desktop or any app that takes files; MyXterm downloads each one into the folder where it was dropped, after the drop. Select several with ⌘-click, Shift+click or ⌘A."
+tgt = "<strong>גרירת קבצים החוצה מחלונית Files.</strong> ב־macOS אפשר לשחרר אותם על Finder, על שולחן העבודה או על כל אפליקציה שמקבלת קבצים; MyXterm מורידה כל קובץ אל התיקייה ששוחרר בה, אחרי השחרור. אפשר לבחור כמה קבצים עם ⌘-click, Shift+click או ⌘A."
+
+[segments.dc9311439e5e]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Web pages in a tab.</strong> A device's web page (a switch, firewall, iLO or iDRAC) opens in a MyXterm tab next to its SSH session. In 0.1.5 this works on macOS only."
+tgt = "<strong>דפי אינטרנט בלשונית.</strong> דף האינטרנט של מכשיר (switch, חומת אש, iLO או iDRAC) נפתח בלשונית של MyXterm ליד ה־session של SSH שלו. ב־0.1.5 זה עובד רק ב־macOS."
+
+[segments.985fba4c05b3]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Tabs and windows.</strong> A terminal tab moves into a window of its own and back (⌘⌥N), and several sessions open side by side in one split tab. Full screen is Ctrl+Cmd+F."
+tgt = "<strong>לשוניות וחלונות.</strong> לשונית מסוף עוברת לחלון נפרד וחוזרת (⌘⌥N), וכמה sessions נפתחים זה לצד זה בלשונית מפוצלת אחת. מסך מלא הוא Ctrl+Cmd+F."
+
+[segments.f5825fece4f7]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>MCP preview.</strong> A local coding agent can ask MyXterm to run commands, with your approval of every connection and command. It is a preview on macOS and Linux; Windows waits for a later release."
+tgt = "<strong>תצוגה מקדימה של MCP.</strong> סוכן קוד מקומי יכול לבקש מ־MyXterm להריץ פקודות, ואתם מאשרים כל חיבור וכל פקודה. זו תצוגה מקדימה ב־macOS וב־Linux; ב־Windows היא תגיע בגרסה מאוחרת יותר."
+
+[segments.28ffea9fb561]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Interface languages.</strong> Russian, German, Spanish, French, Brazilian Portuguese, Ukrainian and Simplified Chinese, chosen in Settings; native speakers have not reviewed them yet."
+tgt = "<strong>שפות ממשק.</strong> רוסית, גרמנית, ספרדית, צרפתית, פורטוגזית ברזילאית, אוקראינית וסינית מפושטת, נבחרות ב־Settings; דוברי שפת אם עדיין לא סקרו אותן."
 
 [segments.fea76356e2fe]
 pages = ["articles/mobaxterm-for-mac"]
@@ -37379,6 +37435,12 @@ pages = ["articles/ssh-clients-compared-december-2026"]
 fact = true
 src = '''Each tool has its own page with sources: <a href="/alternatives">all alternatives compared</a>, <a href="/mobaxterm-alternative">MobaXterm alternative</a>, <a href="/termius-alternative">Termius</a>, <a href="/securecrt-alternative">SecureCRT</a>, <a href="/tabby-alternative">Tabby</a> and <a href="/windterm-alternative">WindTerm</a>.'''
 tgt = '''לכל כלי יש דף משלו עם מקורות: <a href="/alternatives">כל החלופות בהשוואה</a>, <a href="/mobaxterm-alternative">חלופה ל־MobaXterm</a>, <a href="/termius-alternative">Termius</a>, <a href="/securecrt-alternative">SecureCRT</a>, <a href="/tabby-alternative">Tabby</a> ו־<a href="/windterm-alternative">WindTerm</a>.'''
+
+[segments.793b74687088]
+pages = ["articles/ssh-clients-compared-december-2026"]
+fact = true
+src = '''Related articles: <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a> (it is Windows-only), <a href="/articles/securecrt-alternatives-network-engineers">SecureCRT alternatives for network engineers</a>, <a href="/articles/securecrt-free-license">SecureCRT free license</a> and <a href="/articles/termius-without-account-or-subscription">Termius without an account or subscription</a>.'''
+tgt = '''מאמרים קשורים: <a href="/articles/mobaxterm-for-mac">MobaXterm ל־Mac</a> (הוא ל־Windows בלבד), <a href="/articles/securecrt-alternatives-network-engineers">חלופות ל־SecureCRT למהנדסי רשת</a>, <a href="/articles/securecrt-free-license">רישיון חינמי ל־SecureCRT</a> ו־<a href="/articles/termius-without-account-or-subscription">Termius בלי חשבון או מנוי</a>.'''
 
 [segments.b86d6693ab48]
 pages = ["articles/ssh-clients-compared-december-2026"]

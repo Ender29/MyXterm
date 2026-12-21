@@ -32,7 +32,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64). Each do
 
 ## Product
 
-- [Overview](https://myxterm.org/): MyXterm is a free, open-source SSH client for macOS, Windows and Linux: tabs, SFTP, tunnels, RDP and VNC in a tab, MobaXterm session import. No account.
+- [Overview](https://myxterm.org/): MyXterm is a free SSH client and connection manager for Mac, Windows and Linux: SFTP, RDP and VNC tabs, MobaXterm session import. No account.
 - [Download and build](https://myxterm.org/download): Download MyXterm, the free SSH client and connection manager, for Windows, macOS and Linux: stable release with SHA-256 (notarized on macOS), or source.
 - [MyXterm for Windows](https://myxterm.org/download-windows): MyXterm is a free, open-source SSH and SFTP client with tabs for Windows 10 and 11. Portable .zip, SmartScreen steps, SHA-256 check. No paid edition.
 - [MyXterm for macOS](https://myxterm.org/download-macos): MyXterm is a free, open-source SSH and SFTP client for Mac, Apple silicon or Intel, with tabs, tunnels and Keychain secrets. Signed and notarized .dmg.
@@ -91,7 +91,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64). Each do
 - [Run one command on many servers or switches at once, safely](https://myxterm.org/articles/run-command-on-multiple-servers): Run a command on multiple servers or switches over SSH: pssh, Ansible, tmux and ClusterSSH, what goes wrong, a canary-first routine, and MyXterm's guards.
 - [Move your PuTTY sessions to a Mac or Linux](https://myxterm.org/articles/move-putty-sessions-to-mac-linux): Export PuTTY sessions from the Windows Registry, convert them to ~/.ssh/config and .ppk keys to OpenSSH format, or import the .reg file into MyXterm.
 - [SSH tunnels and port forwarding on a Mac without the command line](https://myxterm.org/articles/ssh-tunnel-port-forwarding-mac): SSH port forwarding on a Mac: -L, -R and -D with plain examples, ~/.ssh/config, bind address pitfalls, and a free GUI for SSH tunnels in MyXterm.
-- [MobaXterm for Mac: no download exists, free alternatives](https://myxterm.org/articles/mobaxterm-for-mac): There is no MobaXterm for macOS. Which Mac apps cover its session list, SFTP panel, tunnels, X11, RDP, VNC and serial, and where MyXterm fits.
+- [MobaXterm for Mac: no download exists, free alternatives](https://myxterm.org/articles/mobaxterm-for-mac): No: MobaXterm is Windows-only and has no Mac version. What works on a Mac for its session list, SFTP panel, tunnels, X11, RDP, VNC and serial.
 - [How to move your MobaXterm sessions to a Mac or Linux](https://myxterm.org/articles/move-mobaxterm-sessions-to-mac-linux): Where MobaXterm keeps its sessions file, how to export it, and how to import it into MyXterm on macOS or Linux: what carries over and what does not.
 - [Termius without an account or subscription: local-first SSH on Mac, Windows and Linux](https://myxterm.org/articles/termius-without-account-or-subscription): What Termius says about accounts and what its free plan includes, plus free, open-source SSH clients for Mac, Windows and Linux that need no account.
 - [Free RDP client for Mac next to your SSH sessions (Windows App alternative)](https://myxterm.org/articles/free-rdp-client-mac): What Microsoft's Windows App for Mac is, which RDP clients for Mac are free, and what MyXterm's built-in RDP tab does and does not do next to SSH.

@@ -102,7 +102,7 @@ An SSH client and connection manager for engineers who work across hundreds or t
 - Your language and sizeNew in 0.1.5: the interface in Russian, German, Spanish, French, Brazilian Portuguese, Ukrainian or Simplified Chinese (translations that native speakers have not reviewed yet), and an interface size from 100 to 200 %.
 - Private by designPasswords only in the OS keychain. No account, no telemetry, no paid edition.
 
-[Full feature status](https://myxterm.org/docs/features) · [Roadmap](https://myxterm.org/roadmap) · [Coming from MobaXterm?](https://myxterm.org/mobaxterm-alternative) · [Compare with other tools](https://myxterm.org/alternatives)
+[Full feature status](https://myxterm.org/docs/features) · [Roadmap](https://myxterm.org/roadmap) · [Coming from MobaXterm?](https://myxterm.org/mobaxterm-alternative) · [MobaXterm for Mac](https://myxterm.org/articles/mobaxterm-for-mac) · [Compare with other tools](https://myxterm.org/alternatives)
 
 ### Get the latest stable release
 
@@ -454,7 +454,7 @@ Wondering whether the free Home edition covers you at work? [Is MobaXterm free f
 
 What MobaXterm Home and Professional cost, and whether you need a license key at all: [MobaXterm price](https://myxterm.org/mobaxterm-license-key).
 
-[All alternatives compared](https://myxterm.org/alternatives) · [SSH client for Mac and Linux](https://myxterm.org/ssh-client-mac-linux) · [Termius, SecureCRT and Royal TS compared](https://myxterm.org/termius-securecrt-alternative) · Free SSH client for [Mac](https://myxterm.org/download-macos), [Linux](https://myxterm.org/download-linux) and [Windows](https://myxterm.org/download-windows) · [FAQ](https://myxterm.org/faq)
+[All alternatives compared](https://myxterm.org/alternatives) · [MobaXterm for Mac](https://myxterm.org/articles/mobaxterm-for-mac) · [SSH client for Mac and Linux](https://myxterm.org/ssh-client-mac-linux) · [Termius, SecureCRT and Royal TS compared](https://myxterm.org/termius-securecrt-alternative) · Free SSH client for [Mac](https://myxterm.org/download-macos), [Linux](https://myxterm.org/download-linux) and [Windows](https://myxterm.org/download-windows) · [FAQ](https://myxterm.org/faq)
 
 ## Termius, SecureCRT, Royal TS, PuTTY and Tabby compared: A free, open-source alternative to Termius, SecureCRT and Royal TS
 
@@ -663,6 +663,8 @@ Sources 1 to 14 read on 28 November 2026, 15 to 19 on 1 December 2026, 20 and 21
 - [SSH client for Mac and Linux](https://myxterm.org/ssh-client-mac-linux)
 - The article [what a connection manager is](https://myxterm.org/articles/what-is-a-connection-manager), and the guides [managing hundreds of SSH and RDP sessions](https://myxterm.org/docs/guides/manage-many-ssh-sessions) and [serial and Telnet for network engineers](https://myxterm.org/docs/guides/network-engineer-ssh-serial-telnet)
 - [What works today, feature by feature](https://myxterm.org/docs/features) and the [security model](https://myxterm.org/docs/security)
+- On a Mac? [MobaXterm for Mac](https://myxterm.org/articles/mobaxterm-for-mac): it is Windows-only, and what runs on a Mac instead
+- By tool: [SecureCRT alternatives for network engineers](https://myxterm.org/articles/securecrt-alternatives-network-engineers), [SecureCRT free license](https://myxterm.org/articles/securecrt-free-license) and [Termius without an account or subscription](https://myxterm.org/articles/termius-without-account-or-subscription)
 - [Free forever](https://myxterm.org/free): why MyXterm has no license keys, and what MobaXterm, SecureCRT, Xshell, Termius, Royal TS and Remote Desktop Manager charge
 
 ## PuTTY alternative: A PuTTY alternative with tabs, for Mac, Linux and Windows
@@ -4391,13 +4393,13 @@ All read on Mobatek's site on 4 December 2026. Mobatek can change its editions, 
 3. MobaXterm home and features pages: [mobaxterm.mobatek.net](https://mobaxterm.mobatek.net/), [mobaxterm.mobatek.net/features.html](https://mobaxterm.mobatek.net/features.html)
 4. MobaXterm Pro licence general terms and conditions: [mobaxterm.mobatek.net/MobaXterm-Pro-General-Terms-and-Conditions.pdf](https://mobaxterm.mobatek.net/MobaXterm-Pro-General-Terms-and-Conditions.pdf)
 
-## MobaXterm for Mac: no download exists, free alternatives: Is there a MobaXterm for Mac? Free alternatives in 2026
+## MobaXterm for Mac: no download exists, free alternatives: Is there MobaXterm for Mac? No, it is Windows-only. What works on a Mac
 
-URL: https://myxterm.org/articles/mobaxterm-for-mac · Last updated: 2026-12-16
+URL: https://myxterm.org/articles/mobaxterm-for-mac · Last updated: 2026-12-21
 
 By Pavel Stegnii · Published 2026-12-04 · [All articles](https://myxterm.org/articles/)
 
-**Short answer.** No, there is no MobaXterm for Mac and no Mac download: Mobatek describes MobaXterm as an enhanced terminal for Windows, and its changelog mentions the Mac only as a place to run the Windows program under Wine. On a Mac you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does, such as MyXterm, a free download from the [MyXterm for Mac page](https://myxterm.org/download-macos). The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026.
+**Short answer.** No, there is no MobaXterm for Mac: MobaXterm is Windows-only, and there is no Mac download. Mobatek describes it as an enhanced terminal for Windows, and its changelog mentions the Mac only as a place to run the Windows program under Wine. Here is what works on a Mac: you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does, such as MyXterm, a free download from the [MyXterm for Mac page](https://myxterm.org/download-macos). The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026.
 
 Every statement about another product here comes from that vendor's own page, listed under Sources with the date it was read. MobaXterm is a trademark of Mobatek. MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm, or with any other product named on this page.
 
@@ -4446,6 +4448,16 @@ MyXterm is our free, open-source (Apache-2.0) SSH client and connection manager,
 - **VNC.** A saved VNC session opens in a MyXterm tab by default since 0.1.3, tried by hand against TigerVNC; Screen Sharing remains an option.
 - **Serial.** Line settings, BREAK and presets for Cisco, Juniper, Arista and FortiGate consoles. Tested on a virtual serial pair only, not yet with a real USB adapter.
 - **Also:** Telnet [partial] `PROTO-001`, mosh through your own `mosh-client` [partial] `PROTO-002`, jump hosts [partial] `SSH-009` and split panes [partial] `TERM-004`.
+
+### What MyXterm 0.1.5 does on a Mac
+
+From the [0.1.5 changelog](https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md) (20 December 2026). What each item says was checked is in the changelog:
+
+- **Drag files out of the Files panel.** On macOS, drop them on Finder, the desktop or any app that takes files; MyXterm downloads each one into the folder where it was dropped, after the drop. Select several with ⌘-click, Shift+click or ⌘A.
+- **Web pages in a tab.** A device's web page (a switch, firewall, iLO or iDRAC) opens in a MyXterm tab next to its SSH session. In 0.1.5 this works on macOS only.
+- **Tabs and windows.** A terminal tab moves into a window of its own and back (⌘⌥N), and several sessions open side by side in one split tab. Full screen is Ctrl+Cmd+F.
+- **MCP preview.** A local coding agent can ask MyXterm to run commands, with your approval of every connection and command. It is a preview on macOS and Linux; Windows waits for a later release.
+- **Interface languages.** Russian, German, Spanish, French, Brazilian Portuguese, Ukrainian and Simplified Chinese, chosen in Settings; native speakers have not reviewed them yet.
 
 ### What MyXterm lacks next to MobaXterm
 
@@ -7014,6 +7026,8 @@ Vendor columns are what each vendor publishes, read on the dates in the sources;
 - Free, open source, production hosts marked in words, passwords in the OS keychain, agents that need your approval for every command, and you accept a young app: MyXterm.
 
 Each tool has its own page with sources: [all alternatives compared](https://myxterm.org/alternatives), [MobaXterm alternative](https://myxterm.org/mobaxterm-alternative), [Termius](https://myxterm.org/termius-alternative), [SecureCRT](https://myxterm.org/securecrt-alternative), [Tabby](https://myxterm.org/tabby-alternative) and [WindTerm](https://myxterm.org/windterm-alternative).
+
+Related articles: [MobaXterm for Mac](https://myxterm.org/articles/mobaxterm-for-mac) (it is Windows-only), [SecureCRT alternatives for network engineers](https://myxterm.org/articles/securecrt-alternatives-network-engineers), [SecureCRT free license](https://myxterm.org/articles/securecrt-free-license) and [Termius without an account or subscription](https://myxterm.org/articles/termius-without-account-or-subscription).
 
 Found something wrong or out of date here, or a tool we should add? Open a [GitHub Discussion](https://github.com/adramelech/MyXterm/discussions) or an [issue](https://github.com/adramelech/MyXterm/issues). We usually fix such things within hours, at most a few days.
 

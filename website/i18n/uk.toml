@@ -173,16 +173,16 @@ feed_subtitle = "Щотижневі публікації про те, що вж�
 credits_unreviewed = "Цей переклад ще не перевірив носій мови — допоможіть покращити його на GitHub:"
 credits_help = "як допомогти з перекладом"
 
-[segments.1e7c1d0e4fed]
+[segments.ce3e4c24008c]
 pages = ["index"]
-src = "MyXterm: free SSH client for Mac, Windows and Linux"
-tgt = "MyXterm: безкоштовний SSH-клієнт для Mac, Windows і Linux"
+src = "MyXterm: free SSH connection manager for Mac, Windows, Linux"
+tgt = "MyXterm: безкоштовний SSH-менеджер для Mac, Windows, Linux"
 
-[segments.7c3dbafc1008]
+[segments.1f48e9ad9a69]
 pages = ["index"]
 fact = true
-src = "MyXterm is a free, open-source SSH client for macOS, Windows and Linux: tabs, SFTP, tunnels, RDP and VNC in a tab, MobaXterm session import. No account."
-tgt = "MyXterm — безкоштовний SSH-клієнт з відкритим кодом для macOS, Windows і Linux: вкладки, SFTP, тунелі, RDP і VNC, імпорт з MobaXterm. Без акаунта."
+src = "MyXterm is a free SSH client and connection manager for Mac, Windows and Linux: SFTP, RDP and VNC tabs, MobaXterm session import. No account."
+tgt = "MyXterm — безкоштовний SSH-клієнт і менеджер підключень для Mac, Windows і Linux: вкладки SFTP, RDP і VNC, імпорт сесій MobaXterm. Без облікового запису."
 
 [segments.9ac124a568bf]
 pages = ["index", "news"]
@@ -839,11 +839,11 @@ fact = true
 src = "Passwords only in the OS keychain. No account, no telemetry, no paid edition."
 tgt = "Паролі зберігаються лише в сховищі ключів ОС. Без облікового запису, без телеметрії, без платної редакції."
 
-[segments.16b15ad71855]
+[segments.bfdf54b62ca3]
 pages = ["index"]
 fact = true
-src = '''<a href="/docs/features">Full feature status</a> · <a href="/roadmap">Roadmap</a> · <a href="/mobaxterm-alternative">Coming from MobaXterm?</a> · <a href="/alternatives">Compare with other tools</a>'''
-tgt = '''<a href="/docs/features">Повний стан функцій</a> · <a href="/roadmap">Дорожня карта</a> · <a href="/mobaxterm-alternative">Переходите з MobaXterm?</a> · <a href="/alternatives">Порівняння з іншими інструментами</a>'''
+src = '''<a href="/docs/features">Full feature status</a> · <a href="/roadmap">Roadmap</a> · <a href="/mobaxterm-alternative">Coming from MobaXterm?</a> · <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a> · <a href="/alternatives">Compare with other tools</a>'''
+tgt = '''<a href="/docs/features">Повний стан функцій</a> · <a href="/roadmap">Дорожня карта</a> · <a href="/mobaxterm-alternative">Переходите з MobaXterm?</a> · <a href="/articles/mobaxterm-for-mac">Чи є MobaXterm для Mac?</a> · <a href="/alternatives">Порівняння з іншими інструментами</a>'''
 
 [segments.4b0d26db9cbf]
 pages = ["index"]
@@ -3975,11 +3975,11 @@ pages = ["mobaxterm-alternative"]
 src = '''What MobaXterm Home and Professional cost, and whether you need a license key at all: <a href="/mobaxterm-license-key">MobaXterm price</a>.'''
 tgt = '''Скільки коштують MobaXterm Home і Professional і чи потрібен ліцензійний ключ узагалі: <a href="/mobaxterm-license-key">ціна MobaXterm</a>.'''
 
-[segments.2aaf9a691f2e]
+[segments.4235ecdf857a]
 pages = ["mobaxterm-alternative"]
 fact = true
-src = '''<a href="/alternatives">All alternatives compared</a> · <a href="/ssh-client-mac-linux">SSH client for Mac and Linux</a> · <a href="/termius-securecrt-alternative">Termius, SecureCRT and Royal TS compared</a> · Free SSH client for <a href="/download-macos">Mac</a>, <a href="/download-linux">Linux</a> and <a href="/download-windows">Windows</a> · <a href="/faq">FAQ</a>'''
-tgt = '''<a href="/alternatives">Порівняння всіх альтернатив</a> · <a href="/ssh-client-mac-linux">SSH-клієнт для Mac і Linux</a> · <a href="/termius-securecrt-alternative">Порівняння Termius, SecureCRT і Royal TS</a> · Безкоштовний SSH-клієнт для <a href="/download-macos">Mac</a>, <a href="/download-linux">Linux</a> і <a href="/download-windows">Windows</a> · <a href="/faq">Поширені запитання</a>'''
+src = '''<a href="/alternatives">All alternatives compared</a> · <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a> · <a href="/ssh-client-mac-linux">SSH client for Mac and Linux</a> · <a href="/termius-securecrt-alternative">Termius, SecureCRT and Royal TS compared</a> · Free SSH client for <a href="/download-macos">Mac</a>, <a href="/download-linux">Linux</a> and <a href="/download-windows">Windows</a> · <a href="/faq">FAQ</a>'''
+tgt = '''<a href="/alternatives">Порівняння всіх альтернатив</a> · <a href="/articles/mobaxterm-for-mac">Чи є MobaXterm для Mac?</a> · <a href="/ssh-client-mac-linux">SSH-клієнт для Mac і Linux</a> · <a href="/termius-securecrt-alternative">Порівняння Termius, SecureCRT і Royal TS</a> · Безкоштовний SSH-клієнт для <a href="/download-macos">Mac</a>, <a href="/download-linux">Linux</a> і <a href="/download-windows">Windows</a> · <a href="/faq">Поширені запитання</a>'''
 
 [segments.8efedf9f1f1a]
 pages = ["termius-securecrt-alternative"]
@@ -7275,6 +7275,16 @@ pages = ["alternatives", "putty-alternative", "termius-alternative", "securecrt-
 fact = true
 src = '''<a href="/docs/features">What works today, feature by feature</a> and the <a href="/docs/security">security model</a>'''
 tgt = '''<a href="/docs/features">Що працює сьогодні: функція за функцією</a> і <a href="/docs/security">модель безпеки</a>'''
+
+[segments.579c101afe52]
+pages = ["alternatives"]
+src = '''On a Mac? <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a>: it is Windows-only, and what runs on a Mac instead'''
+tgt = '''Працюєте на Mac? <a href="/articles/mobaxterm-for-mac">Чи є MobaXterm для Mac?</a> Він лише для Windows; дивіться, що працює на Mac замість нього'''
+
+[segments.af5efae47cf0]
+pages = ["alternatives"]
+src = '''By tool: <a href="/articles/securecrt-alternatives-network-engineers">SecureCRT alternatives for network engineers</a>, <a href="/articles/securecrt-free-license">SecureCRT free license</a> and <a href="/articles/termius-without-account-or-subscription">Termius without an account or subscription</a>'''
+tgt = '''За інструментами: <a href="/articles/securecrt-alternatives-network-engineers">альтернативи SecureCRT для мережевих інженерів</a>, <a href="/articles/securecrt-free-license">безкоштовна ліцензія SecureCRT</a> і <a href="/articles/termius-without-account-or-subscription">Termius без облікового запису й підписки</a>'''
 
 [segments.93be2fdc413e]
 pages = ["alternatives"]
@@ -27983,32 +27993,32 @@ fact = true
 src = "Is MobaXterm free for work?"
 tgt = "Чи MobaXterm безкоштовний для роботи?"
 
-[segments.4cb5e78f2687]
+[segments.5e764f3d9ba5]
 pages = ["articles/mobaxterm-for-mac"]
-src = "MobaXterm for Mac: no download exists, free alternatives"
-tgt = "MobaXterm для Mac? Завантаження немає, є безкоштовні аналоги"
+src = "Is there MobaXterm for Mac? No, Windows only; what works"
+tgt = "Чи є MobaXterm для Mac? Ні, лише Windows; що працює"
 
-[segments.556ca5dc382f]
+[segments.99e1f17f913e]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = "There is no MobaXterm for macOS. Which Mac apps cover its session list, SFTP panel, tunnels, X11, RDP, VNC and serial, and where MyXterm fits."
-tgt = "Для macOS MobaXterm немає. Які застосунки для Mac замінюють його список сесій, панель SFTP, тунелі, X11, RDP, VNC і serial і де тут місце MyXterm."
+src = "No: MobaXterm is Windows-only and has no Mac version. What works on a Mac for its session list, SFTP panel, tunnels, X11, RDP, VNC and serial."
+tgt = "Ні: MobaXterm лише для Windows, версії для Mac немає. Що працює на Mac замість списку сесій, панелі SFTP, тунелів, X11, RDP, VNC і serial."
 
 [segments.5fb99e3252c8]
 pages = ["articles/mobaxterm-for-mac"]
 src = '''<a href="/">Home</a> / <a href="/articles/">Articles</a> / Is there a MobaXterm for Mac?'''
 tgt = '''<a href="/">Головна</a> / <a href="/articles/">Статті</a> / Чи є MobaXterm для Mac?'''
 
-[segments.422fa00bc30c]
+[segments.96b09e6490ce]
 pages = ["articles/mobaxterm-for-mac"]
-src = "Is there a MobaXterm for Mac? Free alternatives in 2026"
-tgt = "Чи є MobaXterm для Mac? Безкоштовні аналоги у 2026 році"
+src = "Is there MobaXterm for Mac? No, it is Windows-only. What works on a Mac"
+tgt = "Чи є MobaXterm для Mac? Ні, лише для Windows. Що працює на Mac"
 
-[segments.62434902b40c]
+[segments.8426738110e6]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = '''<strong>Short answer.</strong> No, there is no MobaXterm for Mac and no Mac download: Mobatek describes MobaXterm as an enhanced terminal for Windows, and its changelog mentions the Mac only as a place to run the Windows program under Wine. On a Mac you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does, such as MyXterm, a free download from the <a href="/download-macos">MyXterm for Mac page</a>. The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026.'''
-tgt = '''<strong>Коротко.</strong> Ні, у MobaXterm немає ні версії, ні завантаження для Mac: Mobatek описує MobaXterm як розширений термінал для Windows, а у списку змін Mac згадано лише як місце, де Windows-програму запускають під Wine. На Mac ви або поєднуєте кілька застосунків (Термінал з OpenSSH, XQuartz, Windows App, Screen Sharing), або обираєте один застосунок, що покриває більшу частину можливостей MobaXterm, наприклад MyXterm, безкоштовний для завантаження на <a href="/download-macos">сторінці MyXterm для Mac</a>. У таблиці нижче видно, що покриває кожен варіант. Перевірено на сторінках виробників 4&nbsp;грудня 2026&nbsp;р.'''
+src = '''<strong>Short answer.</strong> No, there is no MobaXterm for Mac: MobaXterm is Windows-only, and there is no Mac download. Mobatek describes it as an enhanced terminal for Windows, and its changelog mentions the Mac only as a place to run the Windows program under Wine. Here is what works on a Mac: you either combine several apps (Terminal with OpenSSH, XQuartz, Windows App, Screen Sharing) or pick one app that covers most of what MobaXterm does, such as MyXterm, a free download from the <a href="/download-macos">MyXterm for Mac page</a>. The table below shows what each option covers. Checked on the vendors' pages on 4 December 2026.'''
+tgt = '''<strong>Коротко.</strong> Ні, версії під Mac у MobaXterm немає: він працює лише у Windows, завантаження для Mac немає. Mobatek описує його як розширений термінал для Windows, а у списку змін Mac згадано лише як місце, де Windows-програму запускають під Wine. На Mac ви або поєднуєте кілька застосунків (Термінал з OpenSSH, XQuartz, Windows App, Screen Sharing), або обираєте один застосунок, що покриває більшу частину можливостей MobaXterm, наприклад MyXterm, безкоштовний для завантаження на <a href="/download-macos">сторінці MyXterm для Mac</a>. У таблиці нижче видно, що покриває кожен варіант. Перевірено на сторінках виробників 4&nbsp;грудня 2026&nbsp;р.'''
 
 [segments.af4f675e19ad]
 pages = ["articles/mobaxterm-for-mac"]
@@ -28030,6 +28040,11 @@ tgt = '''<a href="#parts">Що доведеться замінити</a>'''
 pages = ["articles/mobaxterm-for-mac"]
 src = '''<a href="#options">Mac options compared</a>'''
 tgt = '''<a href="#options">Порівняння варіантів для Mac</a>'''
+
+[segments.591d1eef057c]
+pages = ["articles/mobaxterm-for-mac"]
+src = '''<a href="#myxterm-015">What MyXterm 0.1.5 does on a Mac</a>'''
+tgt = '''<a href="#myxterm-015">Що MyXterm 0.1.5 робить на Mac</a>'''
 
 [segments.7270913d9fe0]
 pages = ["articles/mobaxterm-for-mac"]
@@ -28365,6 +28380,47 @@ pages = ["articles/mobaxterm-for-mac"]
 fact = true
 src = '''<strong>Also:</strong> Telnet <span class="st st-partial">partial</span> <span class="id">PROTO-001</span>, mosh through your own <code>mosh-client</code> <span class="st st-partial">partial</span> <span class="id">PROTO-002</span>, jump hosts <span class="st st-partial">partial</span> <span class="id">SSH-009</span> and split panes <span class="st st-partial">partial</span> <span class="id">TERM-004</span>.'''
 tgt = '''<strong>Також:</strong> Telnet <span class="st st-partial">частково</span> <span class="id">PROTO-001</span>, mosh через ваш власний <code>mosh-client</code> <span class="st st-partial">частково</span> <span class="id">PROTO-002</span>, jump-хости <span class="st st-partial">частково</span> <span class="id">SSH-009</span> і розділення на панелі <span class="st st-partial">частково</span> <span class="id">TERM-004</span>.'''
+
+[segments.88cb4420f24d]
+pages = ["articles/mobaxterm-for-mac"]
+src = "What MyXterm 0.1.5 does on a Mac"
+tgt = "Що MyXterm 0.1.5 робить на Mac"
+
+[segments.d33842b61c79]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = '''From the <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">0.1.5 changelog</a> (20 December 2026). What each item says was checked is in the changelog:'''
+tgt = '''Зі <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">списку змін 0.1.5</a> (20&nbsp;грудня 2026&nbsp;р.). Що в кожному пункті перевірено, зазначено у списку змін:'''
+
+[segments.1de1e182e18a]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Drag files out of the Files panel.</strong> On macOS, drop them on Finder, the desktop or any app that takes files; MyXterm downloads each one into the folder where it was dropped, after the drop. Select several with ⌘-click, Shift+click or ⌘A."
+tgt = "<strong>Перетягування файлів із панелі Files.</strong> У macOS перетягніть їх на Finder, робочий стіл або в будь-який застосунок, що приймає файли; MyXterm завантажує кожен файл у теку, куди його перетягнули, вже після скидання. Кілька файлів виділяються через ⌘-click, Shift+click або ⌘A."
+
+[segments.dc9311439e5e]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Web pages in a tab.</strong> A device's web page (a switch, firewall, iLO or iDRAC) opens in a MyXterm tab next to its SSH session. In 0.1.5 this works on macOS only."
+tgt = "<strong>Вебсторінки у вкладці.</strong> Вебсторінка пристрою (комутатора, міжмережевого екрана, iLO або iDRAC) відкривається у вкладці MyXterm поруч з його SSH-сесією. У 0.1.5 це працює лише в macOS."
+
+[segments.985fba4c05b3]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Tabs and windows.</strong> A terminal tab moves into a window of its own and back (⌘⌥N), and several sessions open side by side in one split tab. Full screen is Ctrl+Cmd+F."
+tgt = "<strong>Вкладки та вікна.</strong> Вкладка термінала переходить в окреме вікно й назад (⌘⌥N), а кілька сесій відкриваються поруч в одній розділеній вкладці. Повний екран — Ctrl+Cmd+F."
+
+[segments.f5825fece4f7]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>MCP preview.</strong> A local coding agent can ask MyXterm to run commands, with your approval of every connection and command. It is a preview on macOS and Linux; Windows waits for a later release."
+tgt = "<strong>Попередня версія MCP.</strong> Локальний агент для програмування може попросити MyXterm виконати команди, а кожне підключення й кожну команду ви підтверджуєте самі. Це попередня версія для macOS і Linux; Windows — в одному з наступних релізів."
+
+[segments.28ffea9fb561]
+pages = ["articles/mobaxterm-for-mac"]
+fact = true
+src = "<strong>Interface languages.</strong> Russian, German, Spanish, French, Brazilian Portuguese, Ukrainian and Simplified Chinese, chosen in Settings; native speakers have not reviewed them yet."
+tgt = "<strong>Мови інтерфейсу.</strong> Російська, німецька, іспанська, французька, бразильська португальська, українська та спрощена китайська; вибираються в налаштуваннях, носії мови їх ще не перевіряли."
 
 [segments.fea76356e2fe]
 pages = ["articles/mobaxterm-for-mac"]
@@ -37381,6 +37437,12 @@ pages = ["articles/ssh-clients-compared-december-2026"]
 fact = true
 src = '''Each tool has its own page with sources: <a href="/alternatives">all alternatives compared</a>, <a href="/mobaxterm-alternative">MobaXterm alternative</a>, <a href="/termius-alternative">Termius</a>, <a href="/securecrt-alternative">SecureCRT</a>, <a href="/tabby-alternative">Tabby</a> and <a href="/windterm-alternative">WindTerm</a>.'''
 tgt = '''Кожен інструмент має власну сторінку з джерелами: <a href="/alternatives">усі альтернативи в порівнянні</a>, <a href="/mobaxterm-alternative">аналог MobaXterm</a>, <a href="/termius-alternative">Termius</a>, <a href="/securecrt-alternative">SecureCRT</a>, <a href="/tabby-alternative">Tabby</a> і <a href="/windterm-alternative">WindTerm</a>.'''
+
+[segments.793b74687088]
+pages = ["articles/ssh-clients-compared-december-2026"]
+fact = true
+src = '''Related articles: <a href="/articles/mobaxterm-for-mac">MobaXterm for Mac</a> (it is Windows-only), <a href="/articles/securecrt-alternatives-network-engineers">SecureCRT alternatives for network engineers</a>, <a href="/articles/securecrt-free-license">SecureCRT free license</a> and <a href="/articles/termius-without-account-or-subscription">Termius without an account or subscription</a>.'''
+tgt = '''Пов’язані статті: <a href="/articles/mobaxterm-for-mac">Чи є MobaXterm для Mac?</a> (він лише для Windows, а стаття показує, що працює на Mac), <a href="/articles/securecrt-alternatives-network-engineers">альтернативи SecureCRT для мережевих інженерів</a>, <a href="/articles/securecrt-free-license">безкоштовна ліцензія SecureCRT</a> і <a href="/articles/termius-without-account-or-subscription">Termius без облікового запису й підписки</a>.'''
 
 [segments.b86d6693ab48]
 pages = ["articles/ssh-clients-compared-december-2026"]
