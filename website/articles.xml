@@ -8,6 +8,14 @@
   <updated>2026-12-21T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <entry>
+    <title>MobaXterm, Termius, SecureCRT, Tabby, WindTerm, NyaTerm and MyXterm 0.1.5 compared (December 2026)</title>
+    <id>tag:myxterm.org,2026-12-21:articles/ssh-clients-compared-december-2026</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/ssh-clients-compared-december-2026"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>Sourced comparison of MobaXterm, Termius, SecureCRT, Tabby, WindTerm, NyaTerm and MyXterm 0.1.5: price, platforms, protocols, safety, sync.</summary>
+  </entry>
+  <entry>
     <title>SFTP next to your SSH terminal: a side panel for files, and how to use it safely</title>
     <id>tag:myxterm.org,2026-12-21:articles/sftp-side-panel-ssh-terminal</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/sftp-side-panel-ssh-terminal"/>
