@@ -9,6 +9,38 @@
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
+    <title>מה מגיע ב־MyXterm 0.1.6</title>
+    <id>tag:myxterm.org,2026-12-21:he/news/what-is-coming-in-myxterm-0-1-6</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/he/news/what-is-coming-in-myxterm-0-1-6"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>התוכנית ל־MyXterm 0.1.6: ייבוא מ־MobaXterm עם סיסמאות, מוניטור שרת, קודים חד־פעמיים, תור העברות, תצוגה מקדימה של קבצים ועוד. הכול בתכנון.</summary>
+    <content type="html">&lt;p&gt;זו התוכנית ל־MyXterm 0.1.6, הגרסה שאחרי 0.1.5. &lt;strong&gt;כל מה שלהלן מתוכנן, ושום דבר מזה עדיין לא גמור.&lt;/strong&gt; הסדר עשוי להשתנות, ופריטים קטנים יותר עשויים לעבור ל־0.1.7.&lt;/p&gt;
+&lt;h2 id=&quot;כבר-מוזג-ל-0-1-6&quot;&gt;כבר מוזג ל־0.1.6&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;עותקים ניידים של Windows יכולים שוב לעדכן את עצמם (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;). מנגנון העדכון באפליקציה תוקן.&lt;/li&gt;
+&lt;li&gt;האתר מגיש כעת עותק חתום של נתוני העדכון, כך שבדיקת עדכונים ממשיכה לעבוד גם כש־GitHub איטי או חסום.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;מתוכנן-ל-0-1-6&quot;&gt;מתוכנן ל־0.1.6&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;ייבוא מ־MobaXterm עם סיסמאות שמורות ונתיבי מפתחות.&lt;/strong&gt; בהסכמה בלבד. מקלידים את הסיסמה הראשית של MobaXterm, הסיסמאות עוברות ישירות ל־keychain של מערכת ההפעלה, ושום דבר מפוענח לא נכתב לדיסק.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;מוניטור שרת&lt;/strong&gt; ל־session של SSH: מעבד, זיכרון, דיסק, רשת והתהליכים הכבדים ביותר. לקריאה בלבד; הוא דוגם רק כשהחלונית פתוחה.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;קודים חד־פעמיים (TOTP ו־HOTP)&lt;/strong&gt; השמורים ב־keychain של מערכת ההפעלה, עם ייבוא באמצעות QR. הקוד מוזן רק ל־host שאליו הוא קשור.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;תור העברות&lt;/strong&gt; עם השהיה, המשך וניסיון חוזר.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;תצוגה מקדימה של קבצים מרוחקים&lt;/strong&gt; בלי להוריד אותם: טקסט, JSON, CSV ותמונות.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;חותמות זמן&lt;/strong&gt; לצד שורות הטרמינל; לחיצה על כתובת IP או על host:port פותחת session.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;תמונת רקע ושקיפות&lt;/strong&gt; לטרמינל. כבוי כברירת מחדל. פס הזהות של ה־host וסימוני PROD נשארים תמיד אטומים.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;ייבוא מ־Xshell ומ־WindTerm.&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;ייצוא מוצפן של כל ההגדרות&lt;/strong&gt; לקובץ אחד. סיסמאות לא נכללות אלא אם מסמנים &quot;כלול סודות&quot;; עם הסימון הן נמצאות בתוך הקובץ המוצפן.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;סרגל הצד Sessions:&lt;/strong&gt; גרירה לשינוי הרוחב (הרוחב נשמר), סדר תיקיות ידני וכותרות מקטעים משלכם (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/448&quot;&gt;#448&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;גרסאות Windows ל־ARM64&lt;/strong&gt; וגרסת Linux למערכות ישנות יותר (glibc 2.31, Ubuntu 20.04).&lt;/li&gt;
+&lt;li&gt;תיקוני VNC ל־TurboVNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/445&quot;&gt;#445&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/422&quot;&gt;#422&lt;/a&gt;) ותיקונים קטנים יותר שדווחו ב־GitHub.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id=&quot;בהמשך-ב-0-1-7&quot;&gt;בהמשך, ב־0.1.7&lt;/h2&gt;
+&lt;p&gt;חלונית Docker, סנכרון מוצפן ל־WebDAV או ל־S3 שלכם, נעילת אפליקציה, סמל במגש המערכת והערות לכל session.&lt;/p&gt;
+&lt;p&gt;ב&lt;a href=&quot;https://myxterm.org/he/roadmap#planned-0-1-6&quot;&gt;מפת הדרכים&lt;/a&gt; יש את אותה רשימה. חסר לכם משהו, או מצאתם באג? פתחו דיון ב־&lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; או &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;פתחו issue&lt;/a&gt;. בדרך כלל אנחנו מתקנים בתוך שעות, לכל היותר תוך כמה ימים.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>Files ו־Commander הדו־חלונית</title>
     <id>tag:myxterm.org,2026-12-21:he/news/files-and-commander</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/he/news/files-and-commander"/>

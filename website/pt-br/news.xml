@@ -9,6 +9,38 @@
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
+    <title>O que vem no MyXterm 0.1.6</title>
+    <id>tag:myxterm.org,2026-12-21:pt-br/news/what-is-coming-in-myxterm-0-1-6</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/pt-br/news/what-is-coming-in-myxterm-0-1-6"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>Plano do MyXterm 0.1.6: importação do MobaXterm com senhas, monitor de servidor, códigos de uso único, fila de transferências e mais. Tudo está planejado.</summary>
+    <content type="html">&lt;p&gt;Este é o plano do MyXterm 0.1.6, a versão depois da 0.1.5. &lt;strong&gt;Tudo abaixo está planejado, nada está pronto.&lt;/strong&gt; A ordem pode mudar, e itens menores podem ficar para a 0.1.7.&lt;/p&gt;
+&lt;h2 id=&quot;já-incorporado-para-a-0-1-6&quot;&gt;Já incorporado para a 0.1.6&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;As cópias portáteis do Windows voltam a poder se atualizar sozinhas (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;). O atualizador do aplicativo foi corrigido.&lt;/li&gt;
+&lt;li&gt;O site agora serve uma cópia assinada dos metadados de atualização, então a verificação de atualizações continua funcionando quando o GitHub está lento ou bloqueado.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;planejado-para-a-0-1-6&quot;&gt;Planejado para a 0.1.6&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Importação do MobaXterm com senhas salvas e caminhos de chaves.&lt;/strong&gt; É opcional. Você digita a senha mestra do MobaXterm, as senhas vão direto para o chaveiro do sistema e nada descriptografado é gravado no disco.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Monitor de servidor&lt;/strong&gt; para uma sessão SSH: CPU, memória, disco, rede e principais processos. Somente leitura; só consulta enquanto o painel está aberto.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Códigos de uso único (TOTP e HOTP)&lt;/strong&gt; guardados no chaveiro do sistema, com importação por QR code. O código só é preenchido para o host ao qual está vinculado.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Fila de transferências&lt;/strong&gt; com pausa, retomada e nova tentativa.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Prévia de arquivos remotos&lt;/strong&gt; sem baixar: texto, JSON, CSV e imagens.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Carimbos de data e hora&lt;/strong&gt; ao lado das linhas do terminal; um clique em um IP ou em host:porta abre uma sessão.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Imagem de fundo e translucidez&lt;/strong&gt; para o terminal. Desativadas por padrão. A faixa de identidade do host e as marcas PROD sempre ficam opacas.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Importação do Xshell e do WindTerm.&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Exportação criptografada de todas as configurações&lt;/strong&gt; em um único arquivo. As senhas ficam de fora, a menos que você marque “incluir segredos”; com a marca, elas ficam dentro do arquivo criptografado.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Barra lateral Sessions:&lt;/strong&gt; arrastar para redimensionar (a largura é lembrada), ordem manual das pastas e seus próprios títulos de seção (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/448&quot;&gt;#448&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Builds do Windows para ARM64&lt;/strong&gt; e um build do Linux para sistemas mais antigos (glibc 2.31, Ubuntu 20.04).&lt;/li&gt;
+&lt;li&gt;Correções de VNC para o TurboVNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/445&quot;&gt;#445&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/422&quot;&gt;#422&lt;/a&gt;) e correções menores relatadas no GitHub.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id=&quot;mais-tarde-na-0-1-7&quot;&gt;Mais tarde, na 0.1.7&lt;/h2&gt;
+&lt;p&gt;Painel do Docker, sincronização criptografada com o seu próprio WebDAV ou S3, bloqueio do aplicativo, ícone na bandeja e notas por sessão.&lt;/p&gt;
+&lt;p&gt;O &lt;a href=&quot;https://myxterm.org/pt-br/roadmap#planned-0-1-6&quot;&gt;roteiro&lt;/a&gt; tem a mesma lista. Sentiu falta de algo ou achou um bug? Abra uma discussão no &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; ou &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;abra uma issue&lt;/a&gt;. Costumamos corrigir em horas, no máximo em alguns dias.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>O painel Files e o Commander de dois painéis</title>
     <id>tag:myxterm.org,2026-12-21:pt-br/news/files-and-commander</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/pt-br/news/files-and-commander"/>

@@ -4911,6 +4911,11 @@ pages = ["roadmap"]
 src = '''<a href="#rc">Found in release-candidate testing</a>'''
 tgt = '''<a href="#rc">Encontrado nos testes do release candidate</a>'''
 
+[segments.a39dafdb4019]
+pages = ["roadmap"]
+src = '''<a href="#planned-0-1-6">Planned for 0.1.6</a>'''
+tgt = '''<a href="#planned-0-1-6">Planejado para a 0.1.6</a>'''
+
 [segments.80d034ad3b87]
 pages = ["roadmap"]
 src = '''<a href="#when">What's next and when</a>'''
@@ -5752,6 +5757,96 @@ pages = ["roadmap"]
 fact = true
 src = '''After 47 tabs, a new local shell failed with <q>Too many open files</q>: fixed in <a href="https://github.com/adramelech/MyXterm/pull/129">#129</a>, in RC4'''
 tgt = '''Depois de 47 abas, um novo shell local falhava com <q>Too many open files</q>: corrigido no <a href="https://github.com/adramelech/MyXterm/pull/129">#129</a>, no RC4'''
+
+[segments.d8e7bac18b1b]
+pages = ["roadmap"]
+fact = true
+src = "Planned for 0.1.6"
+tgt = "Planejado para a 0.1.6"
+
+[segments.e2b025980fac]
+pages = ["roadmap"]
+fact = true
+src = '''This is the plan after 0.1.5. Everything here is planned, none of it is done. The order may change, and smaller items may slip to 0.1.7. Already merged for 0.1.6: Windows portable copies can update themselves again (<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>), and the website serves a signed copy of the update metadata, so update checks still work when GitHub is slow or blocked.'''
+tgt = '''Este é o plano depois da 0.1.5. Tudo aqui está planejado, nada está pronto. A ordem pode mudar, e itens menores podem ficar para a 0.1.7. Já incorporado para a 0.1.6: as cópias portáteis do Windows voltam a poder se atualizar sozinhas (<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>), e o site serve uma cópia assinada dos metadados de atualização, então a verificação de atualizações continua funcionando quando o GitHub está lento ou bloqueado.'''
+
+[segments.53f0c44dfbd6]
+pages = ["roadmap"]
+fact = true
+src = "<strong>MobaXterm import with saved passwords and key paths.</strong> Opt-in. You type your MobaXterm master password, the passwords go straight into the OS keychain, and nothing decrypted is written to disk."
+tgt = "<strong>Importação do MobaXterm com senhas salvas e caminhos de chaves.</strong> É opcional. Você digita a senha mestra do MobaXterm, as senhas vão direto para o chaveiro do sistema e nada descriptografado é gravado no disco."
+
+[segments.d5dabf99847c]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Server monitor</strong> for an SSH session: CPU, memory, disk, network and top processes. Read-only; it only polls while the panel is open."
+tgt = "<strong>Monitor de servidor</strong> para uma sessão SSH: CPU, memória, disco, rede e principais processos. Somente leitura; só consulta enquanto o painel está aberto."
+
+[segments.752939984f37]
+pages = ["roadmap"]
+fact = true
+src = "<strong>One-time codes (TOTP and HOTP)</strong> stored in the OS keychain, with QR import. A code is filled in only for the host it is bound to."
+tgt = "<strong>Códigos de uso único (TOTP e HOTP)</strong> guardados no chaveiro do sistema, com importação por QR code. O código só é preenchido para o host ao qual está vinculado."
+
+[segments.4207aa07db28]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Transfer queue</strong> with pause, resume and retry."
+tgt = "<strong>Fila de transferências</strong> com pausa, retomada e nova tentativa."
+
+[segments.78cb97344cbe]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Preview remote files</strong> without downloading them: text, JSON, CSV and images."
+tgt = "<strong>Prévia de arquivos remotos</strong> sem baixar: texto, JSON, CSV e imagens."
+
+[segments.5aac00843d2c]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Timestamps</strong> next to terminal lines, and a click on an IP address or host:port opens a session."
+tgt = "<strong>Carimbos de data e hora</strong> ao lado das linhas do terminal; um clique em um IP ou em host:porta abre uma sessão."
+
+[segments.fd919a1cf3cd]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Background image and translucency</strong> for the terminal. Off by default. The host identity strip and the PROD marks always stay opaque."
+tgt = "<strong>Imagem de fundo e translucidez</strong> para o terminal. Desativadas por padrão. A faixa de identidade do host e as marcas PROD sempre ficam opacas."
+
+[segments.e83b2a4caaaa]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Import from Xshell and WindTerm.</strong>"
+tgt = "<strong>Importação do Xshell e do WindTerm.</strong>"
+
+[segments.460edca62d95]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Encrypted export of all settings</strong> to one file. Passwords are left out unless you tick “include secrets”; with the tick, they are inside the encrypted file."
+tgt = "<strong>Exportação criptografada de todas as configurações</strong> em um único arquivo. As senhas ficam de fora, a menos que você marque “incluir segredos”; com a marca, elas ficam dentro do arquivo criptografado."
+
+[segments.a61e674f1451]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Session sidebar:</strong> drag to resize (the width is remembered), manual folder order, and your own section headings (<a href="https://github.com/adramelech/MyXterm/issues/448">#448</a>).'''
+tgt = '''<strong>Barra lateral Sessions:</strong> arrastar para redimensionar (a largura é lembrada), ordem manual das pastas e seus próprios títulos de seção (<a href="https://github.com/adramelech/MyXterm/issues/448">#448</a>).'''
+
+[segments.8f9af91dcb97]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Windows on ARM64 builds</strong>, and a Linux build for older systems (glibc 2.31, Ubuntu 20.04)."
+tgt = "<strong>Builds do Windows para ARM64</strong> e um build do Linux para sistemas mais antigos (glibc 2.31, Ubuntu 20.04)."
+
+[segments.b5f42e11e34a]
+pages = ["roadmap"]
+fact = true
+src = '''VNC fixes for TurboVNC (<a href="https://github.com/adramelech/MyXterm/issues/445">#445</a>, <a href="https://github.com/adramelech/MyXterm/issues/422">#422</a>) and smaller fixes reported on GitHub.'''
+tgt = '''Correções de VNC para o TurboVNC (<a href="https://github.com/adramelech/MyXterm/issues/445">#445</a>, <a href="https://github.com/adramelech/MyXterm/issues/422">#422</a>) e correções menores relatadas no GitHub.'''
+
+[segments.47856b3413d5]
+pages = ["roadmap"]
+fact = true
+src = '''Later, in 0.1.7: Docker panel, encrypted sync to your own WebDAV or S3, app lock, tray icon and per-session notes. To ask for something or report a bug, start a <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussion</a> or <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a>.'''
+tgt = '''Mais tarde, na 0.1.7: painel do Docker, sincronização criptografada com o seu próprio WebDAV ou S3, bloqueio do aplicativo, ícone na bandeja e notas por sessão. Para pedir algo ou relatar um bug, abra uma discussão no <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> ou <a href="https://github.com/adramelech/MyXterm/issues">abra uma issue</a>.'''
 
 [segments.993f6b4b3b96]
 pages = ["roadmap"]
