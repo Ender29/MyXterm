@@ -5,9 +5,35 @@
   <id>tag:myxterm.org,2026:news-de</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/de/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/de/news"/>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-21T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Files und der zweispaltige Commander</title>
+    <id>tag:myxterm.org,2026-12-21:de/news/files-and-commander</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/de/news/files-and-commander"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>SFTP über die eigene Verbindung des Terminals, Übertragungen, die geprüft werden, bevor sie als fertig gelten, und ein Commander mit Total-Commander-Tasten.</summary>
+    <content type="html">&lt;p&gt;Wenn Sie in MyXterm einen SSH-Tab öffnen, arbeitet das Files-Dock daneben über dieselbe Verbindung: keine zweite Anmeldung und keine zweite Host-Key-Frage. Dieser Beitrag zeigt, wie das funktioniert und was „fertig“ bei einer Übertragung bedeutet.&lt;/p&gt;
+&lt;h2 id=&quot;files-über-die-verbindung-des-tabs&quot;&gt;Files über die Verbindung des Tabs&lt;/h2&gt;
+&lt;p&gt;Die erste Version kam am 27. November 2026 und nutzte den Control-Socket des System-OpenSSH (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/6001002&quot;&gt;6001002&lt;/a&gt;). Am 28. November kam die eingebaute SSH-Engine hinzu, bei der SFTP als neuer Kanal auf der Verbindung des Tabs geöffnet wird (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/588d0bf&quot;&gt;588d0bf&lt;/a&gt;). Fällt dieser Kanal aus, meldet das nur Files und bietet Reconnect an. Das Terminal arbeitet weiter.&lt;/p&gt;
+&lt;p&gt;Files öffnet sich jetzt auch von selbst. Sobald die Shell eines SSH-Tabs läuft, versucht MyXterm im Hintergrund SFTP. Auf einem Linux- oder Unix-Server öffnet sich das Dock in Ihrem Home-Verzeichnis. Auf einem Switch, Router oder einer Firewall ohne SFTP bleibt es geschlossen, ohne Fehlermeldung. Öffnen Sie es dort von Hand, sagt es „This device has no SFTP“. View &amp;gt; „Open Files automatically“ schaltet das ab.&lt;/p&gt;
+&lt;p&gt;Das Dock ist an einen ausdrücklich angegebenen Host und eine Identität gebunden. Es errät nie aus dem Prompt-Text, wo Sie sich befinden.&lt;/p&gt;
+&lt;h2 id=&quot;was-eine-abgeschlossene-übertragung-bedeutet&quot;&gt;Was eine abgeschlossene Übertragung bedeutet&lt;/h2&gt;
+&lt;p&gt;Eine Übertragung wird erst als abgeschlossen gemeldet, nachdem sie geprüft wurde (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/b58a6f4&quot;&gt;b58a6f4&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f7290fc&quot;&gt;f7290fc&lt;/a&gt;):&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Die Daten gehen in eine neue, zufällig benannte, versteckte temporäre Datei neben dem Ziel. In eine vorhandene Datei wird nie geschrieben.&lt;/li&gt;
+&lt;li&gt;Größe und Änderungszeit werden geprüft. Die SHA-256-Prüfung ist standardmäßig aktiv: Sie führt &lt;code&gt;sha256sum&lt;/code&gt; oder &lt;code&gt;shasum&lt;/code&gt; über dieselbe Verbindung aus, mit dem Pfad auf stdin und nie in der Befehlszeile.&lt;/li&gt;
+&lt;li&gt;Erst dann wird die Datei an ihren Platz verschoben. Ein neuer Name kann keine Datei überschreiben, die inzwischen aufgetaucht ist, und ein Ersatz behält die Rechte der alten Datei.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Existiert das Ziel bereits, nennt eine Karte Host und vollständigen Pfad mit Größe und Datum beider Seiten. Sie bietet Skip, Rename, Newer only und Overwrite an, mit „apply to all“ für den ganzen Stapel (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/101c56d&quot;&gt;101c56d&lt;/a&gt;). Ordner werden mit ihrem gesamten Inhalt kopiert, Links werden nie verfolgt, und der Durchlauf stoppt bei 100.000 Einträgen oder 64 Ebenen und sagt das auch (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/170bbf8&quot;&gt;170bbf8&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;der-commander&quot;&gt;Der Commander&lt;/h2&gt;
+&lt;p&gt;Am 28. November kam Tools &amp;gt; „Open in Commander“ hinzu (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f6e63d2&quot;&gt;f6e63d2&lt;/a&gt;). Es öffnet einen Tab mit diesem Computer links und dem Server rechts, über die bestehende Verbindung des SSH-Tabs. Die Tasten sind die von Total Commander: Tab wechselt das Panel, F5 kopiert, F6 verschiebt, F7 legt einen Ordner an, F8 löscht und F2 benennt um. Dateien lassen sich auch zwischen den Panels ziehen.&lt;/p&gt;
+&lt;p&gt;Jedes Kopieren, Verschieben und Löschen zeigt eine Karte, die beide Seiten nennt, und in der Produktion braucht es einen zweiten Druck. Beim Verschieben wird jedes Original erst entfernt, nachdem seine Kopie verifiziert wurde. Lokales Löschen landet unter macOS 15 und neuer im Papierkorb, unter Linux, wenn &lt;code&gt;gio&lt;/code&gt; installiert ist. Anderswo sagt die Karte, dass das Löschen endgültig ist. Files und der Commander teilen sich eine Übertragungswarteschlange, und jeder übernimmt die Umgebung aus seinem eigenen Bereich (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/01089ff&quot;&gt;01089ff&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;grenzen&quot;&gt;Grenzen&lt;/h2&gt;
+&lt;p&gt;Stand 28. November 2026 braucht SFTP unter Windows die eingebaute Engine, und den Commander hat unter Windows und Linux noch niemand mit eigenen Augen geprüft. Die Übertragungsfunktionen sind als teilweise umgesetzt markiert (SFTP-001, SFTP-005 und XFER-002 in &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt;).&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.5: Tabs in eigenen Fenstern, automatischer Reconnect, Tunnel und Dateien</title>
     <id>tag:myxterm.org,2026-12-20:de/news/myxterm-0-1-5</id>

@@ -151,6 +151,7 @@ TEMPLATES = {
     "articles/mobaxterm-professional-license-key": ("articles/mobaxterm-professional-license-key", "articles/mobaxterm-professional-license-key.html"),
     "articles/securecrt-free-license": ("articles/securecrt-free-license", "articles/securecrt-free-license.html"),
     "articles/store-ssh-passwords-os-keychain": ("articles/store-ssh-passwords-os-keychain", "articles/store-ssh-passwords-os-keychain.html"),
+    "articles/sftp-side-panel-ssh-terminal": ("articles/sftp-side-panel-ssh-terminal", "articles/sftp-side-panel-ssh-terminal.html"),
     "404": (None, "404.html"),
 }
 # Files a language gets next to its pages, written by news.py (posts, feed): i18n.py renders news.html and news.py
