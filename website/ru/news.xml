@@ -5,9 +5,35 @@
   <id>tag:myxterm.org,2026:news-ru</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/ru/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news"/>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-21T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>Files и двухпанельный Commander</title>
+    <id>tag:myxterm.org,2026-12-21:ru/news/files-and-commander</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news/files-and-commander"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>SFTP по подключению самого терминала, передачи, которые проверяются до того, как считаются завершёнными, и двухпанельный Commander с клавишами Total Commander.</summary>
+    <content type="html">&lt;p&gt;Когда вы открываете в MyXterm вкладку SSH, панель Files рядом с ней работает через то же подключение: без второго входа и без второго вопроса о ключе хоста. В этой заметке — как это устроено и что значит «готово» для передачи файла.&lt;/p&gt;
+&lt;h2 id=&quot;files-по-подключению-своей-вкладки&quot;&gt;Files по подключению своей вкладки&lt;/h2&gt;
+&lt;p&gt;Первая версия появилась 27 ноября 2026 г. и использовала управляющий сокет системного OpenSSH (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/6001002&quot;&gt;6001002&lt;/a&gt;). 28 ноября к ней добавился встроенный SSH-движок, где SFTP открывается новым каналом в подключении вкладки (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/588d0bf&quot;&gt;588d0bf&lt;/a&gt;). Если этот канал отказывает, об этом сообщает только Files и предлагает Reconnect. Терминал продолжает работать.&lt;/p&gt;
+&lt;p&gt;Теперь Files ещё и открывается сам. Как только в SSH-вкладке поднимается оболочка, MyXterm тихо пробует SFTP. На сервере Linux или Unix панель открывается в вашей домашней папке. На коммутаторе, маршрутизаторе или межсетевом экране без SFTP она остаётся закрытой и не показывает ошибку. Если открыть её там вручную, она скажет «This device has no SFTP». Отключается это пунктом View &amp;gt; «Open Files automatically».&lt;/p&gt;
+&lt;p&gt;Панель привязана к явно заданным хосту и учётной записи. Она никогда не угадывает, где вы находитесь, по тексту приглашения.&lt;/p&gt;
+&lt;h2 id=&quot;что-значит-передача-завершена&quot;&gt;Что значит «передача завершена»&lt;/h2&gt;
+&lt;p&gt;Передача считается завершённой только после проверки (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/b58a6f4&quot;&gt;b58a6f4&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f7290fc&quot;&gt;f7290fc&lt;/a&gt;):&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Данные пишутся в новый скрытый временный файл со случайным именем рядом с целевым. В существующий файл никогда не пишется.&lt;/li&gt;
+&lt;li&gt;Проверяются размер и время изменения. Проверка SHA-256 включена по умолчанию: через то же подключение запускается &lt;code&gt;sha256sum&lt;/code&gt; или &lt;code&gt;shasum&lt;/code&gt;, а путь передаётся на stdin и никогда не попадает в командную строку.&lt;/li&gt;
+&lt;li&gt;Только после этого файл встаёт на место. Новое имя не может перезаписать файл, который появился за это время, а замена сохраняет права старого файла.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Если целевой файл уже есть, карточка называет хост и полный путь, показывает размер и дату с обеих сторон и предлагает Skip, Rename, Newer only и Overwrite с вариантом «применить ко всем» для пакета (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/101c56d&quot;&gt;101c56d&lt;/a&gt;). Папки копируются со всем содержимым, ссылки никогда не разыменовываются, а обход останавливается на 100 000 элементах или 64 уровнях вложенности и сообщает об этом (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/170bbf8&quot;&gt;170bbf8&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;commander&quot;&gt;Commander&lt;/h2&gt;
+&lt;p&gt;28 ноября появился пункт Tools &amp;gt; «Open in Commander» (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/f6e63d2&quot;&gt;f6e63d2&lt;/a&gt;). Он открывает вкладку, где слева этот компьютер, а справа сервер, через уже существующее подключение SSH-вкладки. Клавиши — как в Total Commander: Tab переключает панель, F5 копирует, F6 перемещает, F7 создаёт папку, F8 удаляет, F2 переименовывает. Файлы можно и перетаскивать между панелями.&lt;/p&gt;
+&lt;p&gt;Каждое копирование, перемещение и удаление показывает карточку, где названы обе стороны, а на продакшене нужно второе нажатие. При перемещении каждый исходный файл удаляется только после проверки его копии. Локальное удаление отправляет файл в Корзину на macOS 15 и новее, а в Linux — если установлен &lt;code&gt;gio&lt;/code&gt;. В остальных случаях карточка предупреждает, что удаление безвозвратное. У Files и Commander общая очередь передач, и каждый берёт окружение из своей панели (&lt;a href=&quot;https://github.com/adramelech/MyXterm/commit/01089ff&quot;&gt;01089ff&lt;/a&gt;).&lt;/p&gt;
+&lt;h2 id=&quot;ограничения&quot;&gt;Ограничения&lt;/h2&gt;
+&lt;p&gt;На 28 ноября 2026 г. SFTP в Windows требует встроенного движка, а Commander в Windows и Linux ещё никто не проверял глазами. Функции передачи отмечены как реализованные частично (SFTP-001, SFTP-005 и XFER-002 в &lt;a href=&quot;https://github.com/adramelech/MyXterm/blob/main/docs/features.toml&quot;&gt;features.toml&lt;/a&gt;).&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.5: вкладки в отдельных окнах, автопереподключение, туннели и файлы</title>
     <id>tag:myxterm.org,2026-12-20:ru/news/myxterm-0-1-5</id>

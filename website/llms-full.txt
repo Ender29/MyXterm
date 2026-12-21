@@ -6837,6 +6837,82 @@ Read on 16 December 2026. MyXterm statuses are from [features.toml](https://gith
 3. freedesktop.org, Secret Service API: [specifications.freedesktop.org/secret-service-spec](https://specifications.freedesktop.org/secret-service-spec/latest/)
 4. MyXterm: VAULT-001, VAULT-002 and VAULT-101 in [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml), and [ADR-0008](https://github.com/adramelech/MyXterm/blob/main/docs/architecture/adr/ADR-0008-encrypted-vault-file.md)
 
+## An SFTP side panel next to the SSH terminal: how it works, everyday workflows and safe transfers: SFTP next to your SSH terminal: a side panel for files, and how to use it safely
+
+URL: https://myxterm.org/articles/sftp-side-panel-ssh-terminal · Last updated: 2026-12-21
+
+By Pavel Stegnii · Published 2026-12-21 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** An SFTP side panel lists the files of the server your SSH terminal is connected to, over the same connection, so you can download a log, upload a config or edit a file without opening a second program and signing in again. Its one hard rule: it must always show which host and login it is bound to, and never follow you silently to another machine.
+
+Most admins move files with a separate SFTP client or with `scp` typed by hand. Both work, but both mean a second connection: another password or MFA prompt, another jump host to set up, and another chance to pick the wrong server from a list. A panel beside the terminal removes that step. This article explains how such a panel works, the everyday jobs it makes quicker, and what to check before you trust one on production hosts.
+
+### Why a panel beside the terminal
+
+SFTP is not a separate protocol on its own port. It is a subsystem that runs inside an SSH connection [1]. A client that already has an SSH connection open can open one more channel on it and talk SFTP there. That has practical effects:
+
+- **No second sign-in.** The password, key, MFA code or hardware token you used for the terminal also covers the files.
+- **Jump hosts come for free.** If the terminal reached the server through a bastion, the panel goes the same way. Nothing to configure twice (see [SSH jump hosts explained](https://myxterm.org/articles/ssh-jump-host-proxyjump)).
+- **Context stays together.** You read the error in the terminal and fetch the file it names a second later, from the same window.
+
+### The rule: the panel stays on its host
+
+A terminal can change host without the client knowing: you type `ssh db02`, or `sudo -i`, or a login script jumps somewhere else. A file panel that tried to guess the new host from the prompt text could list, or worse write, files on the wrong machine. A good panel therefore:
+
+- is bound to the connection it was opened on and shows that host and login in its header at all times;
+- says so when the terminal has moved on (“terminal is on another host”) instead of following;
+- follows the terminal's working folder only on request, and only when the shell reports a folder on the same host, for example through the OSC 7 escape sequence that many shells can send.
+
+This matters most on production. The same habits that keep commands off the wrong server apply to files; see [how to avoid running a command on the wrong production server](https://myxterm.org/articles/wrong-production-server-ssh).
+
+### Everyday workflows
+
+- **Grab a log or a core dump.** Select the file, or a whole folder, and download it. A good panel lets you choose the target folder for this download instead of always using Downloads.
+- **Push a config.** Upload into the folder you are looking at. If a file of that name exists, the client should ask: overwrite, skip, rename or keep the newer one.
+- **Edit a remote file in your own editor.** The client copies the file to a private local folder, opens it in your editor and uploads it when you save. Before writing, it should check that nobody changed the file on the server in the meantime.
+- **Open a shell in that folder.** From a folder in the panel, open a new terminal on the same host that starts in that folder.
+- **Bulk copies.** For many files, a two-panel view (this computer on one side, the server on the other) is quicker than dragging one file at a time.
+
+### What a safe transfer looks like
+
+A copy that stops halfway must not leave a broken file where a good one used to be. Look for these in any client:
+
+- **Temp file, then rename.** Data goes to a temporary name first; the real file is replaced only when the copy is complete.
+- **A checksum.** The client compares a hash of both sides (for example SHA-256) before it says “done”.
+- **Confirmations that name the host.** A delete or overwrite prompt should show the host, the full path and how many items are affected, not just “Are you sure?”
+
+### Devices without SFTP
+
+Many switches, routers and appliances refuse the SFTP subsystem but still accept SCP for a single file, which is how firmware and configs are often copied. A client that falls back to SCP lets you move that file without browsing, and without losing the terminal when SFTP is refused.
+
+### What MyXterm does
+
+MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for macOS, Linux and Windows. **v0.1.5 is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.**
+
+- **Files panel on the tab's own connection.** No second sign-in; the header names the host and login it is bound to. “Follow terminal folder” is off by default and uses OSC 7 only when the host matches [partial] `SFTP-003`.
+- **Downloads your way.** Select several entries, download whole folders, pick “Download to…” any folder for the tab, or set a download folder (or ask each time) in Settings [partial] `SFTP-107`, [implemented] `SFTP-109`.
+- **Edit in your editor.** F4 copies a file of up to 8 MiB to a private folder and opens it in the editor you chose in Settings. When you save, a card offers Upload and warns if the file changed on the server [partial] `SFTP-006`.
+- **Verified copies.** Each transfer writes a temporary file, checks SHA-256 and only then replaces the target. Existing names ask first: overwrite, skip, rename or newer only [partial] `XFER-002` `XFER-102`.
+- **Production guard.** Delete, chmod and overwrite name the host and full path; on hosts marked PROD, Enter is not the default and a second press is needed.
+- **Commander and Open a terminal here.** A two-panel view of this computer and the server over the same connection, and a new pane that starts in the folder you are looking at [partial] `SFTP-005` `SFTP-105`.
+- **SCP when SFTP is refused.** Single files go over SCP, and the terminal keeps working [partial] `SFTP-002`.
+
+What arrived in each release is in the [release notes](https://myxterm.org/docs/changelog). For folders of hundreds of hosts, see [managing many SSH sessions](https://myxterm.org/docs/guides/manage-many-ssh-sessions); coming from MobaXterm, see the [MobaXterm alternative](https://myxterm.org/mobaxterm-alternative) page.
+
+### What MyXterm doesn't do yet
+
+- **No transfer queue window.** Pause, resume, priorities and a bandwidth limit are planned `XFER-001`.
+- **No sudo browsing and no folder sync.** Both are planned `SFTP-101` `SFTP-103`.
+- **Dragging files out.** On macOS, files dragged from the panel to Finder are downloaded there. On Windows and Linux a drop outside the window offers “Download to…” instead [in progress] `SFTP-108`.
+- **Not tested by hand everywhere.** Most of these have automated tests only; dragging files out was not checked by hand on any system. Try it on a test host before you rely on it.
+
+### Sources
+
+Read on 21 December 2026. MyXterm statuses are from [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) on the same day; “partial” means it works in the app but does not meet its full acceptance criteria yet.
+
+1. OpenBSD manual, sftp(1): [man.openbsd.org/sftp.1](https://man.openbsd.org/sftp.1)
+2. MyXterm: SFTP-002 to SFTP-108, XFER-001, XFER-002 and XFER-102 in [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml); pull requests [#318](https://github.com/adramelech/MyXterm/pull/318), [#400](https://github.com/adramelech/MyXterm/pull/400) and [#420](https://github.com/adramelech/MyXterm/pull/420)
+
 ---
 
 MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm. MobaXterm is a trademark of Mobatek. Apache-2.0. © 2026 Pavel Stegnii and MyXterm contributors.
