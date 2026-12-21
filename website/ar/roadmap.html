@@ -77,7 +77,7 @@
       <p data-i18n="fact" class="lede"><bdi dir="ltr">MyXterm</bdi> عميل <bdi dir="ltr">SSH</bdi> ومدير اتصالات مجاني ومفتوح المصدر لأنظمة <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Linux</bdi> و<bdi dir="ltr">Windows</bdi>. صدر <data class="rel" value="v0.1.5">v0.1.5</data>، أحدث إصدار مستقر، وترد <a href="/ar/docs/changelog#v0.1.0-limitations">قيوده المعروفة</a> في ملاحظات الإصدار. تبيّن هذه الصفحة ما يعمل في الإصدارات الحالية، وما هو قيد المراجعة الآن، وما طلبه أوائل المستخدمين، وما يأتي لاحقًا. مواعيد الخطة تقريبية وقد تتغير، وكل الميزات مجانية.</p>
       <p data-i18n="fact">الحالة بتاريخ <time datetime="2026-12-07">07/12/2026</time>. تأتي الحالة المجاورة لكل بند من <a href="/ar/docs/features">قائمة الميزات</a>؛ و<q>جزئي</q> تعني أن الميزة تعمل لكن لم يكتمل بعد كل ما في مواصفاتها.</p>
 
-      <nav class="faq-index" aria-label="في هذه الصفحة"><h2>في هذه الصفحة</h2><ul><li><a href="#today">ما يعمل اليوم</a></li><li><a href="#done-0-1-3">منجز (في 0.1.3)</a></li><li><a href="#done-0-1-2">منجز (في 0.1.2)</a></li><li><a href="#done-0-1-1">منجز (في 0.1.1)</a></li><li><a href="#done">منجز (في 0.1.0)</a></li><li><a href="#review">قيد المراجعة الآن</a></li><li><a href="#feedback">من ملاحظات المستخدمين</a></li><li><a href="#rc">ما وُجد في اختبار النسخة المرشحة للإصدار</a></li><li><a href="#when">ما التالي ومتى</a></li><li><a href="#next">التالي</a></li><li><a href="#later">لاحقًا (دون مواعيد)</a></li><li><a href="#wont">ما لن نفعله</a></li></ul></nav>
+      <nav class="faq-index" aria-label="في هذه الصفحة"><h2>في هذه الصفحة</h2><ul><li><a href="#today">ما يعمل اليوم</a></li><li><a href="#done-0-1-3">منجز (في 0.1.3)</a></li><li><a href="#done-0-1-2">منجز (في 0.1.2)</a></li><li><a href="#done-0-1-1">منجز (في 0.1.1)</a></li><li><a href="#done">منجز (في 0.1.0)</a></li><li><a href="#review">قيد المراجعة الآن</a></li><li><a href="#feedback">من ملاحظات المستخدمين</a></li><li><a href="#rc">ما وُجد في اختبار النسخة المرشحة للإصدار</a></li><li><a href="#planned-0-1-6">المخطط له في 0.1.6</a></li><li><a href="#when">ما التالي ومتى</a></li><li><a href="#next">التالي</a></li><li><a href="#later">لاحقًا (دون مواعيد)</a></li><li><a href="#wont">ما لن نفعله</a></li></ul></nav>
 
       <section data-i18n="fact" aria-labelledby="today">
         <div class="section-head">
@@ -289,6 +289,26 @@
         </ul>
       </section>
 
+      <section data-i18n="fact" aria-labelledby="planned-0-1-6">
+        <h2 id="planned-0-1-6">المخطط له في 0.1.6</h2>
+        <p>هذه الخطة بعد 0.1.5. كل ما هنا مخطط له ولم يكتمل منه شيء. قد يتغير الترتيب، وقد تنتقل البنود الأصغر إلى 0.1.7. ما دُمج بالفعل في 0.1.6: صار بإمكان النسخ المحمولة من <bdi dir="ltr">Windows</bdi> أن تحدّث نفسها من جديد (<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>)، ويقدّم الموقع نسخة موقّعة من بيانات التحديث الوصفية، فيظل فحص التحديثات يعمل حتى عندما يكون <bdi dir="ltr">GitHub</bdi> بطيئًا أو محجوبًا.</p>
+        <ol>
+          <li><strong>استيراد من <bdi dir="ltr">MobaXterm</bdi> مع كلمات المرور المحفوظة ومسارات المفاتيح.</strong> اختياري. تكتب كلمة المرور الرئيسية لـ <bdi dir="ltr">MobaXterm</bdi>، وتنتقل كلمات المرور مباشرة إلى سلسلة مفاتيح النظام، ولا يُكتب أي شيء مفكوك التشفير على القرص.</li>
+          <li><strong>مراقب الخادم</strong> لجلسة <bdi dir="ltr">SSH</bdi>: المعالج والذاكرة والقرص والشبكة وأكثر العمليات استهلاكًا. للقراءة فقط؛ ولا يستعلم إلا ما دامت اللوحة مفتوحة.</li>
+          <li><strong>رموز لمرة واحدة (<bdi dir="ltr">TOTP</bdi> و<bdi dir="ltr">HOTP</bdi>)</strong> محفوظة في سلسلة مفاتيح النظام، مع الاستيراد برمز <bdi dir="ltr">QR</bdi>. يُدخَل الرمز فقط للمضيف المرتبط به.</li>
+          <li><strong>قائمة انتظار للنقل</strong> مع الإيقاف المؤقت والاستئناف وإعادة المحاولة.</li>
+          <li><strong>معاينة الملفات البعيدة</strong> دون تنزيلها: نص و<bdi dir="ltr">JSON</bdi> و<bdi dir="ltr">CSV</bdi> وصور.</li>
+          <li><strong>طوابع زمنية</strong> بجانب أسطر الطرفية؛ والنقر على عنوان <bdi dir="ltr">IP</bdi> أو <bdi dir="ltr">host:port</bdi> يفتح جلسة.</li>
+          <li><strong>صورة خلفية وشفافية</strong> للطرفية. معطّلة افتراضيًا. يبقى شريط هوية المضيف وعلامات <bdi dir="ltr">PROD</bdi> معتمة دائمًا.</li>
+          <li><strong>الاستيراد من <bdi dir="ltr">Xshell</bdi> و<bdi dir="ltr">WindTerm</bdi>.</strong></li>
+          <li><strong>تصدير مشفّر لكل الإعدادات</strong> إلى ملف واحد. تُستبعد كلمات المرور ما لم تحدّد «تضمين الأسرار»؛ وعند التحديد تكون داخل الملف المشفّر.</li>
+          <li><strong>الشريط الجانبي <bdi dir="ltr">Sessions</bdi>:</strong> السحب لتغيير العرض (يُحفظ العرض)، وترتيب يدوي للمجلدات، وعناوين أقسام من اختيارك (<a href="https://github.com/adramelech/MyXterm/issues/448">#448</a>).</li>
+          <li><strong>إصدارات <bdi dir="ltr">Windows</bdi> لمعمارية <bdi dir="ltr">ARM64</bdi></strong>، وإصدار <bdi dir="ltr">Linux</bdi> للأنظمة الأقدم (<bdi dir="ltr">glibc 2.31</bdi> و<bdi dir="ltr">Ubuntu 20.04</bdi>).</li>
+          <li>إصلاحات <bdi dir="ltr">VNC</bdi> لـ <bdi dir="ltr">TurboVNC</bdi> (<a href="https://github.com/adramelech/MyXterm/issues/445">#445</a> و<a href="https://github.com/adramelech/MyXterm/issues/422">#422</a>) وإصلاحات أصغر أُبلغ عنها على <bdi dir="ltr">GitHub</bdi>.</li>
+        </ol>
+        <p>لاحقًا، في 0.1.7: لوحة <bdi dir="ltr">Docker</bdi>، ومزامنة مشفّرة مع <bdi dir="ltr">WebDAV</bdi> أو <bdi dir="ltr">S3</bdi> الخاص بك، وقفل التطبيق، وأيقونة في شريط النظام، وملاحظات لكل جلسة. لطلب شيء أو للإبلاغ عن خطأ، ابدأ نقاشًا في <a href="https://github.com/adramelech/MyXterm/discussions"><bdi dir="ltr">GitHub Discussions</bdi></a> أو <a href="https://github.com/adramelech/MyXterm/issues">افتح <bdi dir="ltr">issue</bdi></a>.</p>
+      </section>
+
       <section data-i18n="fact" aria-labelledby="when">
         <h2 id="when">ما التالي ومتى</h2>
         <p>كل ما في هذا الجدول مخطط له. التواريخ أهداف وليست وعودًا، وقد تتغير.</p>
@@ -437,7 +457,7 @@
       <p>© <bdi dir="ltr">2026 Pavel Stegnii</bdi> ومساهمو <bdi dir="ltr">MyXterm</bdi> · مرخّص بموجب <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE"><bdi dir="ltr">Apache-2.0</bdi></a> · تطوير <bdi dir="ltr">Pavel Stegnii</bdi>، <a href="mailto:p.s.adramelech@gmail.com"><bdi dir="ltr">p.s.adramelech@gmail.com</bdi></a></p>
       <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
       <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
-      <p class="updated footer-updated" data-content="636c00a3ee3a">آخر تحديث <time datetime="2026-12-20">20/12/2026</time></p>
+      <p class="updated footer-updated" data-content="4c740be20fd2">آخر تحديث <time datetime="2026-12-21">21/12/2026</time></p>
     </div>
   </footer>
 </body>

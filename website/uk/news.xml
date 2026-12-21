@@ -9,6 +9,38 @@
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
+    <title>Що буде в MyXterm 0.1.6</title>
+    <id>tag:myxterm.org,2026-12-21:uk/news/what-is-coming-in-myxterm-0-1-6</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/what-is-coming-in-myxterm-0-1-6"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>План MyXterm 0.1.6: імпорт із MobaXterm разом із паролями, монітор сервера, одноразові коди, черга передавань, перегляд файлів та інше. Усе поки що в планах.</summary>
+    <content type="html">&lt;p&gt;Це план MyXterm 0.1.6, випуску після 0.1.5. &lt;strong&gt;Усе нижче — у планах, а не готове.&lt;/strong&gt; Порядок може змінитися, а дрібніші пункти можуть перейти на 0.1.7.&lt;/p&gt;
+&lt;h2 id=&quot;уже-влито-для-0-1-6&quot;&gt;Уже влито для 0.1.6&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Портативні копії Windows знову можуть оновлюватися самі (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;). Вбудований засіб оновлення виправлено.&lt;/li&gt;
+&lt;li&gt;Сайт тепер віддає підписану копію метаданих оновлень, тому перевірка оновлень працює, навіть коли GitHub повільний або недоступний.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;у-планах-на-0-1-6&quot;&gt;У планах на 0.1.6&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Імпорт із MobaXterm зі збереженими паролями та шляхами до ключів.&lt;/strong&gt; Лише за вашою згодою. Ви вводите головний пароль MobaXterm, паролі одразу потрапляють у сховище ключів ОС, а розшифроване на диск не записується.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Монітор сервера&lt;/strong&gt; для SSH-сесії: процесор, пам’ять, диск, мережа та найвитратніші процеси. Лише читання; опитування триває, лише поки панель відкрита.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Одноразові коди (TOTP і HOTP)&lt;/strong&gt; у сховищі ключів ОС, з імпортом через QR-код. Код підставляється лише для того хоста, до якого він прив’язаний.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Черга передавань&lt;/strong&gt; із паузою, відновленням і повтором.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Перегляд віддалених файлів&lt;/strong&gt; без завантаження: текст, JSON, CSV та зображення.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Мітки часу&lt;/strong&gt; поруч із рядками терміналу; клацання по IP-адресі або host:port відкриває сесію.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Фонове зображення та прозорість&lt;/strong&gt; терміналу. За замовчуванням вимкнено. Смуга ідентифікації хоста й позначки PROD завжди лишаються непрозорими.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Імпорт із Xshell і WindTerm.&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Зашифрований експорт усіх налаштувань&lt;/strong&gt; в один файл. Паролі не входять, доки ви не позначите «додати секрети»; з цією позначкою вони лежать усередині зашифрованого файлу.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Бічна панель сесій:&lt;/strong&gt; зміна ширини перетягуванням (ширина запам’ятовується), ручний порядок тек і власні заголовки розділів (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/448&quot;&gt;#448&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Збірки Windows для ARM64&lt;/strong&gt; і збірка Linux для старіших систем (glibc 2.31, Ubuntu 20.04).&lt;/li&gt;
+&lt;li&gt;Виправлення VNC для TurboVNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/445&quot;&gt;#445&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/422&quot;&gt;#422&lt;/a&gt;) та дрібніші виправлення за повідомленнями з GitHub.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id=&quot;пізніше-у-0-1-7&quot;&gt;Пізніше, у 0.1.7&lt;/h2&gt;
+&lt;p&gt;Панель Docker, зашифрована синхронізація з вашим WebDAV або S3, блокування застосунку, значок у треї та нотатки до сесій.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/uk/roadmap#planned-0-1-6&quot;&gt;Дорожня карта&lt;/a&gt; містить той самий список. Чогось не вистачає або знайшли помилку? Почніть обговорення в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; або &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;створіть задачу (issue)&lt;/a&gt;. Зазвичай ми виправляємо за кілька годин, щонайпізніше за кілька днів.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>Панель Files і двопанельний Commander</title>
     <id>tag:myxterm.org,2026-12-21:uk/news/files-and-commander</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/files-and-commander"/>

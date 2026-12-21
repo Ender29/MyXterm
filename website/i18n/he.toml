@@ -5009,6 +5009,11 @@ pages = ["roadmap"]
 src = '''<a href="#rc">Found in release-candidate testing</a>'''
 tgt = '''<a href="#rc">נמצא בבדיקות release candidate</a>'''
 
+[segments.a39dafdb4019]
+pages = ["roadmap"]
+src = '''<a href="#planned-0-1-6">Planned for 0.1.6</a>'''
+tgt = '''<a href="#planned-0-1-6">מתוכנן ל־0.1.6</a>'''
+
 [segments.80d034ad3b87]
 pages = ["roadmap"]
 src = '''<a href="#when">What's next and when</a>'''
@@ -5850,6 +5855,96 @@ pages = ["roadmap"]
 fact = true
 src = '''After 47 tabs, a new local shell failed with <q>Too many open files</q>: fixed in <a href="https://github.com/adramelech/MyXterm/pull/129">#129</a>, in RC4'''
 tgt = '''אחרי 47 לשוניות, shell מקומי חדש נכשל עם <q>Too many open files</q>: תוקן ב־<a href="https://github.com/adramelech/MyXterm/pull/129">#129</a>, ב־RC4'''
+
+[segments.d8e7bac18b1b]
+pages = ["roadmap"]
+fact = true
+src = "Planned for 0.1.6"
+tgt = "מתוכנן ל־0.1.6"
+
+[segments.e2b025980fac]
+pages = ["roadmap"]
+fact = true
+src = '''This is the plan after 0.1.5. Everything here is planned, none of it is done. The order may change, and smaller items may slip to 0.1.7. Already merged for 0.1.6: Windows portable copies can update themselves again (<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>), and the website serves a signed copy of the update metadata, so update checks still work when GitHub is slow or blocked.'''
+tgt = '''זו התוכנית אחרי 0.1.5. כל מה שכאן מתוכנן, ושום דבר מזה עדיין לא גמור. הסדר עשוי להשתנות, ופריטים קטנים יותר עשויים לעבור ל־0.1.7. כבר מוזג ל־0.1.6: עותקים ניידים של Windows יכולים שוב לעדכן את עצמם (<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>), והאתר מגיש עותק חתום של נתוני העדכון, כך שבדיקת עדכונים ממשיכה לעבוד גם כש־GitHub איטי או חסום.'''
+
+[segments.53f0c44dfbd6]
+pages = ["roadmap"]
+fact = true
+src = "<strong>MobaXterm import with saved passwords and key paths.</strong> Opt-in. You type your MobaXterm master password, the passwords go straight into the OS keychain, and nothing decrypted is written to disk."
+tgt = "<strong>ייבוא מ־MobaXterm עם סיסמאות שמורות ונתיבי מפתחות.</strong> בהסכמה בלבד. מקלידים את הסיסמה הראשית של MobaXterm, הסיסמאות עוברות ישירות ל־keychain של מערכת ההפעלה, ושום דבר מפוענח לא נכתב לדיסק."
+
+[segments.d5dabf99847c]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Server monitor</strong> for an SSH session: CPU, memory, disk, network and top processes. Read-only; it only polls while the panel is open."
+tgt = "<strong>מוניטור שרת</strong> ל־session של SSH: מעבד, זיכרון, דיסק, רשת והתהליכים הכבדים ביותר. לקריאה בלבד; הוא דוגם רק כשהחלונית פתוחה."
+
+[segments.752939984f37]
+pages = ["roadmap"]
+fact = true
+src = "<strong>One-time codes (TOTP and HOTP)</strong> stored in the OS keychain, with QR import. A code is filled in only for the host it is bound to."
+tgt = "<strong>קודים חד־פעמיים (TOTP ו־HOTP)</strong> השמורים ב־keychain של מערכת ההפעלה, עם ייבוא באמצעות QR. הקוד מוזן רק ל־host שאליו הוא קשור."
+
+[segments.4207aa07db28]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Transfer queue</strong> with pause, resume and retry."
+tgt = "<strong>תור העברות</strong> עם השהיה, המשך וניסיון חוזר."
+
+[segments.78cb97344cbe]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Preview remote files</strong> without downloading them: text, JSON, CSV and images."
+tgt = "<strong>תצוגה מקדימה של קבצים מרוחקים</strong> בלי להוריד אותם: טקסט, JSON, CSV ותמונות."
+
+[segments.5aac00843d2c]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Timestamps</strong> next to terminal lines, and a click on an IP address or host:port opens a session."
+tgt = "<strong>חותמות זמן</strong> לצד שורות הטרמינל; לחיצה על כתובת IP או על host:port פותחת session."
+
+[segments.fd919a1cf3cd]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Background image and translucency</strong> for the terminal. Off by default. The host identity strip and the PROD marks always stay opaque."
+tgt = "<strong>תמונת רקע ושקיפות</strong> לטרמינל. כבוי כברירת מחדל. פס הזהות של ה־host וסימוני PROD נשארים תמיד אטומים."
+
+[segments.e83b2a4caaaa]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Import from Xshell and WindTerm.</strong>"
+tgt = "<strong>ייבוא מ־Xshell ומ־WindTerm.</strong>"
+
+[segments.460edca62d95]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Encrypted export of all settings</strong> to one file. Passwords are left out unless you tick “include secrets”; with the tick, they are inside the encrypted file."
+tgt = '''<strong>ייצוא מוצפן של כל ההגדרות</strong> לקובץ אחד. סיסמאות לא נכללות אלא אם מסמנים "כלול סודות"; עם הסימון הן נמצאות בתוך הקובץ המוצפן.'''
+
+[segments.a61e674f1451]
+pages = ["roadmap"]
+fact = true
+src = '''<strong>Session sidebar:</strong> drag to resize (the width is remembered), manual folder order, and your own section headings (<a href="https://github.com/adramelech/MyXterm/issues/448">#448</a>).'''
+tgt = '''<strong>סרגל הצד Sessions:</strong> גרירה לשינוי הרוחב (הרוחב נשמר), סדר תיקיות ידני וכותרות מקטעים משלכם (<a href="https://github.com/adramelech/MyXterm/issues/448">#448</a>).'''
+
+[segments.8f9af91dcb97]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Windows on ARM64 builds</strong>, and a Linux build for older systems (glibc 2.31, Ubuntu 20.04)."
+tgt = "<strong>גרסאות Windows ל־ARM64</strong> וגרסת Linux למערכות ישנות יותר (glibc 2.31, Ubuntu 20.04)."
+
+[segments.b5f42e11e34a]
+pages = ["roadmap"]
+fact = true
+src = '''VNC fixes for TurboVNC (<a href="https://github.com/adramelech/MyXterm/issues/445">#445</a>, <a href="https://github.com/adramelech/MyXterm/issues/422">#422</a>) and smaller fixes reported on GitHub.'''
+tgt = '''תיקוני VNC ל־TurboVNC (<a href="https://github.com/adramelech/MyXterm/issues/445">#445</a>, <a href="https://github.com/adramelech/MyXterm/issues/422">#422</a>) ותיקונים קטנים יותר שדווחו ב־GitHub.'''
+
+[segments.47856b3413d5]
+pages = ["roadmap"]
+fact = true
+src = '''Later, in 0.1.7: Docker panel, encrypted sync to your own WebDAV or S3, app lock, tray icon and per-session notes. To ask for something or report a bug, start a <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussion</a> or <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a>.'''
+tgt = '''בהמשך, ב־0.1.7: חלונית Docker, סנכרון מוצפן ל־WebDAV או ל־S3 שלכם, נעילת אפליקציה, סמל במגש המערכת והערות לכל session. כדי לבקש משהו או לדווח על באג, פתחו דיון ב־<a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> או <a href="https://github.com/adramelech/MyXterm/issues">פתחו issue</a>.'''
 
 [segments.993f6b4b3b96]
 pages = ["roadmap"]

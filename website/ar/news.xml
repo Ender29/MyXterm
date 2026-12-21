@@ -9,6 +9,38 @@
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
+    <title>ما الذي يأتي في MyXterm 0.1.6</title>
+    <id>tag:myxterm.org,2026-12-21:ar/news/what-is-coming-in-myxterm-0-1-6</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news/what-is-coming-in-myxterm-0-1-6"/>
+    <published>2026-12-21T00:00:00Z</published>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>خطة MyXterm 0.1.6: استيراد من MobaXterm مع كلمات المرور، ومراقب للخادم، ورموز لمرة واحدة، وقائمة انتظار للنقل، ومعاينة الملفات وغيرها. كل ذلك قيد التخطيط.</summary>
+    <content type="html">&lt;p&gt;هذه خطة MyXterm 0.1.6، الإصدار الذي يلي 0.1.5. &lt;strong&gt;كل ما يلي مخطط له ولم يكتمل منه شيء.&lt;/strong&gt; قد يتغير الترتيب، وقد تنتقل البنود الأصغر إلى 0.1.7.&lt;/p&gt;
+&lt;h2 id=&quot;ما-د-مج-بالفعل-في-0-1-6&quot;&gt;ما دُمج بالفعل في 0.1.6&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;صار بإمكان النسخ المحمولة من Windows أن تحدّث نفسها من جديد (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;). وقد أُصلح المحدّث المدمج في التطبيق.&lt;/li&gt;
+&lt;li&gt;يقدّم الموقع الآن نسخة موقّعة من بيانات التحديث الوصفية، فيظل فحص التحديثات يعمل حتى عندما يكون GitHub بطيئًا أو محجوبًا.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;المخطط-له-في-0-1-6&quot;&gt;المخطط له في 0.1.6&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;استيراد من MobaXterm مع كلمات المرور المحفوظة ومسارات المفاتيح.&lt;/strong&gt; اختياري. تكتب كلمة المرور الرئيسية لـ MobaXterm، وتنتقل كلمات المرور مباشرة إلى سلسلة مفاتيح النظام، ولا يُكتب أي شيء مفكوك التشفير على القرص.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;مراقب الخادم&lt;/strong&gt; لجلسة SSH: المعالج والذاكرة والقرص والشبكة وأكثر العمليات استهلاكًا. للقراءة فقط؛ ولا يستعلم إلا ما دامت اللوحة مفتوحة.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;رموز لمرة واحدة (TOTP وHOTP)&lt;/strong&gt; محفوظة في سلسلة مفاتيح النظام، مع الاستيراد برمز QR. يُدخَل الرمز فقط للمضيف المرتبط به.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;قائمة انتظار للنقل&lt;/strong&gt; مع الإيقاف المؤقت والاستئناف وإعادة المحاولة.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;معاينة الملفات البعيدة&lt;/strong&gt; دون تنزيلها: نص وJSON وCSV وصور.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;طوابع زمنية&lt;/strong&gt; بجانب أسطر الطرفية؛ والنقر على عنوان IP أو host:port يفتح جلسة.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;صورة خلفية وشفافية&lt;/strong&gt; للطرفية. معطّلة افتراضيًا. يبقى شريط هوية المضيف وعلامات PROD معتمة دائمًا.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;الاستيراد من Xshell وWindTerm.&lt;/strong&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;تصدير مشفّر لكل الإعدادات&lt;/strong&gt; إلى ملف واحد. تُستبعد كلمات المرور ما لم تحدّد «تضمين الأسرار»؛ وعند التحديد تكون داخل الملف المشفّر.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;الشريط الجانبي Sessions:&lt;/strong&gt; السحب لتغيير العرض (يُحفظ العرض)، وترتيب يدوي للمجلدات، وعناوين أقسام من اختيارك (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/448&quot;&gt;#448&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;إصدارات Windows لمعمارية ARM64&lt;/strong&gt;، وإصدار Linux للأنظمة الأقدم (glibc 2.31 وUbuntu 20.04).&lt;/li&gt;
+&lt;li&gt;إصلاحات VNC لـ TurboVNC (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/445&quot;&gt;#445&lt;/a&gt; و&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/422&quot;&gt;#422&lt;/a&gt;) وإصلاحات أصغر أُبلغ عنها على GitHub.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id=&quot;لاحق-ا-في-0-1-7&quot;&gt;لاحقًا، في 0.1.7&lt;/h2&gt;
+&lt;p&gt;لوحة Docker، ومزامنة مشفّرة مع WebDAV أو S3 الخاص بك، وقفل التطبيق، وأيقونة في شريط النظام، وملاحظات لكل جلسة.&lt;/p&gt;
+&lt;p&gt;في &lt;a href=&quot;https://myxterm.org/ar/roadmap#planned-0-1-6&quot;&gt;خارطة الطريق&lt;/a&gt; القائمة نفسها. هل ينقصك شيء أو وجدت خطأً؟ ابدأ نقاشًا في &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; أو &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;افتح issue&lt;/a&gt;. نصلح عادةً خلال ساعات، وعلى الأكثر خلال بضعة أيام.&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>Files وCommander ثنائي اللوحتين</title>
     <id>tag:myxterm.org,2026-12-21:ar/news/files-and-commander</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news/files-and-commander"/>
