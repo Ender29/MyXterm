@@ -6890,7 +6890,7 @@ Many switches, routers and appliances refuse the SFTP subsystem but still accept
 MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for macOS, Linux and Windows. **v0.1.5 is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.**
 
 - **Files panel on the tab's own connection.** No second sign-in; the header names the host and login it is bound to. “Follow terminal folder” is off by default and uses OSC 7 only when the host matches [partial] `SFTP-003`.
-- **Downloads your way.** Select several entries, download whole folders, pick “Download to…” any folder for the tab, or set a download folder (or ask each time) in Settings [partial] `SFTP-107` `SFTP-109`.
+- **Downloads your way.** Select several entries, download whole folders, pick “Download to…” any folder for the tab, or set a download folder (or ask each time) in Settings [partial] `SFTP-107`, [implemented] `SFTP-109`.
 - **Edit in your editor.** F4 copies a file of up to 8 MiB to a private folder and opens it in the editor you chose in Settings. When you save, a card offers Upload and warns if the file changed on the server [partial] `SFTP-006`.
 - **Verified copies.** Each transfer writes a temporary file, checks SHA-256 and only then replaces the target. Existing names ask first: overwrite, skip, rename or newer only [partial] `XFER-002` `XFER-102`.
 - **Production guard.** Delete, chmod and overwrite name the host and full path; on hosts marked PROD, Enter is not the default and a second press is needed.

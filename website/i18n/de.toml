@@ -36558,11 +36558,11 @@ fact = true
 src = '''<strong>Files panel on the tab's own connection.</strong> No second sign-in; the header names the host and login it is bound to. <q>Follow terminal folder</q> is off by default and uses OSC 7 only when the host matches <span class="st st-partial">partial</span> <span class="id">SFTP-003</span>.'''
 tgt = '''<strong>Dateien-Panel auf der eigenen Verbindung des Tabs.</strong> Keine zweite Anmeldung; die Kopfzeile nennt den Host und das Login, an die es gebunden ist. <q>Terminalordner folgen</q> ist standardmäßig aus und nutzt OSC 7 nur, wenn der Host übereinstimmt <span class="st st-partial">teilweise</span> <span class="id">SFTP-003</span>.'''
 
-[segments.cb481b27cb88]
+[segments.f738668bf6f3]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
 fact = true
-src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
-tgt = '''<strong>Downloads nach Ihren Wünschen.</strong> Mehrere Einträge auswählen, ganze Ordner herunterladen, mit <q>Herunterladen nach…</q> einen beliebigen Ordner für den Tab wählen oder in den Einstellungen einen Download-Ordner festlegen (oder jedes Mal fragen lassen) <span class="st st-partial">teilweise</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
+src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">implemented</span> <span class="id">SFTP-109</span>.'''
+tgt = '''<strong>Downloads nach Ihren Wünschen.</strong> Mehrere Einträge auswählen, ganze Ordner herunterladen, mit <q>Herunterladen nach…</q> einen beliebigen Ordner für den Tab wählen oder in den Einstellungen einen Download-Ordner festlegen (oder jedes Mal fragen lassen) <span class="st st-partial">teilweise</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">umgesetzt</span> <span class="id">SFTP-109</span>.'''
 
 [segments.ae9f0eb1db86]
 pages = ["articles/sftp-side-panel-ssh-terminal"]

@@ -36556,11 +36556,11 @@ fact = true
 src = '''<strong>Files panel on the tab's own connection.</strong> No second sign-in; the header names the host and login it is bound to. <q>Follow terminal folder</q> is off by default and uses OSC 7 only when the host matches <span class="st st-partial">partial</span> <span class="id">SFTP-003</span>.'''
 tgt = '''<strong>Painel Arquivos na própria conexão da aba.</strong> Sem segundo login; o cabeçalho mostra o host e o usuário a que ele está vinculado. <q>Acompanhar a pasta do terminal</q> vem desligado e só usa OSC 7 quando o host confere <span class="st st-partial">parcial</span> <span class="id">SFTP-003</span>.'''
 
-[segments.cb481b27cb88]
+[segments.f738668bf6f3]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
 fact = true
-src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
-tgt = '''<strong>Downloads do seu jeito.</strong> Selecione vários itens, baixe pastas inteiras, escolha com <q>Baixar para…</q> qualquer pasta para a aba, ou defina uma pasta de download (ou perguntar a cada vez) nas Configurações <span class="st st-partial">parcial</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
+src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">implemented</span> <span class="id">SFTP-109</span>.'''
+tgt = '''<strong>Downloads do seu jeito.</strong> Selecione vários itens, baixe pastas inteiras, escolha com <q>Baixar para…</q> qualquer pasta para a aba, ou defina uma pasta de download (ou perguntar a cada vez) nas Configurações <span class="st st-partial">parcial</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">implementado</span> <span class="id">SFTP-109</span>.'''
 
 [segments.ae9f0eb1db86]
 pages = ["articles/sftp-side-panel-ssh-terminal"]

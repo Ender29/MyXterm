@@ -36556,11 +36556,11 @@ fact = true
 src = '''<strong>Files panel on the tab's own connection.</strong> No second sign-in; the header names the host and login it is bound to. <q>Follow terminal folder</q> is off by default and uses OSC 7 only when the host matches <span class="st st-partial">partial</span> <span class="id">SFTP-003</span>.'''
 tgt = '''<strong>Panel de archivos sobre la propia conexión de la pestaña.</strong> Sin segundo inicio de sesión; la cabecera indica el host y el usuario a los que está vinculado. <q>Seguir la carpeta del terminal</q> está desactivado por defecto y solo usa OSC 7 cuando el host coincide <span class="st st-partial">parcial</span> <span class="id">SFTP-003</span>.'''
 
-[segments.cb481b27cb88]
+[segments.f738668bf6f3]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
 fact = true
-src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
-tgt = '''<strong>Descargas a medida.</strong> Seleccionar varios elementos, descargar carpetas enteras, elegir con <q>Descargar en…</q> cualquier carpeta para la pestaña, o fijar una carpeta de descargas (o que pregunte cada vez) en Ajustes <span class="st st-partial">parcial</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
+src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">implemented</span> <span class="id">SFTP-109</span>.'''
+tgt = '''<strong>Descargas a medida.</strong> Seleccionar varios elementos, descargar carpetas enteras, elegir con <q>Descargar en…</q> cualquier carpeta para la pestaña, o fijar una carpeta de descargas (o que pregunte cada vez) en Ajustes <span class="st st-partial">parcial</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">implementado</span> <span class="id">SFTP-109</span>.'''
 
 [segments.ae9f0eb1db86]
 pages = ["articles/sftp-side-panel-ssh-terminal"]

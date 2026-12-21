@@ -129,7 +129,7 @@
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/ssh-files.png"><img src="/assets/remote/ssh-files.png" width="1234" height="651" loading="lazy" decoding="async" alt="拆分为两个窗格的 SSH 会话，“文件”面板打开在服务器的 /etc 目录。"></a><figcaption>在一台实验室服务器上，两个 SSH 窗格位于“文件”面板旁边。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <ul data-i18n="fact">
         <li><strong>“文件”面板使用标签页自己的连接。</strong>无需再次登录；标题栏会写明它绑定的主机和登录账号。<q>跟随终端所在文件夹</q>默认关闭，并且只有在主机一致时才使用 OSC 7 <span class="st st-partial">部分完成</span> <span class="id">SFTP-003</span>。</li>
-        <li><strong>按你的方式下载。</strong>可多选条目、下载整个文件夹，用<q>下载到…</q>为该标签页任选一个文件夹，也可以在设置中指定下载文件夹（或每次询问）<span class="st st-partial">部分完成</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>。</li>
+        <li><strong>按你的方式下载。</strong>可多选条目、下载整个文件夹，用<q>下载到…</q>为该标签页任选一个文件夹，也可以在设置中指定下载文件夹（或每次询问）<span class="st st-partial">部分完成</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">已实现</span> <span class="id">SFTP-109</span>。</li>
         <li><strong>在你的编辑器中编辑。</strong>按 F4 会把不超过 8 MiB 的文件复制到一个私有文件夹，并用你在设置中选择的编辑器打开。保存时会出现一张卡片，提供“上传”按钮，并在服务器上的文件已被改动时发出警告 <span class="st st-partial">部分完成</span> <span class="id">SFTP-006</span>。</li>
         <li><strong>经过校验的复制。</strong>每次传输都先写入临时文件，校验 SHA-256，然后才替换目标文件。遇到已存在的文件名时先询问：覆盖、跳过、重命名或仅在较新时覆盖 <span class="st st-partial">部分完成</span> <span class="id">XFER-002</span> <span class="id">XFER-102</span>。</li>
         <li><strong>生产环境保护。</strong>删除、chmod 和覆盖操作都会写明主机和完整路径；在标记为 PROD 的主机上，Enter 不是默认按钮，需要再按一次才能确认。</li>

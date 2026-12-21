@@ -36557,11 +36557,11 @@ fact = true
 src = '''<strong>Files panel on the tab's own connection.</strong> No second sign-in; the header names the host and login it is bound to. <q>Follow terminal folder</q> is off by default and uses OSC 7 only when the host matches <span class="st st-partial">partial</span> <span class="id">SFTP-003</span>.'''
 tgt = '''<strong>חלונית Files על החיבור של הלשונית עצמה.</strong> אין התחברות שנייה; הכותרת מציינת לאיזה host ולאיזה משתמש היא מקושרת. <q>Follow terminal folder</q> כבוי כברירת מחדל ומשתמש ב־OSC 7 רק כשה־host תואם <span class="st st-partial">חלקי</span> <span class="id">SFTP-003</span>.'''
 
-[segments.cb481b27cb88]
+[segments.f738668bf6f3]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
 fact = true
-src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
-tgt = '''<strong>הורדות בדרך שלכם.</strong> בוחרים כמה פריטים, מורידים תיקיות שלמות, בוחרים ב־<q>Download to…</q> כל תיקייה עבור הלשונית, או מגדירים תיקיית הורדות (או שאלה בכל פעם) בהגדרות <span class="st st-partial">חלקי</span> <span class="id">SFTP-107</span> <span class="id">SFTP-109</span>.'''
+src = '''<strong>Downloads your way.</strong> Select several entries, download whole folders, pick <q>Download to…</q> any folder for the tab, or set a download folder (or ask each time) in Settings <span class="st st-partial">partial</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">implemented</span> <span class="id">SFTP-109</span>.'''
+tgt = '''<strong>הורדות בדרך שלכם.</strong> בוחרים כמה פריטים, מורידים תיקיות שלמות, בוחרים ב־<q>Download to…</q> כל תיקייה עבור הלשונית, או מגדירים תיקיית הורדות (או שאלה בכל פעם) בהגדרות <span class="st st-partial">חלקי</span> <span class="id">SFTP-107</span>, <span class="st st-implemented">מיושם</span> <span class="id">SFTP-109</span>.'''
 
 [segments.ae9f0eb1db86]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
