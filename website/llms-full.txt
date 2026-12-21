@@ -6897,7 +6897,7 @@ MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for 
 - **Commander and Open a terminal here.** A two-panel view of this computer and the server over the same connection, and a new pane that starts in the folder you are looking at [partial] `SFTP-005` `SFTP-105`.
 - **SCP when SFTP is refused.** Single files go over SCP, and the terminal keeps working [partial] `SFTP-002`.
 
-What arrived in the latest release is in the [0.1.5 news post](https://myxterm.org/news/myxterm-0-1-5). For folders of hundreds of hosts, see [managing many SSH sessions](https://myxterm.org/docs/guides/manage-many-ssh-sessions); coming from MobaXterm, see the [MobaXterm alternative](https://myxterm.org/mobaxterm-alternative) page.
+What arrived in each release is in the [release notes](https://myxterm.org/docs/changelog). For folders of hundreds of hosts, see [managing many SSH sessions](https://myxterm.org/docs/guides/manage-many-ssh-sessions); coming from MobaXterm, see the [MobaXterm alternative](https://myxterm.org/mobaxterm-alternative) page.
 
 ### What MyXterm doesn't do yet
 

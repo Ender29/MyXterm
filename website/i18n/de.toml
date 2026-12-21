@@ -36594,10 +36594,10 @@ fact = true
 src = '''<strong>SCP when SFTP is refused.</strong> Single files go over SCP, and the terminal keeps working <span class="st st-partial">partial</span> <span class="id">SFTP-002</span>.'''
 tgt = '''<strong>SCP, wenn SFTP abgelehnt wird.</strong> Einzelne Dateien gehen über SCP, und das Terminal arbeitet weiter <span class="st st-partial">teilweise</span> <span class="id">SFTP-002</span>.'''
 
-[segments.63d956e17a52]
+[segments.b4bc5e9baf56]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
-src = '''What arrived in the latest release is in the <a href="/news/myxterm-0-1-5">0.1.5 news post</a>. For folders of hundreds of hosts, see <a href="/docs/guides/manage-many-ssh-sessions">managing many SSH sessions</a>; coming from MobaXterm, see the <a href="/mobaxterm-alternative">MobaXterm alternative</a> page.'''
-tgt = '''Was mit dem neuesten Release kam, steht im <a href="/news/myxterm-0-1-5">News-Beitrag zu 0.1.5</a>. Für Ordner mit Hunderten von Hosts siehe <a href="/docs/guides/manage-many-ssh-sessions">viele SSH-Sitzungen verwalten</a>; wer von MobaXterm kommt, findet mehr auf der Seite <a href="/mobaxterm-alternative">MobaXterm-Alternative</a>.'''
+src = '''What arrived in each release is in the <a href="/docs/changelog">release notes</a>. For folders of hundreds of hosts, see <a href="/docs/guides/manage-many-ssh-sessions">managing many SSH sessions</a>; coming from MobaXterm, see the <a href="/mobaxterm-alternative">MobaXterm alternative</a> page.'''
+tgt = '''Was mit jedem Release kam, steht in den <a href="/docs/changelog">Versionshinweisen</a>. Für Ordner mit Hunderten von Hosts siehe <a href="/docs/guides/manage-many-ssh-sessions">viele SSH-Sitzungen verwalten</a>; wer von MobaXterm kommt, findet mehr auf der Seite <a href="/mobaxterm-alternative">MobaXterm-Alternative</a>.'''
 
 [segments.6f8cfae9fc39]
 pages = ["articles/sftp-side-panel-ssh-terminal"]

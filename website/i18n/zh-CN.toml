@@ -36547,10 +36547,10 @@ fact = true
 src = '''<strong>SCP when SFTP is refused.</strong> Single files go over SCP, and the terminal keeps working <span class="st st-partial">partial</span> <span class="id">SFTP-002</span>.'''
 tgt = '''<strong>SFTP 被拒绝时使用 SCP。</strong>单个文件通过 SCP 传输，终端照常工作 <span class="st st-partial">部分完成</span> <span class="id">SFTP-002</span>。'''
 
-[segments.63d956e17a52]
+[segments.b4bc5e9baf56]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
-src = '''What arrived in the latest release is in the <a href="/news/myxterm-0-1-5">0.1.5 news post</a>. For folders of hundreds of hosts, see <a href="/docs/guides/manage-many-ssh-sessions">managing many SSH sessions</a>; coming from MobaXterm, see the <a href="/mobaxterm-alternative">MobaXterm alternative</a> page.'''
-tgt = '''最新版本带来的更新见 <a href="/news/myxterm-0-1-5">0.1.5 新闻</a>。如果文件夹中有数百台主机，请参见<a href="/docs/guides/manage-many-ssh-sessions">管理大量 SSH 会话</a>；如果你从 MobaXterm 迁移过来，请参见 <a href="/mobaxterm-alternative">MobaXterm 替代品</a>页面。'''
+src = '''What arrived in each release is in the <a href="/docs/changelog">release notes</a>. For folders of hundreds of hosts, see <a href="/docs/guides/manage-many-ssh-sessions">managing many SSH sessions</a>; coming from MobaXterm, see the <a href="/mobaxterm-alternative">MobaXterm alternative</a> page.'''
+tgt = '''每个版本新增的内容见<a href="/docs/changelog">版本说明</a>。如果文件夹中有数百台主机，请参见<a href="/docs/guides/manage-many-ssh-sessions">管理大量 SSH 会话</a>；如果你从 MobaXterm 迁移过来，请参见 <a href="/mobaxterm-alternative">MobaXterm 替代品</a>页面。'''
 
 [segments.6f8cfae9fc39]
 pages = ["articles/sftp-side-panel-ssh-terminal"]
