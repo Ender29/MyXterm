@@ -5,9 +5,38 @@
   <id>tag:myxterm.org,2026:news-zh-CN</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/zh-cn/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/zh-cn/news"/>
-  <updated>2026-12-21T00:00:00Z</updated>
+  <updated>2026-12-22T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>MyXterm 已上架 Microsoft Store</title>
+    <id>tag:myxterm.org,2026-12-22:zh-cn/news/myxterm-in-the-microsoft-store</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/zh-cn/news/myxterm-in-the-microsoft-store"/>
+    <published>2026-12-22T00:00:00Z</published>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary>MyXterm 现已在 Microsoft Store 上架，免费。目前提供 0.1.2；0.1.5 正在认证中，之后会以更新的形式推送。</summary>
+    <content type="html">&lt;p&gt;MyXterm 现已在 Microsoft Store 上架：&lt;a href=&quot;https://apps.microsoft.com/detail/9P17PJMVCL8P&quot;&gt;从 Microsoft Store 获取 MyXterm&lt;/a&gt;。和其他任何获取方式一样，它是免费的，发布者是 Pavel Stegnii。如果你习惯在 Windows 上从应用商店安装工具，从今天起就可以这样安装 MyXterm。Store 版本需要 Windows 11；在 Windows 10 上请使用 .zip 或 .msi。&lt;/p&gt;
+&lt;h2 id=&quot;现在能拿到哪个版本&quot;&gt;现在能拿到哪个版本&lt;/h2&gt;
+&lt;p&gt;Store 目前提供的是 &lt;strong&gt;0.1.2&lt;/strong&gt;。这是我们第一次提交的软件包，因为声明了受限功能（restricted capabilities），从 12 月 12 日起一直在等待认证。它不是最新版本。&lt;/p&gt;
+&lt;p&gt;我们已于 12 月 22 日提交 &lt;strong&gt;0.1.5&lt;/strong&gt;，目前正在认证中。Microsoft 批准后，Store 会自动更新应用，你什么都不用做。这通常需要几天时间，但我们无法承诺具体日期。如果现在就想用 0.1.5，请选择下面的其他安装包。&lt;/p&gt;
+&lt;h2 id=&quot;store-版本有什么不同&quot;&gt;Store 版本有什么不同&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;没有 SmartScreen 警告。&lt;/strong&gt; Store 版本由 Microsoft 签名，因此 Windows 不会显示“未知发布者”警告；我们未签名的 .zip 和 .msi 文件则会触发它。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;更新来自 Store。&lt;/strong&gt; 内置更新程序不适用于 Store 版本，由 Store 负责保持最新。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;同一个应用，同样免费。&lt;/strong&gt; 就是同一个免费的 MyXterm，没有付费版，也没有许可证密钥。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;其他安装方式照旧&quot;&gt;其他安装方式照旧&lt;/h2&gt;
+&lt;p&gt;没有任何东西被取消。你仍然可以使用：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;便携版 .zip，数据保存在程序旁边，可以从 U 盘运行；&lt;/li&gt;
+&lt;li&gt;.msi 安装程序；&lt;/li&gt;
+&lt;li&gt;Scoop；&lt;/li&gt;
+&lt;li&gt;Chocolatey，使用 &lt;code&gt;choco install myxterm&lt;/code&gt;。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;每种方式的步骤见 &lt;a href=&quot;https://myxterm.org/zh-cn/download-windows&quot;&gt;Windows 下载页面&lt;/a&gt;。winget 软件包在计划中，但目前还没有。直接从我们这里下载的 Windows 文件仍然没有代码签名，所以 SmartScreen 会对它们发出警告。运行前请校验下载文件的 SHA-256。&lt;/p&gt;
+&lt;h2 id=&quot;告诉我们&quot;&gt;告诉我们&lt;/h2&gt;
+&lt;p&gt;如果你从 Store 安装了 MyXterm，我们很想知道使用情况，尤其是如果有什么地方和你以前用的 .zip 或 .msi 版本表现不同。欢迎在 &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; 发起讨论，或&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;提交 issue&lt;/a&gt;。修复通常在几小时到几天内完成。&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>MyXterm 0.1.6 将带来什么</title>
     <id>tag:myxterm.org,2026-12-21:zh-cn/news/what-is-coming-in-myxterm-0-1-6</id>

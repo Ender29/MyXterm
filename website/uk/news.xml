@@ -5,9 +5,38 @@
   <id>tag:myxterm.org,2026:news-uk</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/uk/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news"/>
-  <updated>2026-12-21T00:00:00Z</updated>
+  <updated>2026-12-22T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
+  <entry>
+    <title>MyXterm тепер у Microsoft Store</title>
+    <id>tag:myxterm.org,2026-12-22:uk/news/myxterm-in-the-microsoft-store</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/uk/news/myxterm-in-the-microsoft-store"/>
+    <published>2026-12-22T00:00:00Z</published>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary>MyXterm з’явився в Microsoft Store, безкоштовно. Зараз там 0.1.2; 0.1.5 проходить сертифікацію і прийде оновленням.</summary>
+    <content type="html">&lt;p&gt;MyXterm тепер є в Microsoft Store: &lt;a href=&quot;https://apps.microsoft.com/detail/9P17PJMVCL8P&quot;&gt;завантажити MyXterm з Microsoft Store&lt;/a&gt;. Він безкоштовний, як і за будь-якого іншого способу встановлення, видавець — Pavel Stegnii. Якщо ви звикли ставити програми на Windows зі Store, від сьогодні так можна встановити й MyXterm. Версії зі Store потрібна Windows 11; у Windows 10 використовуйте .zip або .msi.&lt;/p&gt;
+&lt;h2 id=&quot;яка-версія-там-зараз&quot;&gt;Яка версія там зараз&lt;/h2&gt;
+&lt;p&gt;Зараз у Store лежить &lt;strong&gt;0.1.2&lt;/strong&gt;. Це пакет із нашої першої заявки: він чекав на сертифікацію з 12 грудня, бо оголошує обмежені можливості (restricted capabilities). Це не найновіша версія.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;0.1.5&lt;/strong&gt; ми подали 22 грудня, зараз вона проходить сертифікацію. Коли Microsoft її схвалить, Store сам оновить застосунок, і вам нічого не треба робити. Зазвичай це займає кілька днів, але дати ми обіцяти не можемо. Якщо 0.1.5 потрібна вже зараз, візьміть один з інших пакетів нижче.&lt;/p&gt;
+&lt;h2 id=&quot;чим-відрізняється-версія-зі-store&quot;&gt;Чим відрізняється версія зі Store&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Немає попередження SmartScreen.&lt;/strong&gt; Версія зі Store підписана Microsoft, тому Windows не показує попередження «Невідомий видавець», яке викликають наші непідписані файли .zip і .msi.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Оновлення приходять зі Store.&lt;/strong&gt; Вбудований механізм оновлення до цієї версії не застосовується: за актуальністю стежить сам Store.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Той самий застосунок, та сама ціна.&lt;/strong&gt; Це той самий безкоштовний MyXterm. Платної редакції та ліцензійних ключів немає.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;інші-способи-встановлення-залишаються&quot;&gt;Інші способи встановлення залишаються&lt;/h2&gt;
+&lt;p&gt;Нічого не прибирається. Як і раніше, можна користуватися:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;портативним .zip, який тримає дані поруч із програмою і працює з флешки;&lt;/li&gt;
+&lt;li&gt;інсталятором .msi;&lt;/li&gt;
+&lt;li&gt;Scoop;&lt;/li&gt;
+&lt;li&gt;Chocolatey, командою &lt;code&gt;choco install myxterm&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Кроки для кожного способу — на &lt;a href=&quot;https://myxterm.org/uk/download-windows&quot;&gt;сторінці завантаження для Windows&lt;/a&gt;. Пакет winget заплановано, але поки він недоступний. Файли для Windows, які ви завантажуєте напряму в нас, досі не підписані, тому для них SmartScreen попереджає. Перед запуском перевірте SHA-256 завантаженого файлу.&lt;/p&gt;
+&lt;h2 id=&quot;напишіть-нам&quot;&gt;Напишіть нам&lt;/h2&gt;
+&lt;p&gt;Якщо ви встановите MyXterm зі Store, розкажіть, як усе пройшло, особливо якщо щось поводиться не так, як у .zip чи .msi, якими ви користувалися раніше. Почніть обговорення в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; або &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;створіть задачу (issue)&lt;/a&gt;. Виправлення зазвичай з’являються за кілька годин чи днів.&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>Що буде в MyXterm 0.1.6</title>
     <id>tag:myxterm.org,2026-12-21:uk/news/what-is-coming-in-myxterm-0-1-6</id>
