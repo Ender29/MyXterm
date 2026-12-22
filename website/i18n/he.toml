@@ -1255,6 +1255,12 @@ fact = true
 src = '''<span class="dl-label">Installer .msi</span>'''
 tgt = '''<span class="dl-label">מתקין .msi</span>'''
 
+[segments.ea6dbe404d29]
+pages = ["download", "download-windows"]
+fact = true
+src = "Get MyXterm from the Microsoft Store"
+tgt = "להורדת MyXterm מ־Microsoft Store"
+
 [segments.090ee8987948]
 pages = ["download"]
 fact = true
@@ -1791,11 +1797,11 @@ fact = true
 src = "You want a normal installed app. Every preview build includes it: a per-machine install, unsigned like the .zip."
 tgt = "רוצים אפליקציה מותקנת רגילה. כל preview build כולל אותה: התקנה לכל המחשב, לא חתומה כמו ה־.zip."
 
-[segments.2675a656a1cf]
+[segments.827b2458a5b1]
 pages = ["download-windows"]
 fact = true
-src = "The name MyXterm is reserved in the Microsoft Store, and the Store package of 0.1.0-rc.5 was submitted on 4 December 2026. It is waiting for certification, so MyXterm is not in the Store yet. A <code>winget</code> package is planned once builds are signed."
-tgt = "השם MyXterm שמור ב־Microsoft Store, וחבילת ה־Store של 0.1.0-rc.5 הוגשה ב־4 בדצמבר 2026. היא ממתינה לאישור, ולכן MyXterm עדיין לא ב־Store. חבילת <code>winget</code> מתוכננת אחרי שה־builds ייחתמו."
+src = '''MyXterm is also in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, free: see <a href="#store">Microsoft Store</a> below. A <code>winget</code> package is planned once builds are signed.'''
+tgt = '''MyXterm זמין גם ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, בחינם: ראו <a href="#store">Microsoft Store</a> בהמשך. חבילת <code>winget</code> מתוכננת אחרי שה־builds ייחתמו.'''
 
 [segments.569ca49f4aaf]
 pages = ["download-windows", "download-macos", "download-linux"]
@@ -1846,6 +1852,23 @@ tgt = '''לחצו עליו פעמיים ואשרו את בקשת ההרשאה ש
 pages = ["download-windows"]
 src = '''For a silent install from an administrator PowerShell: <code>msiexec /i .\myxterm-windows-x86_64-&lt;tag&gt;.msi /qn</code>.'''
 tgt = '''להתקנה שקטה מ־PowerShell שרץ כמנהל: <code>msiexec /i .\myxterm-windows-x86_64-&lt;tag&gt;.msi /qn</code>.'''
+
+[segments.50569f5c60f3]
+pages = ["download-windows", "articles/myxterm-on-windows"]
+src = "Microsoft Store"
+tgt = "Microsoft Store"
+
+[segments.a7c9190a94cd]
+pages = ["download-windows"]
+fact = true
+src = "MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the <q>Unknown publisher</q> warning for it, and the Store installs its updates: the built-in updater does not apply there."
+tgt = "MyXterm נמצא ב־Microsoft Store מאז 22 בדצמבר 2026. זו אותה אפליקציה חינמית, בלי מהדורה בתשלום. גרסת ה־Store חתומה על ידי Microsoft, ולכן SmartScreen לא מציג עבורה את האזהרה <q>מפרסם לא ידוע</q>, וה־Store מתקין את העדכונים שלה: מנגנון העדכון המובנה לא חל שם."
+
+[segments.af2fed685d79]
+pages = ["download-windows"]
+fact = true
+src = "As of 22 December 2026 the Store has version 0.1.2. Version 0.1.5 was submitted the same day and is in certification. The Store will update the app to it once Microsoft approves it, usually within a few days; there is no promised date. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
+tgt = "נכון ל־22 בדצמבר 2026 ב־Store נמצאת גרסה 0.1.2. גרסה 0.1.5 הוגשה באותו יום ונמצאת בתהליך אישור. ה־Store יעדכן את האפליקציה אליה אחרי ש־Microsoft תאשר אותה, בדרך כלל בתוך כמה ימים; אין תאריך מובטח. גרסת ה־Store דורשת Windows 11; ב־Windows 10 השתמשו ב־.zip או ב־.msi."
 
 [segments.f1a13c3ad5f1]
 pages = ["download-windows", "articles/myxterm-on-windows"]
@@ -2062,11 +2085,11 @@ fact = true
 src = '''Every release from 0.1.0-rc.1 to 0.1.0 was tested by hand on Windows 11 and Windows Server 2022 before it was published: SSH, SFTP, Remote Desktop and more. 0.1.0 passed those test rounds. 0.1.1 adds the terminal scrollbar and Shift+PgUp / Shift+PgDn fixes a blank history on a new tab and lets the scrollbar thumb follow a held drag; on Windows these are covered by automated tests (the new-tab fix including a real Windows console in CI), not tested by hand. Many of 0.1.2's fixes were checked by hand on Windows 11: the mouse in terminal programs over SSH, follow terminal folder, the MobaXterm import, scrolling the tool pages, the Tunnels colours, the session log after closing with the X button and RDP to a server with Remote Desktop licensing. The rest have automated tests only (see the <a href="/docs/changelog#v0.1.2-limitations">release notes</a>).'''
 tgt = '''כל גרסה מ־0.1.0-rc.1 ועד 0.1.0 נבדקה ידנית ב־Windows 11 וב־Windows Server 2022 לפני הפרסום: SSH, SFTP, Remote Desktop ועוד. גרסה 0.1.0 עברה את סבבי הבדיקה האלה. גרסה 0.1.1 מוסיפה את פס הגלילה של המסוף ואת התיקונים ל־Shift+PgUp / Shift+PgDn, מתקנת היסטוריה ריקה בלשונית חדשה, ומאפשרת לידית פס הגלילה לעקוב אחרי גרירה ממושכת; ב־Windows אלה מכוסים בבדיקות אוטומטיות (התיקון ללשונית חדשה כולל קונסולת Windows אמיתית ב־CI) ולא נבדקו ידנית. הרבה מהתיקונים של 0.1.2 נבדקו ידנית ב־Windows 11: העכבר בתוכניות מסוף דרך SSH, מעקב אחרי תיקיית המסוף, ייבוא MobaXterm, גלילה בדפי הכלים, צבעי Tunnels, יומן ה־session אחרי סגירה בכפתור X, ו־RDP לשרת עם רישוי Remote Desktop. לשאר יש בדיקות אוטומטיות בלבד (ראו <a href="/docs/changelog#v0.1.2-limitations">הערות הגרסה</a>).'''
 
-[segments.a68f2908296e]
+[segments.d1fce4ab4a2d]
 pages = ["download-windows"]
 fact = true
-src = "The .zip and .msi are not code-signed, so SmartScreen warns on first start. The Microsoft Store version is still waiting for certification."
-tgt = "קובצי ה־.zip וה־.msi אינם חתומים דיגיטלית, ולכן SmartScreen מציג אזהרה בהפעלה הראשונה. הגרסה ב־Microsoft Store עדיין ממתינה לאישור."
+src = "The .zip and .msi are not code-signed, so SmartScreen warns on first start. The Microsoft Store version is signed by Microsoft; it is 0.1.2 until 0.1.5 passes certification."
+tgt = "קובצי ה־.zip וה־.msi אינם חתומים דיגיטלית, ולכן SmartScreen מציג אזהרה בהפעלה הראשונה. הגרסה ב־Microsoft Store חתומה על ידי Microsoft; זו 0.1.2 עד ש־0.1.5 תעבור את האישור."
 
 [segments.768264e3b7e7]
 pages = ["download-windows"]
@@ -2103,11 +2126,11 @@ fact = true
 src = "Why does Windows SmartScreen warn about MyXterm?"
 tgt = "למה Windows SmartScreen מזהיר לגבי MyXterm?"
 
-[segments.448c497d414d]
+[segments.058ce2138534]
 pages = ["download-windows"]
 fact = true
-src = "Because the Windows builds, the stable release included, are not code-signed yet, so Windows shows Unknown publisher. For a build you checked against its SHA-256, choose More info, then Run anyway. Signed builds are coming; don't turn SmartScreen off."
-tgt = "כי גרסאות ה־Windows, כולל הגרסה היציבה, עדיין לא חתומות דיגיטלית, ולכן Windows מציג Unknown publisher. ב־build שבדקתם מול ה־SHA-256 שלו, בחרו More info ואז Run anyway. גרסאות חתומות בדרך; אל תכבו את SmartScreen."
+src = "Because the Windows builds, the stable release included, are not code-signed yet, so Windows shows Unknown publisher. For a build you checked against its SHA-256, choose More info, then Run anyway. Signed builds are coming; don't turn SmartScreen off. The Microsoft Store version is signed by Microsoft."
+tgt = "כי גרסאות ה־Windows, כולל הגרסה היציבה, עדיין לא חתומות דיגיטלית, ולכן Windows מציג Unknown publisher. ב־build שבדקתם מול ה־SHA-256 שלו, בחרו More info ואז Run anyway. גרסאות חתומות בדרך; אל תכבו את SmartScreen. הגרסה ב־Microsoft Store חתומה על ידי Microsoft."
 
 [segments.742a9543a50a]
 pages = ["download-windows"]
@@ -5430,11 +5453,11 @@ fact = true
 src = '''<strong>RDP and VNC:</strong> RDP keep-alive (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>); VNC opens in a MyXterm tab by default, also through an SSH tunnel, tried by hand on macOS only'''
 tgt = '''<strong>RDP ו־VNC:</strong> keep-alive ל־RDP (<a href="https://github.com/adramelech/MyXterm/issues/288">#288</a>); VNC נפתח בלשונית של MyXterm כברירת מחדל, גם דרך tunnel של SSH, ונוסה ידנית רק ב־macOS'''
 
-[segments.4801083c057e]
+[segments.39eaa54d5413]
 pages = ["roadmap"]
 fact = true
-src = "<strong>Updates and packages:</strong> update checks are on by default and a found update is announced; a Chocolatey package (<code>choco install myxterm</code>) waits for Chocolatey's moderation"
-tgt = "<strong>עדכונים וחבילות:</strong> בדיקות העדכונים פעילות כברירת מחדל ועדכון שנמצא מוכרז; חבילת Chocolatey (<code>choco install myxterm</code>) ממתינה לבדיקה של Chocolatey"
+src = "<strong>Updates and packages:</strong> update checks are on by default and a found update is announced; a Chocolatey package (<code>choco install myxterm</code>)"
+tgt = "<strong>עדכונים וחבילות:</strong> בדיקות העדכונים פעילות כברירת מחדל ועדכון שנמצא מוכרז; חבילת Chocolatey (<code>choco install myxterm</code>)"
 
 [segments.2712c9aa1157]
 pages = ["roadmap"]
@@ -5592,11 +5615,11 @@ fact = true
 src = '''<strong>Landed on 29 November:</strong> post-quantum ML-KEM key exchange first in the built-in SSH engine <span class="st st-partial">partial</span> <span class="id">SSH-106</span>; clipboard from the remote over OSC 52, guarded <span class="st st-partial">partial</span> <span class="id">TERM-007</span>; Cmd/Ctrl-click on web addresses; SSH through SOCKS5, HTTP CONNECT and proxy commands, also in front of jump hosts <span class="st st-partial">partial</span> <span class="id">SSH-010</span>; one command on many hosts with a preview, a canary host first and grouped results <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>; SCP for devices without SFTP, single files only <span class="st st-partial">partial</span> <span class="id">SFTP-002</span>'''
 tgt = '''<strong>נכנס ב־29 בנובמבר:</strong> החלפת מפתחות פוסט־קוונטית ML-KEM בראש הרשימה במנוע ה־SSH המובנה <span class="st st-partial">partial</span> <span class="id">SSH-106</span>; לוח ההעתקה מהצד המרוחק דרך OSC 52, עם הגנה <span class="st st-partial">partial</span> <span class="id">TERM-007</span>; לחיצה עם Cmd/Ctrl על כתובות אינטרנט; SSH דרך SOCKS5, HTTP CONNECT ופקודות proxy, גם לפני jump hosts <span class="st st-partial">partial</span> <span class="id">SSH-010</span>; פקודה אחת על הרבה hosts עם תצוגה מקדימה, host קנרי תחילה ותוצאות מקובצות <span class="st st-partial">partial</span> <span class="id">AUTO-002</span>; SCP להתקנים בלי SFTP, קבצים בודדים בלבד <span class="st st-partial">partial</span> <span class="id">SFTP-002</span>'''
 
-[segments.d11ee9f55b94]
+[segments.53e7541ea65c]
 pages = ["roadmap"]
 fact = true
-src = '''<strong>Builds:</strong> a fresh preview after every merge, published only when every package (<data/> in all) passes its checks; downloads that start on a clean Windows and open on macOS without the "damaged" message; a Microsoft Store package, submitted on 4 December 2026 and waiting for certification <span class="st st-partial">partial</span> <span class="id">APP-102</span>'''
-tgt = '''<strong>Builds:</strong> גרסת תצוגה מקדימה חדשה אחרי כל מיזוג, שמתפרסמת רק כשכל החבילות (<data/> בסך הכול) עוברות את הבדיקות שלהן; הורדות שמתחילות ב־Windows נקי ונפתחות ב־macOS בלי ההודעה "damaged"; חבילת Microsoft Store שהוגשה ב־4 בדצמבר 2026 וממתינה לאישור <span class="st st-partial">partial</span> <span class="id">APP-102</span>'''
+src = '''<strong>Builds:</strong> a fresh preview after every merge, published only when every package (<data/> in all) passes its checks; downloads that start on a clean Windows and open on macOS without the "damaged" message; a Microsoft Store package, available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> since 22 December 2026 <span class="st st-partial">partial</span> <span class="id">APP-102</span>'''
+tgt = '''<strong>Builds:</strong> גרסת תצוגה מקדימה חדשה אחרי כל מיזוג, שמתפרסמת רק כשכל החבילות (<data/> בסך הכול) עוברות את הבדיקות שלהן; הורדות שמתחילות ב־Windows נקי ונפתחות ב־macOS בלי ההודעה "damaged"; חבילת Microsoft Store שזמינה ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> מאז 22 בדצמבר 2026 <span class="st st-partial">partial</span> <span class="id">APP-102</span>'''
 
 [segments.2a65fb7c3a5d]
 pages = ["roadmap"]
@@ -6060,11 +6083,11 @@ fact = true
 src = "December 2026"
 tgt = "דצמבר 2026"
 
-[segments.1ae8112163fd]
+[segments.00a7051b725a]
 pages = ["roadmap"]
 fact = true
-src = '''The Microsoft Store listing: 0.1.0-rc.5 was submitted on 4 December and is waiting for certification (Microsoft's review usually takes one to three business days); MyXterm is not in the Store yet (<a href="/news/store-submission-and-windows-11">news</a>)'''
-tgt = '''רישום ב־Microsoft Store: 0.1.0-rc.5 הוגשה ב־4 בדצמבר וממתינה להסמכה (הבדיקה של Microsoft נמשכת בדרך כלל יום עסקים אחד עד שלושה); MyXterm עדיין לא נמצאת ב־Store (<a href="/news/store-submission-and-windows-11">חדשות</a>)'''
+src = '''MyXterm has been available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> since 22 December (<a href="/news">news</a>)'''
+tgt = '''MyXterm זמין ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> מאז 22 בדצמבר (<a href="/news">חדשות</a>)'''
 
 [segments.c2bc006357fd]
 pages = ["roadmap"]
@@ -11493,11 +11516,11 @@ fact = true
 src = "<strong>Secrets:</strong> only in the OS keychain, never in a MyXterm file."
 tgt = "<strong>סודות:</strong> רק במאגר הסיסמאות של מערכת ההפעלה, לעולם לא בקובץ של MyXterm."
 
-[segments.bacae5f8591d]
+[segments.d2602a26c8df]
 pages = ["free"]
 fact = true
-src = "MyXterm is young: <data/> is its latest stable release. The macOS app is signed and notarized, for Apple silicon and for Intel (the Intel package has so far only been started in CI, not tried by hand). The Windows .zip and .msi on GitHub and the Linux packages are not code-signed; a Microsoft Store version is waiting for certification. Most features are partial against their full specification, and no third-party security audit has been done."
-tgt = "MyXterm צעיר: <data/> היא הגרסה היציבה האחרונה שלו. אפליקציית macOS חתומה ומאושרת ב־Apple, ל־Apple silicon ול־Intel (חבילת ה־Intel הופעלה עד כה רק ב־CI ולא נבדקה ידנית). קובצי ה־.zip וה־.msi של Windows ב־GitHub וחבילות Linux אינם חתומים דיגיטלית; גרסה ב־Microsoft Store ממתינה לאישור. רוב היכולות חלקיות ביחס למפרט המלא שלהן, ולא בוצע ביקורת אבטחה של צד שלישי."
+src = '''MyXterm is young: <data/> is its latest stable release. The macOS app is signed and notarized, for Apple silicon and for Intel (the Intel package has so far only been started in CI, not tried by hand). The Windows .zip and .msi on GitHub and the Linux packages are not code-signed; MyXterm is also available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, and that version is signed by Microsoft. Most features are partial against their full specification, and no third-party security audit has been done.'''
+tgt = '''MyXterm צעיר: <data/> היא הגרסה היציבה האחרונה שלו. אפליקציית macOS חתומה ומאושרת ב־Apple, ל־Apple silicon ול־Intel (חבילת ה־Intel הופעלה עד כה רק ב־CI ולא נבדקה ידנית). קובצי ה־.zip וה־.msi של Windows ב־GitHub וחבילות Linux אינם חתומים דיגיטלית; MyXterm זמין גם ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, וגרסה זו חתומה בידי Microsoft. רוב היכולות חלקיות ביחס למפרט המלא שלהן, ולא בוצע ביקורת אבטחה של צד שלישי.'''
 
 [segments.c3e8a9cc7d80]
 pages = ["free"]
@@ -14099,11 +14122,11 @@ fact = true
 src = "Microsoft Store package"
 tgt = "חבילת Microsoft Store"
 
-[segments.73680e9f3906]
+[segments.c1c7ae1f86e9]
 pages = ["docs/getting-started"]
 fact = true
-src = "The release workflow also builds an MSIX package for the Microsoft Store, and the name MyXterm is reserved there. MyXterm is not in the Store yet. Store certification refused the first package because it turned Windows' file and registry virtualization off for the whole app. From 0.1.2 the package keeps it on and excludes only MyXterm's two data folders, so the Store version needs Windows 11; on Windows 10 use the .msi, zip or winget package. Inside the Store package the built-in updater is off and portable mode can't switch on."
-tgt = "תהליך ה־release בונה גם חבילת MSIX עבור ה־Microsoft Store, והשם MyXterm שמור שם. MyXterm עדיין לא ב־Store. אישור ה־Store דחה את החבילה הראשונה כי היא כיבתה את הוירטואליזציה של קבצים ורישום ב־Windows עבור האפליקציה כולה. מגרסה 0.1.2 החבילה משאירה אותה דולקת ומוציאה ממנה רק את שתי תיקיות הנתונים של MyXterm, ולכן גרסת ה־Store דורשת Windows 11. ב־Windows 10 השתמשו ב־.msi, ב־zip או בחבילת winget. בתוך חבילת ה־Store העדכון האוטומטי המובנה כבוי ואי אפשר להפעיל מצב נייד."
+src = '''MyXterm is available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, free; the release workflow builds its MSIX package. From 0.1.2 the package keeps Windows' file and registry virtualization on and excludes only MyXterm's two data folders, so the Store version needs Windows 11; on Windows 10 use the .msi or zip. Inside the Store package the built-in updater is off and portable mode can't switch on.'''
+tgt = '''MyXterm זמין ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, בחינם; תהליך השחרור בונה את חבילת ה־MSIX שלו. מגרסה 0.1.2 החבילה משאירה את הווירטואליזציה של קבצים ו־registry ב־Windows פעילה ומחריגה ממנה רק את שתי תיקיות הנתונים של MyXterm, ולכן גרסת ה־Store דורשת Windows 11; ב־Windows 10 השתמשו ב־.msi או ב־.zip. בחבילת ה־Store מנגנון העדכון המובנה כבוי ואי אפשר להפעיל מצב נייד.'''
 
 [segments.6f0f1329c2a0]
 pages = ["docs/getting-started"]
@@ -26429,11 +26452,11 @@ pages = ["articles/is-myxterm-safe-to-install"]
 src = "Is MyXterm safe to install? Signed and notarized on macOS, Microsoft Store on Windows"
 tgt = "האם MyXterm בטוח להתקנה? חתום ומאושר ב־macOS, Microsoft Store ב־Windows"
 
-[segments.9db0f0940507]
+[segments.cffd5a88aeb5]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = "<strong>Short answer.</strong> On macOS, MyXterm builds are now signed with the developer's Apple Developer ID and notarized by Apple, and you can check both in Terminal in ten seconds. On Windows, the .msi and .zip files are still unsigned, so SmartScreen may warn; a Microsoft Store version, signed by Microsoft, is coming but not available yet. Every download has a SHA-256 checksum, the source is public under Apache-2.0, and the app has no telemetry and no account."
-tgt = "<strong>תשובה קצרה.</strong> ב־macOS, ה־builds של MyXterm חתומים כעת עם Apple Developer ID של המפתח ומאושרים (notarized) בידי Apple, ואפשר לבדוק את שניהם ב־Terminal תוך עשר שניות. ב־Windows, קובצי ה־.msi וה־.zip עדיין לא חתומים, ולכן SmartScreen עשוי להזהיר; גרסה ב־Microsoft Store, חתומה בידי Microsoft, בדרך אך עדיין לא זמינה. לכל הורדה יש checksum מסוג SHA-256, קוד המקור פומבי תחת Apache-2.0, ואין באפליקציה טלמטריה או חשבון."
+src = '''<strong>Short answer.</strong> On macOS, MyXterm builds are now signed with the developer's Apple Developer ID and notarized by Apple, and you can check both in Terminal in ten seconds. On Windows, the .msi and .zip files are still unsigned, so SmartScreen may warn; MyXterm is also available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, and that version is signed by Microsoft. Every download has a SHA-256 checksum, the source is public under Apache-2.0, and the app has no telemetry and no account.'''
+tgt = '''<strong>תשובה קצרה.</strong> ב־macOS, ה־builds של MyXterm חתומים כעת עם Apple Developer ID של המפתח ומאושרים (notarized) בידי Apple, ואפשר לבדוק את שניהם ב־Terminal תוך עשר שניות. ב־Windows, קובצי ה־.msi וה־.zip עדיין לא חתומים, ולכן SmartScreen עשוי להזהיר; MyXterm זמין גם ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, וגרסה זו חתומה בידי Microsoft. לכל הורדה יש checksum מסוג SHA-256, קוד המקור פומבי תחת Apache-2.0, ואין באפליקציה טלמטריה או חשבון.'''
 
 [segments.c6846ea95c80]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -26562,11 +26585,11 @@ fact = true
 src = '''Windows has its own check, Microsoft Defender SmartScreen. It looks at the file's signature and at its reputation: how many people have downloaded and run it <a href="#s-smartscreen" class="src">[3]</a>. The MyXterm .msi and .zip on GitHub are not signed yet, so SmartScreen may show <q>Windows protected your PC</q>. <strong>More info</strong> → <strong>Run anyway</strong> gets past it, unless a company policy turns that off; on Windows 11 with Smart App Control on, an unsigned file can be blocked outright <a href="#s-smartscreen" class="src">[3]</a>. Microsoft's own documentation says that even a paid certificate doesn't remove the warning for a new app until it builds up download history, which takes weeks <a href="#s-msix" class="src">[4]</a>.'''
 tgt = '''ל־Windows יש בדיקה משלה, Microsoft Defender SmartScreen. היא בודקת את חתימת הקובץ ואת המוניטין שלו: כמה אנשים הורידו והריצו אותו <a href="#s-smartscreen" class="src">[3]</a>. קובצי ה־.msi וה־.zip של MyXterm ב־GitHub עדיין לא חתומים, ולכן SmartScreen עשוי להציג <q>Windows protected your PC</q>. אפשר לעקוף עם <strong>More info</strong> ← <strong>Run anyway</strong>, אלא אם מדיניות ארגונית מבטלת זאת; ב־Windows 11 עם Smart App Control פעיל, קובץ לא חתום עלול להיחסם לגמרי <a href="#s-smartscreen" class="src">[3]</a>. התיעוד של Microsoft עצמה אומר שאפילו אישור בתשלום לא מסיר את האזהרה על אפליקציה חדשה עד שנבנית לה היסטוריית הורדות, וזה לוקח שבועות <a href="#s-msix" class="src">[4]</a>.'''
 
-[segments.d69452e3cd28]
+[segments.e9083aefe867]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = '''The Microsoft Store avoids that problem. Packages submitted to the Store are signed by the Store, at no cost to the developer <a href="#s-msix" class="src">[4]</a>, and Microsoft says Store installs never show a SmartScreen warning <a href="#s-smartscreen" class="src">[3]</a>. MyXterm's developer account and Store name are set up, and every release is also built as a Store package; the first one has been submitted and is still in certification. Microsoft's review usually takes one to three business days. After approval, the listing will be at apps.microsoft.com/detail/9P17PJMVCL8P. It is not live yet: <strong>MyXterm is not in the Store today</strong>. Until then, use the <a href="/download-windows">Windows download</a> and the checksum below.'''
-tgt = '''ה־Microsoft Store פותר את הבעיה. חבילות שנשלחות ל־Store נחתמות בידי ה־Store, ללא עלות למפתח <a href="#s-msix" class="src">[4]</a>, ו־Microsoft אומרת שהתקנות מה־Store אף פעם לא מציגות אזהרת SmartScreen <a href="#s-smartscreen" class="src">[3]</a>. חשבון המפתח של MyXterm ושם ה־Store הוגדרו, וכל גרסה נבנית גם כחבילת Store; הראשונה נשלחה והיא עדיין בהסמכה. הבדיקה של Microsoft אורכת בדרך כלל יום עד שלושה ימי עסקים. אחרי האישור, הדף יופיע בכתובת apps.microsoft.com/detail/9P17PJMVCL8P. הוא עדיין לא פעיל: <strong>MyXterm אינו ב־Store כיום</strong>. עד אז השתמשו ב<a href="/download-windows">הורדה ל־Windows</a> וב־checksum שלהלן.'''
+src = '''The Microsoft Store avoids that problem. Packages submitted to the Store are signed by the Store, at no cost to the developer <a href="#s-msix" class="src">[4]</a>, and Microsoft says Store installs never show a SmartScreen warning <a href="#s-smartscreen" class="src">[3]</a>. MyXterm has been available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> since 22 December 2026, free. For the other downloads, see the <a href="/download-windows">Windows download</a> page and the checksum below.'''
+tgt = '''Microsoft Store פותר את הבעיה הזו. חבילות שמוגשות ל־Store נחתמות בידי ה־Store, בלי עלות למפתח <a href="#s-msix" class="src">[4]</a>, ולפי Microsoft התקנות מה־Store אף פעם לא מציגות אזהרת SmartScreen <a href="#s-smartscreen" class="src">[3]</a>. MyXterm זמין ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> מאז 22 בדצמבר 2026, בחינם. להורדות האחרות ראו את דף <a href="/download-windows">ההורדה ל־Windows</a> ואת סכום הביקורת שלמטה.'''
 
 [segments.d8542d7fab61]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -26645,11 +26668,11 @@ fact = true
 src = "Run spctl -a -vv on the app in Terminal. A notarized app shows accepted and source=Notarized Developer ID, followed by the developer's name and Team ID. For MyXterm that is Developer ID Application: Pavel Stegnii (GSP98WGP7L)."
 tgt = "הריצו ב־Terminal את spctl -a -vv על האפליקציה. אפליקציה מאושרת מציגה accepted ו־source=Notarized Developer ID, ואחריהם שם המפתח וה־Team ID. ב־MyXterm זה Developer ID Application: Pavel Stegnii (GSP98WGP7L)."
 
-[segments.e5d680b02204]
+[segments.5441531d813e]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = "The .msi and .zip files on GitHub are not code-signed yet, and SmartScreen warns about unsigned files from new publishers. You can click More info and Run anyway after checking the file against SHA256SUMS. The Microsoft Store version, signed by Microsoft, will not show this warning."
-tgt = "קובצי ה־.msi וה־.zip ב־GitHub עדיין לא חתומים דיגיטלית, ו־SmartScreen מזהיר על קבצים לא חתומים ממפרסמים חדשים. אפשר ללחוץ על More info ואז על Run anyway אחרי שבדקתם את הקובץ מול SHA256SUMS. הגרסה ב־Microsoft Store, חתומה בידי Microsoft, לא תציג את האזהרה הזו."
+src = "The .msi and .zip files on GitHub are not code-signed yet, and SmartScreen warns about unsigned files from new publishers. You can click More info and Run anyway after checking the file against SHA256SUMS. The Microsoft Store version, signed by Microsoft, does not show this warning."
+tgt = "קובצי ה־.msi וה־.zip ב־GitHub עדיין לא חתומים דיגיטלית, ו־SmartScreen מזהיר על קבצים לא חתומים ממפרסמים חדשים. אפשר ללחוץ על More info ואז על Run anyway אחרי שבדקתם את הקובץ מול SHA256SUMS. הגרסה ב־Microsoft Store, חתומה בידי Microsoft, לא מציגה את האזהרה הזו."
 
 [segments.7e2664a24aaa]
 pages = ["articles/is-myxterm-safe-to-install"]
@@ -26657,11 +26680,11 @@ fact = true
 src = "Is MyXterm in the Microsoft Store?"
 tgt = "האם MyXterm נמצא ב־Microsoft Store?"
 
-[segments.2ebad3a19430]
+[segments.919b27f53359]
 pages = ["articles/is-myxterm-safe-to-install"]
 fact = true
-src = "Not yet. The developer account and Store name are set up, and every release is also built as a Store package. The first one has been submitted and is still in certification; Microsoft's review usually takes one to three business days."
-tgt = "עדיין לא. חשבון המפתח ושם ה־Store הוגדרו, וכל גרסה נבנית גם כחבילת Store. הראשונה נשלחה והיא עדיין בהסמכה; הבדיקה של Microsoft אורכת בדרך כלל יום עד שלושה ימי עסקים."
+src = '''Yes. MyXterm has been available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> since 22 December 2026, free. The Store version is signed by Microsoft and updated by the Store.'''
+tgt = '''כן. MyXterm זמין ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> מאז 22 בדצמבר 2026, בחינם. גרסת ה־Store חתומה בידי Microsoft ומתעדכנת דרך ה־Store.'''
 
 [segments.2c3e7feccf1e]
 pages = ["articles/is-myxterm-safe-to-install", "articles/myxterm-on-macos"]
@@ -27503,11 +27526,11 @@ fact = true
 src = "<data/> <span><strong><data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Releases up to 0.1.0 tested by hand on Windows 11 and Windows Server 2022</span>"
 tgt = "<data/> <span><strong><data/> היא הגרסה היציבה הנוכחית. גרסאות macOS חתומות ומאושרות ב־Apple (notarized); גרסאות Windows ו־Linux עדיין לא חתומות דיגיטלית.</strong></span> <span>גרסאות עד 0.1.0 נבדקו ידנית ב־Windows 11 וב־Windows Server 2022</span>"
 
-[segments.87e20ceb4400]
+[segments.0d9c6756f11f]
 pages = ["articles/free-ssh-client-windows"]
 fact = true
-src = '''Being honest about Windows: MyXterm is developed on macOS. On Windows it is built and tested in CI, and every release from 0.1.0-rc.1 to 0.1.0 was tested by hand on Windows 11 and Windows Server 2022 before it was published, including SSH, SFTP and Remote Desktop; 0.1.1 only adds the terminal scrollbar and is covered there by automated tests, not tested by hand. Many of 0.1.2's fixes were checked by hand on Windows 11; the <a href="/docs/changelog#v0.1.2-limitations">release notes</a> say which. Because the files are not code-signed, SmartScreen warns on first start. MyXterm is not in the Microsoft Store yet. Try it on test hosts first.'''
-tgt = '''ביושר לגבי Windows: MyXterm מפותחת ב־macOS. ב־Windows היא נבנית ונבדקת ב־CI, וכל גרסה מ־0.1.0-rc.1 עד 0.1.0 נבדקה ידנית ב־Windows 11 וב־Windows Server 2022 לפני הפרסום, כולל SSH, SFTP ו־Remote Desktop; גרסה 0.1.1 רק מוסיפה את פס הגלילה של המסוף ומכוסה שם בבדיקות אוטומטיות, לא נבדקה ידנית. הרבה מהתיקונים של 0.1.2 נבדקו ידנית ב־Windows 11; <a href="/docs/changelog#v0.1.2-limitations">הערות הגרסה</a> מפרטות אילו. מפני שהקבצים לא חתומים דיגיטלית, SmartScreen מציג אזהרה בהפעלה הראשונה. MyXterm עדיין לא נמצאת ב־Microsoft Store. נסו אותה קודם על hosts לבדיקות.'''
+src = '''Being honest about Windows: MyXterm is developed on macOS. On Windows it is built and tested in CI, and every release from 0.1.0-rc.1 to 0.1.0 was tested by hand on Windows 11 and Windows Server 2022 before it was published, including SSH, SFTP and Remote Desktop; 0.1.1 only adds the terminal scrollbar and is covered there by automated tests, not tested by hand. Many of 0.1.2's fixes were checked by hand on Windows 11; the <a href="/docs/changelog#v0.1.2-limitations">release notes</a> say which. Because the files are not code-signed, SmartScreen warns on first start. MyXterm is also available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, and that version is signed by Microsoft. Try it on test hosts first.'''
+tgt = '''ביושר לגבי Windows: MyXterm מפותחת ב־macOS. ב־Windows היא נבנית ונבדקת ב־CI, וכל גרסה מ־0.1.0-rc.1 עד 0.1.0 נבדקה ידנית ב־Windows 11 וב־Windows Server 2022 לפני הפרסום, כולל SSH, SFTP ו־Remote Desktop; גרסה 0.1.1 רק מוסיפה את פס הגלילה של המסוף ומכוסה שם בבדיקות אוטומטיות, לא נבדקה ידנית. הרבה מהתיקונים של 0.1.2 נבדקו ידנית ב־Windows 11; <a href="/docs/changelog#v0.1.2-limitations">הערות הגרסה</a> מפרטות אילו. מפני שהקבצים לא חתומים דיגיטלית, SmartScreen מציג אזהרה בהפעלה הראשונה. MyXterm זמין גם ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, וגרסה זו חתומה בידי Microsoft. נסו אותה קודם על hosts לבדיקות.'''
 
 [segments.20be8de4b1c9]
 pages = ["articles/free-ssh-client-windows"]
@@ -29368,11 +29391,11 @@ fact = true
 src = '''<strong>A Termius importer.</strong> None. MyXterm reads the hosts in <code>~/.ssh/config</code> <span class="st st-partial">partial</span> <span class="id">SSH-011</span>.'''
 tgt = '''<strong>מייבא של Termius.</strong> אין. MyXterm קורא את ה־hosts שב־<code>~/.ssh/config</code> <span class="st st-partial">חלקי</span> <span class="id">SSH-011</span>.'''
 
-[segments.fb5cd17e2443]
+[segments.33d87cddde92]
 pages = ["articles/termius-without-account-or-subscription"]
 fact = true
-src = '''<strong>A long track record.</strong> MyXterm's latest stable release is <data/>. The macOS builds are signed and notarized. The Windows and Linux downloads are not code-signed; a Microsoft Store package has been submitted and is still in certification <a href="#s-mx-store" class="src">[7]</a>.'''
-tgt = '''<strong>ותק.</strong> הגרסה היציבה האחרונה של MyXterm היא <data/>. גרסאות macOS חתומות ומאושרות ב־Apple (notarized). ההורדות ל־Windows ול־Linux אינן חתומות דיגיטלית; חבילה ל־Microsoft Store הוגשה וטרם סיימה את תהליך האישור <a href="#s-mx-store" class="src">[7]</a>.'''
+src = '''<strong>A long track record.</strong> MyXterm's latest stable release is <data/>. The macOS builds are signed and notarized. The Windows and Linux downloads are not code-signed; a Microsoft Store version, signed by Microsoft, is available <a href="#s-mx-store" class="src">[7]</a>.'''
+tgt = '''<strong>ותק.</strong> הגרסה היציבה האחרונה של MyXterm היא <data/>. גרסאות macOS חתומות ומאושרות ב־Apple (notarized). ההורדות ל־Windows ול־Linux אינן חתומות דיגיטלית; גרסה ב־Microsoft Store, חתומה בידי Microsoft, זמינה <a href="#s-mx-store" class="src">[7]</a>.'''
 
 [segments.a99c9f6b7b1f]
 pages = ["articles/termius-without-account-or-subscription"]
@@ -29490,11 +29513,11 @@ fact = true
 src = '''Termix README: <a href="https://github.com/Termix-SSH/Termix">github.com/Termix-SSH/Termix</a>'''
 tgt = '''ה־README של Termix: <a href="https://github.com/Termix-SSH/Termix">github.com/Termix-SSH/Termix</a>'''
 
-[segments.f9058c880e31]
+[segments.c069d82bf7cd]
 pages = ["articles/termius-without-account-or-subscription"]
 fact = true
-src = '''MyXterm news, Microsoft Store submission: <a href="/news/store-submission-and-windows-11">myxterm.org/news/store-submission-and-windows-11</a>'''
-tgt = '''חדשות MyXterm, הגשה ל־Microsoft Store: <a href="/news/store-submission-and-windows-11">myxterm.org/news/store-submission-and-windows-11</a>'''
+src = '''MyXterm in the Microsoft Store: <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">apps.microsoft.com/detail/9P17PJMVCL8P</a>'''
+tgt = '''MyXterm ב־Microsoft Store: <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">apps.microsoft.com/detail/9P17PJMVCL8P</a>'''
 
 [segments.39e4d45ac9b9]
 pages = ["articles/termius-without-account-or-subscription"]
@@ -32996,11 +33019,11 @@ fact = true
 src = "<strong>Windows outside the Store: not code-signed.</strong> The <code>.msi</code> and <code>.zip</code> on GitHub Releases have no publisher signature, so SmartScreen warns, and you can't confirm who built the file the way you can for PuTTY. What you can check is the SHA-256."
 tgt = "<strong>Windows מחוץ ל־Store: לא חתומה דיגיטלית.</strong> ל־<code>.msi</code> ול־<code>.zip</code> ב־GitHub Releases אין חתימת מפרסם, ולכן SmartScreen מזהיר, ואי אפשר לוודא מי בנה את הקובץ כמו שאפשר ב־PuTTY. מה שאפשר לבדוק הוא ה־SHA-256."
 
-[segments.cc7c95a42381]
+[segments.91e1c1a1a6e8]
 pages = ["articles/putty-alternatives-fake-putty-downloads"]
 fact = true
-src = "<strong>Microsoft Store: not yet.</strong> The Store package was submitted on 4 December 2026 and is waiting for certification. Until it is approved, MyXterm is not in the Store."
-tgt = "<strong>Microsoft Store: עדיין לא.</strong> חבילת ה־Store הוגשה ב־4 בדצמבר 2026 וממתינה לאישור. עד שתאושר, MyXterm אינה ב־Store."
+src = '''<strong>Microsoft Store:</strong> MyXterm is available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, published by Pavel Stegnii.'''
+tgt = '''<strong>Microsoft Store:</strong> MyXterm זמין ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>, ומפרסם אותו Pavel Stegnii.'''
 
 [segments.2db72b97ce63]
 pages = ["articles/putty-alternatives-fake-putty-downloads"]
@@ -33605,11 +33628,11 @@ pages = ["articles/myxterm-on-windows"]
 src = "MyXterm on Windows: a free SSH client with SFTP, WSL tabs, RDP and serial ports"
 tgt = "MyXterm ב־Windows: לקוח SSH חינמי עם SFTP, לשוניות WSL, RDP ופורטים טוריים"
 
-[segments.113512b4d000]
+[segments.0595e126d731]
 pages = ["articles/myxterm-on-windows"]
 fact = true
-src = "<strong>Short answer.</strong> MyXterm is a free, open-source SSH client for Windows 10 and 11 (x64), with tabs and an SFTP browser. Install it with the <code>.msi</code> (for all users, in Program Files), the portable <code>.zip</code> (no installer, your data next to the program) or Scoop; the Microsoft Store listing is still waiting for certification. The Windows files are not code-signed yet, so SmartScreen warns before the first start. Local tabs run PowerShell, cmd, Git Bash or a WSL distribution, SSH uses the built-in engine by default, Remote Desktop opens in a tab, serial consoles use COM ports, and passwords go to Windows Credential Manager. Checked on 6 December 2026 against v0.1.0."
-tgt = "<strong>בקצרה.</strong> MyXterm הוא לקוח SSH חינמי ובקוד פתוח ל־Windows 10 ו־11 (x64), עם לשוניות ודפדפן SFTP. התקינו אותו עם קובץ ה־<code>.msi</code> (לכל המשתמשים, ב־Program Files), עם ה־<code>.zip</code> הנייד (בלי מתקין, והנתונים שלכם ליד התוכנה) או עם Scoop; הרישום ב־Microsoft Store עדיין ממתין לאישור. הקבצים של Windows עדיין לא חתומים דיגיטלית, ולכן SmartScreen מזהיר לפני ההפעלה הראשונה. לשוניות מקומיות מריצות PowerShell, cmd, Git Bash או הפצת WSL, SSH משתמש כברירת מחדל במנוע המובנה, Remote Desktop נפתח בלשונית, קונסולות טוריות משתמשות בפורטי COM, והסיסמאות נשמרות ב־Windows Credential Manager. נבדק ב־6 בדצמבר 2026 מול v0.1.0."
+src = '''<strong>Short answer.</strong> MyXterm is a free, open-source SSH client for Windows 10 and 11 (x64), with tabs and an SFTP browser. Install it with the <code>.msi</code> (for all users, in Program Files), the portable <code>.zip</code> (no installer, your data next to the program) or Scoop; it is also in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>. The Windows files are not code-signed yet, so SmartScreen warns before the first start. Local tabs run PowerShell, cmd, Git Bash or a WSL distribution, SSH uses the built-in engine by default, Remote Desktop opens in a tab, serial consoles use COM ports, and passwords go to Windows Credential Manager. Checked on 6 December 2026 against v0.1.0.'''
+tgt = '''<strong>בקצרה.</strong> MyXterm הוא לקוח SSH חינמי ובקוד פתוח ל־Windows 10 ו־11 (x64), עם לשוניות ודפדפן SFTP. התקינו אותו עם קובץ ה־<code>.msi</code> (לכל המשתמשים, ב־Program Files), עם ה־<code>.zip</code> הנייד (בלי מתקין, והנתונים שלכם ליד התוכנה) או עם Scoop; הוא זמין גם ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>. הקבצים של Windows עדיין לא חתומים דיגיטלית, ולכן SmartScreen מזהיר לפני ההפעלה הראשונה. לשוניות מקומיות מריצות PowerShell, cmd, Git Bash או הפצת WSL, SSH משתמש כברירת מחדל במנוע המובנה, Remote Desktop נפתח בלשונית, קונסולות טוריות משתמשות בפורטי COM, והסיסמאות נשמרות ב־Windows Credential Manager. נבדק ב־6 בדצמבר 2026 מול v0.1.0.'''
 
 [segments.6c0c8f2c943b]
 pages = ["articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos"]
@@ -33733,16 +33756,11 @@ fact = true
 src = '''Scoop downloads the portable <code>.zip</code> and checks it against the SHA-256 published with the release. Your data is in <code>%USERPROFILE%\scoop\persist\myxterm\data</code> and survives updates. Update with <code>scoop update myxterm</code>: a Scoop copy never replaces its own files, and when it finds a new version it shows you that command instead. <code>myxterm/myxterm-rc</code> follows release candidates too.'''
 tgt = '''Scoop מוריד את ה־<code>.zip</code> הנייד ובודק אותו מול ה־SHA-256 שמתפרסם עם הגרסה. הנתונים שלכם נמצאים ב־<code>%USERPROFILE%\scoop\persist\myxterm\data</code> ושורדים עדכונים. עדכנו עם <code>scoop update myxterm</code>: עותק של Scoop לא מחליף את הקבצים של עצמו, וכשהוא מוצא גרסה חדשה הוא מציג לכם את הפקודה הזו במקום. <code>myxterm/myxterm-rc</code> עוקב גם אחרי גרסאות release candidate.'''
 
-[segments.20268730060d]
-pages = ["articles/myxterm-on-windows"]
-src = "Microsoft Store (pending)"
-tgt = "Microsoft Store (בהמתנה)"
-
-[segments.4cbedf0ff190]
+[segments.3202a414d184]
 pages = ["articles/myxterm-on-windows"]
 fact = true
-src = "The name MyXterm is reserved in the Microsoft Store, and the Store package was submitted on 4 December 2026. It is waiting for certification, so MyXterm is not in the Store yet. The Store version will be signed by Microsoft and updated by the Store. A winget package is planned once the builds are signed."
-tgt = "השם MyXterm שמור ב־Microsoft Store, וחבילת ה־Store הוגשה ב־4 בדצמבר 2026. היא ממתינה לאישור, ולכן MyXterm עדיין לא ב־Store. גרסת ה־Store תהיה חתומה על ידי Microsoft ותתעדכן דרך ה־Store. חבילת winget מתוכננת ברגע שה־builds יהיו חתומים."
+src = '''MyXterm has been available in the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> since 22 December 2026, free. The Store version is signed by Microsoft, is updated by the Store and needs Windows 11. A winget package is planned once the builds are signed.'''
+tgt = '''MyXterm זמין ב־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> מאז 22 בדצמבר 2026, בחינם. גרסת ה־Store חתומה בידי Microsoft, מתעדכנת דרך ה־Store ודורשת Windows 11. חבילת winget מתוכננת אחרי שה־builds ייחתמו.'''
 
 [segments.ac0513a93b2b]
 pages = ["articles/myxterm-on-windows"]
@@ -33913,11 +33931,11 @@ pages = ["articles/myxterm-on-windows"]
 src = "Known limitations on Windows"
 tgt = "מגבלות ידועות ב־Windows"
 
-[segments.82c5d88fdb73]
+[segments.775900ecee61]
 pages = ["articles/myxterm-on-windows"]
 fact = true
-src = "The files are not code-signed, so SmartScreen warns; the Store version is still in certification."
-tgt = "הקבצים לא חתומים דיגיטלית, ולכן SmartScreen מזהיר; גרסת ה־Store עדיין בהמתנה לאישור."
+src = "The .msi and .zip files are not code-signed, so SmartScreen warns; the Microsoft Store version is signed by Microsoft."
+tgt = "קובצי ה־.msi וה־.zip אינם חתומים דיגיטלית, ולכן SmartScreen מזהיר; הגרסה ב־Microsoft Store חתומה בידי Microsoft."
 
 [segments.d656f6c33c9a]
 pages = ["articles/myxterm-on-windows"]
@@ -35719,11 +35737,11 @@ fact = true
 src = '''<strong>Passwords only in Windows Credential Manager</strong> <span class="st st-partial">partial</span> <span class="id">VAULT-001</span>.'''
 tgt = '''<strong>סיסמאות רק ב־Windows Credential Manager</strong> <span class="st st-partial">partial</span> <span class="id">VAULT-001</span>.'''
 
-[segments.035acc821c7d]
+[segments.080426851f3c]
 pages = ["articles/mobaxterm-alternative-windows"]
 fact = true
-src = '''Install it as a portable <code>.zip</code> (no administrator rights; sessions and settings in a folder beside the program), as an <code>.msi</code> for all users, or with Scoop. A Chocolatey package waits for Chocolatey's moderation and the Microsoft Store listing waits for certification, so neither can be installed yet; a <code>winget</code> package is planned once the builds are signed. Because the Windows files are not code-signed yet, SmartScreen warns before the first start. The details are in <a href="/articles/myxterm-on-windows">MyXterm on Windows</a>.'''
-tgt = '''התקינו אותו כקובץ <code>.zip</code> נייד (בלי הרשאות מנהל; ה־sessions וההגדרות נשמרים בתיקייה לצד התוכנה), כקובץ <code>.msi</code> לכל המשתמשים, או באמצעות Scoop. חבילת Chocolatey ממתינה לבדיקה של Chocolatey, והמוצר ב־Microsoft Store ממתין לאישור, ולכן עדיין אי אפשר להתקין באף אחד מהם; חבילת <code>winget</code> מתוכננת ברגע שה־builds ייחתמו. מכיוון שקובצי Windows עדיין לא חתומים דיגיטלית, SmartScreen מזהיר לפני ההפעלה הראשונה. הפרטים נמצאים במאמר <a href="/articles/myxterm-on-windows">MyXterm ב־Windows</a>.'''
+src = '''Install it as a portable <code>.zip</code> (no administrator rights; sessions and settings in a folder beside the program), as an <code>.msi</code> for all users, with Scoop or Chocolatey (<code>choco install myxterm</code>), or from the <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>. A <code>winget</code> package is planned once the builds are signed. Because the Windows files are not code-signed yet, SmartScreen warns before the first start. The details are in <a href="/articles/myxterm-on-windows">MyXterm on Windows</a>.'''
+tgt = '''התקינו אותו כקובץ <code>.zip</code> נייד (בלי הרשאות מנהל; ה־sessions וההגדרות נשמרים בתיקייה לצד התוכנה), כקובץ <code>.msi</code> לכל המשתמשים, באמצעות Scoop או Chocolatey (<code>choco install myxterm</code>), או להוריד מ־<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a>; חבילת <code>winget</code> מתוכננת ברגע שה־builds ייחתמו. מכיוון שקובצי Windows עדיין לא חתומים דיגיטלית, SmartScreen מזהיר לפני ההפעלה הראשונה. הפרטים נמצאים במאמר <a href="/articles/myxterm-on-windows">MyXterm ב־Windows</a>.'''
 
 [segments.897c12adda71]
 pages = ["articles/mobaxterm-alternative-windows"]

@@ -1688,7 +1688,7 @@ All of it is on GitHub: [github.com/adramelech/MyXterm](https://github.com/adram
 - **Production safety:** an identity strip on every remote pane that can't be hidden, PROD marked in words, and a hard stop on a changed host key.
 - **Secrets:** only in the OS keychain, never in a MyXterm file.
 
-MyXterm is young: v0.1.5 is its latest stable release. The macOS app is signed and notarized, for Apple silicon and for Intel (the Intel package has so far only been started in CI, not tried by hand). The Windows .zip and .msi on GitHub and the Linux packages are not code-signed; a Microsoft Store version is waiting for certification. Most features are partial against their full specification, and no third-party security audit has been done.
+MyXterm is young: v0.1.5 is its latest stable release. The macOS app is signed and notarized, for Apple silicon and for Intel (the Intel package has so far only been started in CI, not tried by hand). The Windows .zip and .msi on GitHub and the Linux packages are not code-signed; MyXterm is also available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P), and that version is signed by Microsoft. Most features are partial against their full specification, and no third-party security audit has been done.
 
 Feature by feature, with what is partial and what is planned: [features and status](https://myxterm.org/docs/features) and the [roadmap](https://myxterm.org/roadmap).
 
@@ -2335,7 +2335,7 @@ Windows 11, 6 December 2026. The Hosts page and the palette show demo hosts on d
 | `myxterm-windows-x86_64-<tag>.zip` | Portable .zip: keeps everything in its own folder; good for USB sticks; saved passwords stay on the PC. `myxterm.exe`, a `MyXterm.portable` marker, licence files and an `UNSIGNED.txt` note. Nothing is installed. | You want to try it, have no administrator rights, or run it from a USB stick or a tools folder. |
 | `myxterm-windows-x86_64-<tag>.msi` | Windows Installer package: installs for all users into `C:\Program Files\MyXterm` with a Start menu shortcut, and upgrades in place. | You want a normal installed app. Every preview build includes it: a per-machine install, unsigned like the .zip. |
 
-The name MyXterm is reserved in the Microsoft Store, and the Store package of 0.1.0-rc.5 was submitted on 4 December 2026. It is waiting for certification, so MyXterm is not in the Store yet. A `winget` package is planned once builds are signed.
+MyXterm is also in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P), free: see Microsoft Store below. A `winget` package is planned once builds are signed.
 
 ### Install
 
@@ -2352,6 +2352,14 @@ Portable means no installer and nothing in your user profile: sessions, settings
 1. Download the .msi and check its SHA-256.
 2. Double-click it and approve the administrator prompt. There is no wizard: it installs into `C:\Program Files\MyXterm` and adds **MyXterm** to the Start menu.
 3. For a silent install from an administrator PowerShell: `msiexec /i .\myxterm-windows-x86_64-<tag>.msi /qn`.
+
+#### Microsoft Store
+
+[](https://apps.microsoft.com/detail/9P17PJMVCL8P)
+
+MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the “Unknown publisher” warning for it, and the Store installs its updates: the built-in updater does not apply there.
+
+As of 22 December 2026 the Store has version 0.1.2. Version 0.1.5 was submitted the same day and is in certification. The Store will update the app to it once Microsoft approves it, usually within a few days; there is no promised date. The Store version needs Windows 11; on Windows 10 use the .zip or .msi.
 
 #### Scoop
 
@@ -2424,7 +2432,7 @@ MyXterm is developed on macOS (Apple silicon). On Windows, as of 6 December 2026
 
 - Changes to the Rust code are built and tested in CI on Windows (format, lints, unit tests, a launch check), and CI installs, starts and uninstalls the .msi.
 - Every release from 0.1.0-rc.1 to 0.1.0 was tested by hand on Windows 11 and Windows Server 2022 before it was published: SSH, SFTP, Remote Desktop and more. 0.1.0 passed those test rounds. 0.1.1 adds the terminal scrollbar and Shift+PgUp / Shift+PgDn fixes a blank history on a new tab and lets the scrollbar thumb follow a held drag; on Windows these are covered by automated tests (the new-tab fix including a real Windows console in CI), not tested by hand. Many of 0.1.2's fixes were checked by hand on Windows 11: the mouse in terminal programs over SSH, follow terminal folder, the MobaXterm import, scrolling the tool pages, the Tunnels colours, the session log after closing with the X button and RDP to a server with Remote Desktop licensing. The rest have automated tests only (see the [release notes](https://myxterm.org/docs/changelog#v0.1.2-limitations)).
-- The .zip and .msi are not code-signed, so SmartScreen warns on first start. The Microsoft Store version is still waiting for certification.
+- The .zip and .msi are not code-signed, so SmartScreen warns on first start. The Microsoft Store version is signed by Microsoft; it is 0.1.2 until 0.1.5 passes certification.
 - Known limitations: input methods (IME) for Japanese, Chinese and similar input are not supported in terminals yet, and a shell prompt wider than its pane redraws badly after a resize. All of them are in the [known limitations](https://myxterm.org/docs/changelog#v0.1.0-limitations).
 
 The record is APP-102 in [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml). If something breaks, please [open an issue](https://github.com/adramelech/MyXterm/issues).
@@ -2437,7 +2445,7 @@ Yes. MyXterm is free and open source under the Apache License 2.0, with no paid 
 
 #### Why does Windows SmartScreen warn about MyXterm?
 
-Because the Windows builds, the stable release included, are not code-signed yet, so Windows shows Unknown publisher. For a build you checked against its SHA-256, choose More info, then Run anyway. Signed builds are coming; don't turn SmartScreen off.
+Because the Windows builds, the stable release included, are not code-signed yet, so Windows shows Unknown publisher. For a build you checked against its SHA-256, choose More info, then Run anyway. Signed builds are coming; don't turn SmartScreen off. The Microsoft Store version is signed by Microsoft.
 
 #### Do I need administrator rights?
 
@@ -2909,7 +2917,7 @@ The Windows `.zip` and the Linux `.tar.gz` ship a `MyXterm.portable` file, so th
 
 #### Microsoft Store package
 
-The release workflow also builds an MSIX package for the Microsoft Store, and the name MyXterm is reserved there. MyXterm is not in the Store yet. Store certification refused the first package because it turned Windows' file and registry virtualization off for the whole app. From 0.1.2 the package keeps it on and excludes only MyXterm's two data folders, so the Store version needs Windows 11; on Windows 10 use the .msi, zip or winget package. Inside the Store package the built-in updater is off and portable mode can't switch on.
+MyXterm is available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P), free; the release workflow builds its MSIX package. From 0.1.2 the package keeps Windows' file and registry virtualization on and excludes only MyXterm's two data folders, so the Store version needs Windows 11; on Windows 10 use the .msi or zip. Inside the Store package the built-in updater is off and portable mode can't switch on.
 
 ### New in 0.1.2
 
@@ -3958,7 +3966,7 @@ URL: https://myxterm.org/articles/is-myxterm-safe-to-install · Last updated: 20
 
 By Pavel Stegnii · Published 2026-12-03 · [All articles](https://myxterm.org/articles/)
 
-**Short answer.** On macOS, MyXterm builds are now signed with the developer's Apple Developer ID and notarized by Apple, and you can check both in Terminal in ten seconds. On Windows, the .msi and .zip files are still unsigned, so SmartScreen may warn; a Microsoft Store version, signed by Microsoft, is coming but not available yet. Every download has a SHA-256 checksum, the source is public under Apache-2.0, and the app has no telemetry and no account.
+**Short answer.** On macOS, MyXterm builds are now signed with the developer's Apple Developer ID and notarized by Apple, and you can check both in Terminal in ten seconds. On Windows, the .msi and .zip files are still unsigned, so SmartScreen may warn; MyXterm is also available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P), and that version is signed by Microsoft. Every download has a SHA-256 checksum, the source is public under Apache-2.0, and the app has no telemetry and no account.
 
 "Is it safe?" is the right question to ask about any program that will hold your SSH keys and passwords. A signature can't prove that software is good. It proves two narrower things that you can check yourself: who built the file, and that nobody changed it after that. This article explains what each check means, how to run it, and what is still missing.
 
@@ -4007,7 +4015,7 @@ Look for `Authority=Developer ID Application: Pavel Stegnii (GSP98WGP7L)` and `T
 
 Windows has its own check, Microsoft Defender SmartScreen. It looks at the file's signature and at its reputation: how many people have downloaded and run it [3]. The MyXterm .msi and .zip on GitHub are not signed yet, so SmartScreen may show “Windows protected your PC”. **More info** → **Run anyway** gets past it, unless a company policy turns that off; on Windows 11 with Smart App Control on, an unsigned file can be blocked outright [3]. Microsoft's own documentation says that even a paid certificate doesn't remove the warning for a new app until it builds up download history, which takes weeks [4].
 
-The Microsoft Store avoids that problem. Packages submitted to the Store are signed by the Store, at no cost to the developer [4], and Microsoft says Store installs never show a SmartScreen warning [3]. MyXterm's developer account and Store name are set up, and every release is also built as a Store package; the first one has been submitted and is still in certification. Microsoft's review usually takes one to three business days. After approval, the listing will be at apps.microsoft.com/detail/9P17PJMVCL8P. It is not live yet: **MyXterm is not in the Store today**. Until then, use the [Windows download](https://myxterm.org/download-windows) and the checksum below.
+The Microsoft Store avoids that problem. Packages submitted to the Store are signed by the Store, at no cost to the developer [4], and Microsoft says Store installs never show a SmartScreen warning [3]. MyXterm has been available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P) since 22 December 2026, free. For the other downloads, see the [Windows download](https://myxterm.org/download-windows) page and the checksum below.
 
 ### Checksums: SHA256SUMS
 
@@ -4053,11 +4061,11 @@ Run spctl -a -vv on the app in Terminal. A notarized app shows accepted and sour
 
 #### Why does Windows SmartScreen warn about MyXterm?
 
-The .msi and .zip files on GitHub are not code-signed yet, and SmartScreen warns about unsigned files from new publishers. You can click More info and Run anyway after checking the file against SHA256SUMS. The Microsoft Store version, signed by Microsoft, will not show this warning.
+The .msi and .zip files on GitHub are not code-signed yet, and SmartScreen warns about unsigned files from new publishers. You can click More info and Run anyway after checking the file against SHA256SUMS. The Microsoft Store version, signed by Microsoft, does not show this warning.
 
 #### Is MyXterm in the Microsoft Store?
 
-Not yet. The developer account and Store name are set up, and every release is also built as a Store package. The first one has been submitted and is still in certification; Microsoft's review usually takes one to three business days.
+Yes. MyXterm has been available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P) since 22 December 2026, free. The Store version is signed by Microsoft and updated by the Store.
 
 #### Can I install MyXterm with Homebrew?
 
@@ -4256,7 +4264,7 @@ MyXterm is built for Windows 10 and 11 (x64) and comes as a portable .zip or an 
 
 v0.1.5 is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet · Releases up to 0.1.0 tested by hand on Windows 11 and Windows Server 2022.
 
-Being honest about Windows: MyXterm is developed on macOS. On Windows it is built and tested in CI, and every release from 0.1.0-rc.1 to 0.1.0 was tested by hand on Windows 11 and Windows Server 2022 before it was published, including SSH, SFTP and Remote Desktop; 0.1.1 only adds the terminal scrollbar and is covered there by automated tests, not tested by hand. Many of 0.1.2's fixes were checked by hand on Windows 11; the [release notes](https://myxterm.org/docs/changelog#v0.1.2-limitations) say which. Because the files are not code-signed, SmartScreen warns on first start. MyXterm is not in the Microsoft Store yet. Try it on test hosts first.
+Being honest about Windows: MyXterm is developed on macOS. On Windows it is built and tested in CI, and every release from 0.1.0-rc.1 to 0.1.0 was tested by hand on Windows 11 and Windows Server 2022 before it was published, including SSH, SFTP and Remote Desktop; 0.1.1 only adds the terminal scrollbar and is covered there by automated tests, not tested by hand. Many of 0.1.2's fixes were checked by hand on Windows 11; the [release notes](https://myxterm.org/docs/changelog#v0.1.2-limitations) say which. Because the files are not code-signed, SmartScreen warns on first start. MyXterm is also available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P), and that version is signed by Microsoft. Try it on test hosts first.
 
 The [Windows download page](https://myxterm.org/download-windows) explains which file to pick, how to check its SHA-256, the SmartScreen step and where your data lives.
 
@@ -4681,7 +4689,7 @@ What you do not get:
 - **A shared team vault.** None.
 - **Autocomplete and snippets.** Termius lists both; in MyXterm snippets are [planned] `AUTO-001` and there is no autocomplete.
 - **A Termius importer.** None. MyXterm reads the hosts in `~/.ssh/config` [partial] `SSH-011`.
-- **A long track record.** MyXterm's latest stable release is v0.1.5. The macOS builds are signed and notarized. The Windows and Linux downloads are not code-signed; a Microsoft Store package has been submitted and is still in certification [7].
+- **A long track record.** MyXterm's latest stable release is v0.1.5. The macOS builds are signed and notarized. The Windows and Linux downloads are not code-signed; a Microsoft Store version, signed by Microsoft, is available [7].
 
 The side-by-side table with Termius, and how to move your hosts, is on the [Termius alternative](https://myxterm.org/termius-alternative) page.
 
@@ -4726,7 +4734,7 @@ Vendor pages read on 4 December 2026. Vendors change their pages, prices and lic
 4. electerm README: [github.com/electerm/electerm](https://github.com/electerm/electerm)
 5. Termix README: [github.com/Termix-SSH/Termix](https://github.com/Termix-SSH/Termix)
 6. Tabby README: [github.com/Eugeny/tabby](https://github.com/Eugeny/tabby)
-7. MyXterm news, Microsoft Store submission: [myxterm.org/news/store-submission-and-windows-11](https://myxterm.org/news/store-submission-and-windows-11)
+7. MyXterm in the Microsoft Store: [apps.microsoft.com/detail/9P17PJMVCL8P](https://apps.microsoft.com/detail/9P17PJMVCL8P)
 
 ## Free RDP client for Mac next to your SSH sessions (Windows App alternative)
 
@@ -5767,7 +5775,7 @@ v0.1.5 is the current stable release. macOS builds are signed and notarized; Win
 
 - **macOS: signed and notarized.** Builds carry the developer's Apple Developer ID signature and Apple's notarization, and you can check both with `spctl -a -vv /Applications/MyXterm.app`. [Is MyXterm safe to install?](https://myxterm.org/articles/is-myxterm-safe-to-install) shows the expected output.
 - **Windows outside the Store: not code-signed.** The `.msi` and `.zip` on GitHub Releases have no publisher signature, so SmartScreen warns, and you can't confirm who built the file the way you can for PuTTY. What you can check is the SHA-256.
-- **Microsoft Store: not yet.** The Store package was submitted on 4 December 2026 and is waiting for certification. Until it is approved, MyXterm is not in the Store.
+- **Microsoft Store:** MyXterm is available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P), published by Pavel Stegnii.
 - **Linux: not code-signed** either; the same SHA-256 check applies.
 
 To check a Windows download, in PowerShell, in the folder with the file:
@@ -5919,7 +5927,7 @@ URL: https://myxterm.org/articles/myxterm-on-windows · Last updated: 2026-12-16
 
 By Pavel Stegnii · Published 2026-12-06 · [All articles](https://myxterm.org/articles/)
 
-**Short answer.** MyXterm is a free, open-source SSH client for Windows 10 and 11 (x64), with tabs and an SFTP browser. Install it with the `.msi` (for all users, in Program Files), the portable `.zip` (no installer, your data next to the program) or Scoop; the Microsoft Store listing is still waiting for certification. The Windows files are not code-signed yet, so SmartScreen warns before the first start. Local tabs run PowerShell, cmd, Git Bash or a WSL distribution, SSH uses the built-in engine by default, Remote Desktop opens in a tab, serial consoles use COM ports, and passwords go to Windows Credential Manager. Checked on 6 December 2026 against v0.1.0.
+**Short answer.** MyXterm is a free, open-source SSH client for Windows 10 and 11 (x64), with tabs and an SFTP browser. Install it with the `.msi` (for all users, in Program Files), the portable `.zip` (no installer, your data next to the program) or Scoop; it is also in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P). The Windows files are not code-signed yet, so SmartScreen warns before the first start. Local tabs run PowerShell, cmd, Git Bash or a WSL distribution, SSH uses the built-in engine by default, Remote Desktop opens in a tab, serial consoles use COM ports, and passwords go to Windows Credential Manager. Checked on 6 December 2026 against v0.1.0.
 
 ### System requirements for Windows
 
@@ -5949,9 +5957,9 @@ scoop install myxterm/myxterm
 
 Scoop downloads the portable `.zip` and checks it against the SHA-256 published with the release. Your data is in `%USERPROFILE%\scoop\persist\myxterm\data` and survives updates. Update with `scoop update myxterm`: a Scoop copy never replaces its own files, and when it finds a new version it shows you that command instead. `myxterm/myxterm-rc` follows release candidates too.
 
-#### Microsoft Store (pending)
+#### Microsoft Store
 
-The name MyXterm is reserved in the Microsoft Store, and the Store package was submitted on 4 December 2026. It is waiting for certification, so MyXterm is not in the Store yet. The Store version will be signed by Microsoft and updated by the Store. A winget package is planned once the builds are signed.
+MyXterm has been available in the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P) since 22 December 2026, free. The Store version is signed by Microsoft, is updated by the Store and needs Windows 11. A winget package is planned once the builds are signed.
 
 #### Which one to pick
 
@@ -6001,7 +6009,7 @@ Plain Ctrl+letter belongs to the shell, so app shortcuts use Ctrl+Shift, as in W
 
 ### Known limitations on Windows
 
-- The files are not code-signed, so SmartScreen warns; the Store version is still in certification.
+- The .msi and .zip files are not code-signed, so SmartScreen warns; the Microsoft Store version is signed by Microsoft.
 - No ARM64 build.
 - Not tested by hand yet: serial with a real adapter, X11 forwarding from a Windows client, display scaling of 125 % and 150 %, and updating an installed copy from inside the app.
 - Input-method composition for Japanese, Chinese and similar input is not supported in terminals yet.
@@ -6572,7 +6580,7 @@ MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager. T
 - **Import from MobaXterm**: SSH, RDP and VNC sessions with their folders, from an `.mxtsessions` export or `MobaXterm.ini` [partial] `SESS-005`.
 - **Passwords only in Windows Credential Manager** [partial] `VAULT-001`.
 
-Install it as a portable `.zip` (no administrator rights; sessions and settings in a folder beside the program), as an `.msi` for all users, or with Scoop. A Chocolatey package waits for Chocolatey's moderation and the Microsoft Store listing waits for certification, so neither can be installed yet; a `winget` package is planned once the builds are signed. Because the Windows files are not code-signed yet, SmartScreen warns before the first start. The details are in [MyXterm on Windows](https://myxterm.org/articles/myxterm-on-windows).
+Install it as a portable `.zip` (no administrator rights; sessions and settings in a folder beside the program), as an `.msi` for all users, with Scoop or Chocolatey (`choco install myxterm`), or from the [Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P). A `winget` package is planned once the builds are signed. Because the Windows files are not code-signed yet, SmartScreen warns before the first start. The details are in [MyXterm on Windows](https://myxterm.org/articles/myxterm-on-windows).
 
 ### What MyXterm doesn't do
 

@@ -195,6 +195,15 @@ class UntrustedTranslations(unittest.TestCase):
         self.assertNotIn("<script>x", html_out)
         self.assertIn('alt="Картинка&quot;&gt;x"', html_out)
 
+    def test_a_picture_with_text_has_one_file_per_language(self):
+        body = ('<p><img src="/assets/badges/ms-store-en.svg" '
+                'data-lang-src="/assets/badges/ms-store-{lang}.svg" alt="Store"></p>')
+        lang = lang_with({})
+        ctx = i18n.Ctx(lang, {"ru": {"index"}}, i18n.Source(), [])
+        self.assertIn('src="/assets/badges/ms-store-ru.svg"', i18n.render_page(template(body), ctx, [lang], 0.0))
+        with self.assertRaises(i18n.I18nError):
+            i18n.render_page(template(body.replace("ms-store-{lang}", "missing-{lang}")), ctx, [lang], 0.0)
+
 
 class SiteCopy(unittest.TestCase):
     """A temporary copy of website/ and scripts/website/."""

@@ -28,7 +28,10 @@ every system are on the [download page](https://myxterm.org/download) and
 | macOS (Homebrew) | `brew install --cask adramelech/tap/myxterm` |
 | Windows (Scoop) | `scoop bucket add myxterm https://github.com/adramelech/scoop-bucket` then `scoop install myxterm/myxterm` |
 | Windows (Chocolatey) | `choco install myxterm` |
+| Windows (Microsoft Store) | [MyXterm in the Microsoft Store](https://apps.microsoft.com/detail/9P17PJMVCL8P) |
 | Arch Linux (AUR, community) | `yay -S myxterm` |
+
+<a href="https://apps.microsoft.com/detail/9P17PJMVCL8P"><img src="website/assets/badges/ms-store-en.svg" width="161" height="44" alt="Get MyXterm from the Microsoft Store"></a>
 
 - macOS builds are signed with Developer ID and notarized by Apple. Windows and Linux builds are not code-signed yet,
   so Windows SmartScreen may warn.

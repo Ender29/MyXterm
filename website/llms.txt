@@ -122,6 +122,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64). Each do
 
 ## News
 
+- [MyXterm is in the Microsoft Store](https://myxterm.org/news/myxterm-in-the-microsoft-store) (2026-12-22): MyXterm is now in the Microsoft Store, free. It has 0.1.2 today; 0.1.5 is in certification and will arrive as an update.
 - [What is coming in MyXterm 0.1.6](https://myxterm.org/news/what-is-coming-in-myxterm-0-1-6) (2026-12-21): The plan for MyXterm 0.1.6: MobaXterm import with passwords, a server monitor, one-time codes, a transfer queue, file preview and more. All of it is planned.
 - [Files and the two-panel Commander](https://myxterm.org/news/files-and-commander) (2026-12-21): SFTP over the terminal's own connection, transfers that are verified before they count as done, and a two-panel Commander with Total Commander keys.
 - [MyXterm 0.1.5: tabs in their own windows, automatic reconnect, tunnels and files](https://myxterm.org/news/myxterm-0-1-5) (2026-12-20): MyXterm 0.1.5 moves tabs into their own windows, reconnects lost SSH sessions, signs tunnels in, opens web sessions in a tab and speaks seven languages.
