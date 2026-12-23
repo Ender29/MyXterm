@@ -503,6 +503,11 @@ kind = "safety"
 src = "{key} copies only outside PROD sessions:"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.06aca51b7c0ba3e5]
+kind = "plain"
+src = "Not opening {name}: that isn't a valid file name"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.06f38015332e45a1]
 kind = "plain"
 src = "log folder can't contain control characters"
@@ -4878,6 +4883,12 @@ kind = "plain"
 src = "New file with a number"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.46a6da5398ff4f9e]
+kind = "plain"
+ctx = "setting search words"
+src = "follow, terminal folder, osc7, sync, 跟随, 目录, 同步"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.46a86a9156e024bd]
 kind = "plain"
 src = "Start XQuartz (X11)"
@@ -6376,6 +6387,11 @@ kind = "plain"
 src = "▸ What the CLI printed"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.5c942bd2adda0b89]
+kind = "plain"
+src = "New Files panels and Commanders list names that start with a dot. The eye button in a Files panel switches it too, and what you pick there is kept for every session."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.5c9d8931df5e3270]
 kind = "plain"
 src = "via {name}"
@@ -6510,6 +6526,11 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "no files"
 files = ["apps/desktop/src/rdp_files.rs"]
+
+[msg.5f6a2e788b465322]
+kind = "plain"
+src = "Delete"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.5f7188e2b865423e]
 kind = "safety"
@@ -6930,6 +6951,11 @@ kind = "plain"
 src = "“{name}” didn't reach the remote: reading it on this computer took longer than 30 seconds."
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.64a7da20adac495b]
+kind = "plain"
+src = "Rename"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.64b9568fe655b7d6]
 kind = "plain"
 ctx = "settings"
@@ -7073,6 +7099,12 @@ kind = "button"
 ctx = "run on"
 src = "Preview"
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.66e88c673b0bc84f]
+kind = "plain"
+ctx = "file dialog"
+src = "Choose a program"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.66f2c30cc750f4fb]
 kind = "plain"
@@ -7586,6 +7618,11 @@ ctx = "tab menu"
 src = "Move tab right"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.6e810a8899112691]
+kind = "plain"
+src = "Open"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.6e85ceb69365af19]
 kind = "plain"
 src = "When an SSH session's server offers SFTP, the Files panel connects and opens by itself. A session can turn it off or on for itself in Edit session > Advanced SSH."
@@ -7627,6 +7664,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "button"
 src = "Start XQuartz"
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.6f0f708ff3d536e3]
+kind = "plain"
+src = "Couldn't open {path}: {e}"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.6f4771d1defde3fa]
 kind = "plain"
@@ -8605,6 +8647,12 @@ kind = "plain"
 src = "Copied"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.7d808ee64ccc8b55]
+kind = "plain"
+ctx = "settings"
+src = "Clear"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.7d877f03b2d4886d]
 kind = "plain"
 src = "Replace {name} (only the version shown here)"
@@ -8615,6 +8663,11 @@ kind = "plain"
 ctx = "network tool"
 src = "DNS"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.7daa66083e5cd1d5]
+kind = "plain"
+src = "Open with…"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.7db84bb728cd0a74]
 kind = "button"
@@ -9467,6 +9520,11 @@ kind = "plain"
 src = "Permission denied"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.8c6ef3f77db38aef]
+kind = "plain"
+src = "New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. Changing this switch also clears remembered choices that contradict it, and open panels follow at once. A folder reported for another host is never followed."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.8c73b9a03fb866d1]
 kind = "plain"
 src = "Copy stopped."
@@ -9533,6 +9591,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
 files = ["apps/desktop/src/web_tab.rs"]
+
+[msg.8d4a0e99f53318fd]
+kind = "plain"
+src = "Copy file path"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.8d4babd424fbc43f]
 kind = "plain"
@@ -10964,6 +11027,11 @@ kind = "plain"
 src = "size verified"
 files = ["apps/desktop/src/file_conn.rs"]
 
+[msg.a21a296ecd32cc4b]
+kind = "plain"
+src = "Permissions"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.a259411ac35a3a4c]
 kind = "plain"
 src = "Theme: follow system, dark, light, high contrast"
@@ -11490,6 +11558,11 @@ kind = "plain"
 ctx = "reconnect bar"
 src = "Automatic reconnect stopped: the session was edited. Press R."
 files = ["apps/desktop/src/auto_reconnect.rs"]
+
+[msg.aa809f531df78137]
+kind = "plain"
+src = "Couldn't create {dir}: {e}"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.aa8b67cf7097d363]
 kind = "plain"
@@ -12420,6 +12493,11 @@ kind = "plain"
 src = "Passwords can't be stored on this computer right now: {problem}."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.b7b023ab9b5703bf]
+kind = "plain"
+src = "Show hidden files"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.b7b55f8a3a94f386]
 kind = "button"
 ctx = "conflict card"
@@ -12893,6 +12971,12 @@ files = ["apps/desktop/src/update_view.rs"]
 kind = "plain"
 src = "next step (Enter alone never runs anything)"
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.be400bedc2c1f85b]
+kind = "button"
+ctx = "files menu"
+src = "Download"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.be601466538ab641]
 kind = "plain"
@@ -13691,6 +13775,11 @@ ctx = "KeePassXC"
 src = "Entry"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.c8f5e2d38af4d6cc]
+kind = "plain"
+src = "Follow terminal folder by default"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.c912a61b62eceb1c]
 kind = "plain"
 src = "Edit path"
@@ -13725,6 +13814,11 @@ files = ["apps/desktop/src/rdp_files.rs"]
 kind = "plain"
 src = "The server is handing the session over (same computer, one-time sign-in)…"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.c98cfcdf20723278]
+kind = "plain"
+src = "Downloading {name}…"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.c998a2b5ee41cf63]
 kind = "plain"
@@ -17094,6 +17188,12 @@ kind = "plain"
 src = "SHA-1 is broken for signatures; use only for equipment that offers nothing newer"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.f856c995599fdb34]
+kind = "plain"
+ctx = "setting search words"
+src = "hidden, hidden files, dotfiles, dot files, 显示, 隐藏, 隐藏文件, 点文件"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.f8785b89acd49721]
 kind = "plain"
 src = "Address *"
@@ -17226,6 +17326,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "button"
 src = "Back"
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.fa1afc55734471d2]
+kind = "plain"
+src = "Not opening {name}: the connection isn't ready"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.fa4dbe3e032d8f29]
 kind = "safety"

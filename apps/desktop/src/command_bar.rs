@@ -441,7 +441,21 @@ impl Workspace {
                             .child(crate::palette::menu_title(name))
                             .on_click(cx.listener(move |ws, ev: &gpui::ClickEvent, _, cx| {
                                 ws.open_menu(MenuTarget::Menu(i), menu_anchor(ev), cx)
-                            })),
+                            }))
+                            // Once a menu is open, sliding along the menu bar switches to the title under the pointer
+                            // (the classic desktop behaviour). With nothing open, a click still opens it, so a
+                            // passing pointer never pulls a menu down.
+                            .on_mouse_move(cx.listener(
+                                move |ws, ev: &gpui::MouseMoveEvent, _, cx| {
+                                    let already = matches!(
+                                        ws.menu.as_ref().map(|m| &m.target),
+                                        Some(MenuTarget::Menu(j)) if *j == i
+                                    );
+                                    if ws.menu.is_some() && !already {
+                                        ws.open_menu(MenuTarget::Menu(i), ev.position, cx);
+                                    }
+                                },
+                            )),
                     );
                 }
             }

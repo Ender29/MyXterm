@@ -520,6 +520,7 @@ impl CommanderView {
         fc: Entity<FileConn>,
         source: WeakEntity<TerminalView>,
         source_title: String,
+        show_hidden: bool,
         cx: &mut Context<Self>,
     ) -> CommanderView {
         let subs = vec![
@@ -529,12 +530,16 @@ impl CommanderView {
             cx.observe(&fc, |_, _, cx| cx.notify()),
         ];
         let label = fc.read(cx).label.clone();
+        let mut local = Panel::new(cx);
+        let mut remote = Panel::new(cx);
+        local.list.set_show_hidden(show_hidden);
+        remote.list.set_show_hidden(show_hidden);
         let mut v = CommanderView {
             fc,
             source,
             source_title,
-            local: Panel::new(cx),
-            remote: Panel::new(cx),
+            local,
+            remote,
             active: Side::Local,
             conn: Conn::Starting,
             label,
@@ -559,6 +564,13 @@ impl CommanderView {
     /// The connection this Commander shows (one Commander per connection).
     pub(crate) fn connection(&self) -> &Entity<FileConn> {
         &self.fc
+    }
+
+    /// Applies Settings → Files → "Show hidden files" to both sides without recording it again.
+    pub(crate) fn set_show_hidden(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.local.list.set_show_hidden(on);
+        self.remote.list.set_show_hidden(on);
+        cx.notify();
     }
 
     /// The title of the tab: "Commander · user@host".

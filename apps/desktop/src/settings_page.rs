@@ -144,7 +144,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 54] = [
+pub(crate) const SETTINGS: [SettingDef; 56] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -637,6 +637,36 @@ pub(crate) const SETTINGS: [SettingDef; 54] = [
             )
         }),
         needs: Needs::Reconnect,
+    },
+    SettingDef {
+        id: "files_follow_terminal",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Follow terminal folder by default").into()),
+        help: Msg(|| {
+            tr!("New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. Changing this switch also clears remembered choices that contradict it, and open panels follow at once. A folder reported for another host is never followed.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "follow, terminal folder, osc7, sync, 跟随, 目录, 同步"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "files_show_hidden",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Show hidden files").into()),
+        help: Msg(|| {
+            tr!("New Files panels and Commanders list names that start with a dot. The eye button in a Files panel switches it too, and what you pick there is kept for every session.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "hidden, hidden files, dotfiles, dot files, 显示, 隐藏, 隐藏文件, 点文件"
+            )
+        }),
+        needs: Needs::Now,
     },
     SettingDef {
         id: "files_edit_with",
@@ -1133,6 +1163,8 @@ impl Workspace {
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
+            "files_follow_terminal" => self.files_follow_terminal != d.files_follow_terminal,
+            "files_show_hidden" => self.files_show_hidden != d.files_show_hidden,
             "files_edit_with" => crate::edit_copy::edit_with() != d.files_edit_with,
             "download_folder" => crate::downloads::folder() != d.download_folder,
             "download_ask" => crate::downloads::ask() != d.download_ask,
@@ -1188,6 +1220,10 @@ impl Workspace {
             "command_bar_pinned" => self.bar_pinned = d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels = d.command_bar_labels,
             "files_auto_open" => self.files_auto = d.files_auto_open,
+            "files_follow_terminal" => {
+                return self.set_files_follow_default(d.files_follow_terminal, cx);
+            }
+            "files_show_hidden" => return self.set_files_show_hidden(d.files_show_hidden, cx),
             "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
             "download_folder" => self.reset_download_folder(&d.download_folder, cx),
             "download_ask" => crate::downloads::set_ask(d.download_ask),
@@ -1673,6 +1709,46 @@ impl Workspace {
                         ws.save_settings();
                         cx.notify();
                     },
+                )
+                .into_any_element(),
+            "files_follow_terminal" => {
+                let remembered = self.files_follow_on.len() + self.files_follow_off.len();
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(self.switch(
+                        "set-follow-default",
+                        self.files_follow_terminal,
+                        locked.is_none(),
+                        cx,
+                        |ws, _, cx| ws.set_files_follow_default(!ws.files_follow_terminal, cx),
+                    ))
+                    .when(remembered > 0, |d| {
+                        d.child(
+                            Self::button_kind(
+                                "set-follow-forget",
+                                "refresh",
+                                tr!(ctx = "settings", "Clear"),
+                                ButtonKind::Ghost,
+                            )
+                            .on_click(cx.listener(|ws, _, _, cx| {
+                                ws.files_follow_on.clear();
+                                ws.files_follow_off.clear();
+                                ws.save_settings();
+                                cx.notify();
+                            })),
+                        )
+                    })
+                    .into_any_element()
+            }
+            "files_show_hidden" => self
+                .switch(
+                    "set-show-hidden",
+                    self.files_show_hidden,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| ws.set_files_show_hidden(!ws.files_show_hidden, cx),
                 )
                 .into_any_element(),
             "option_as_meta" => {
@@ -2679,7 +2755,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 54] = [
+const SETTING_RESET_IDS: [&str; 56] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2712,6 +2788,8 @@ const SETTING_RESET_IDS: [&str; 54] = [
     "reset-ctrl-v-pastes",
     "reset-option-meta",
     "reset-files",
+    "reset-follow",
+    "reset-show-hidden",
     "reset-edit-with",
     "reset-download-folder",
     "reset-download-ask",

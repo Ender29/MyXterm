@@ -1,4 +1,4 @@
-# MyXterm UI catalog: 简体中文 (zh-CN). Format and rules: l10n/README.md.
+﻿# MyXterm UI catalog: 简体中文 (zh-CN). Format and rules: l10n/README.md.
 # Only translated entries live here (review M4); a message without an entry shows English.
 
 [language]
@@ -510,6 +510,11 @@ draft = "machine"
 [msg.06a91ddeb9457ffa]
 src = "{key} copies only outside PROD sessions:"
 tgt = "{key} 仅在非 PROD 会话中复制："
+draft = "machine"
+
+[msg.06aca51b7c0ba3e5]
+src = "Not opening {name}: that isn't a valid file name"
+tgt = "未打开 {name}：这不是有效的文件名"
 draft = "machine"
 
 [msg.06f38015332e45a1]
@@ -4875,6 +4880,12 @@ src = "New file with a number"
 tgt = "带编号的新文件"
 draft = "machine"
 
+[msg.46a6da5398ff4f9e]
+ctx = "setting search words"
+src = "follow, terminal folder, osc7, sync, 跟随, 目录, 同步"
+tgt = "follow, terminal folder, osc7, sync, 跟随, 目录, 同步"
+draft = "machine"
+
 [msg.46a86a9156e024bd]
 src = "Start XQuartz (X11)"
 tgt = "启动 XQuartz（X11）"
@@ -6373,6 +6384,11 @@ src = "▸ What the CLI printed"
 tgt = "▸ CLI 的输出"
 draft = "machine"
 
+[msg.5c942bd2adda0b89]
+src = "New Files panels and Commanders list names that start with a dot. The eye button in a Files panel switches it too, and what you pick there is kept for every session."
+tgt = "新的文件面板和 Commander 会列出以点开头的名称。文件面板中的眼睛按钮也会切换此设置，在那里做出的选择会保留到每个会话。"
+draft = "machine"
+
 [msg.5c9d8931df5e3270]
 src = "via {name}"
 tgt = "经 {name}"
@@ -6505,6 +6521,11 @@ draft = "machine"
 [msg.5f467f867af696c9]
 src = "no files"
 tgt = "没有文件"
+draft = "machine"
+
+[msg.5f6a2e788b465322]
+src = "Delete"
+tgt = "删除"
 draft = "machine"
 
 [msg.5f7188e2b865423e]
@@ -6926,6 +6947,11 @@ src = "“{name}” didn't reach the remote: reading it on this computer took lo
 tgt = "“{name}”未到达远程：在这台计算机上读取它花了超过 30 秒。"
 draft = "machine"
 
+[msg.64a7da20adac495b]
+src = "Rename"
+tgt = "重命名"
+draft = "machine"
+
 [msg.64b9568fe655b7d6]
 ctx = "settings"
 src = "One-click SOCKS proxy on PROD"
@@ -7068,6 +7094,12 @@ draft = "machine"
 ctx = "run on"
 src = "Preview"
 tgt = "预览"
+draft = "machine"
+
+[msg.66e88c673b0bc84f]
+ctx = "file dialog"
+src = "Choose a program"
+tgt = "选择程序"
 draft = "machine"
 
 [msg.66f2c30cc750f4fb]
@@ -7581,6 +7613,11 @@ src = "Move tab right"
 tgt = "标签页右移"
 draft = "machine"
 
+[msg.6e810a8899112691]
+src = "Open"
+tgt = "打开"
+draft = "machine"
+
 [msg.6e85ceb69365af19]
 src = "When an SSH session's server offers SFTP, the Files panel connects and opens by itself. A session can turn it off or on for itself in Edit session > Advanced SSH."
 tgt = "当 SSH 会话的服务器提供 SFTP 时，文件面板会自动连接并打开。会话可在“编辑会话 > 高级 SSH”中自行关闭或开启。"
@@ -7621,6 +7658,11 @@ draft = "machine"
 [msg.6f01a193e54b49b0]
 src = "Start XQuartz"
 tgt = "启动 XQuartz"
+draft = "machine"
+
+[msg.6f0f708ff3d536e3]
+src = "Couldn't open {path}: {e}"
+tgt = "无法打开 {path}：{e}"
 draft = "machine"
 
 [msg.6f4771d1defde3fa]
@@ -8599,6 +8641,12 @@ src = "Copied"
 tgt = "已复制"
 draft = "machine"
 
+[msg.7d808ee64ccc8b55]
+ctx = "settings"
+src = "Clear"
+tgt = "清除"
+draft = "machine"
+
 [msg.7d877f03b2d4886d]
 src = "Replace {name} (only the version shown here)"
 tgt = "替换 {name}（仅此处显示的版本）"
@@ -8608,6 +8656,11 @@ draft = "machine"
 ctx = "network tool"
 src = "DNS"
 tgt = "DNS"
+draft = "machine"
+
+[msg.7daa66083e5cd1d5]
+src = "Open with…"
+tgt = "打开方式…"
 draft = "machine"
 
 [msg.7db84bb728cd0a74]
@@ -9459,6 +9512,11 @@ src = "Permission denied"
 tgt = "权限被拒绝"
 draft = "machine"
 
+[msg.8c6ef3f77db38aef]
+src = "New Files panels start by following the terminal's folder (OSC 7, or the server's /proc when the shell sends none). Switching it in a panel is remembered for that session and wins over this default. Changing this switch also clears remembered choices that contradict it, and open panels follow at once. A folder reported for another host is never followed."
+tgt = "新的文件面板启动时会跟随终端的文件夹（OSC 7，或当 shell 未发送时使用服务器的 /proc）。在面板中切换该开关会为该会话记住选择，并优先于此默认值。更改此开关还会清除与之矛盾的已记住选择，且已打开的面板会立即跟随。绝不会跟随为另一台主机报告的文件夹。"
+draft = "machine"
+
 [msg.8c73b9a03fb866d1]
 src = "Copy stopped."
 tgt = "复制已停止。"
@@ -9524,6 +9582,11 @@ draft = "machine"
 [msg.8d3f9d32a0ed597b]
 src = "Blocked a link to a file on this computer (file:). Web tabs open http and https only."
 tgt = "已阻止指向此计算机上文件的链接（file:）。网页标签页只打开 http 和 https。"
+draft = "machine"
+
+[msg.8d4a0e99f53318fd]
+src = "Copy file path"
+tgt = "复制文件路径"
 draft = "machine"
 
 [msg.8d4babd424fbc43f]
@@ -10956,6 +11019,11 @@ src = "size verified"
 tgt = "已校验大小"
 draft = "machine"
 
+[msg.a21a296ecd32cc4b]
+src = "Permissions"
+tgt = "权限"
+draft = "machine"
+
 [msg.a259411ac35a3a4c]
 src = "Theme: follow system, dark, light, high contrast"
 tgt = "主题：跟随系统、深色、浅色、高对比度"
@@ -11481,6 +11549,11 @@ draft = "machine"
 ctx = "reconnect bar"
 src = "Automatic reconnect stopped: the session was edited. Press R."
 tgt = "自动重连已停止：会话已被编辑。按 R 键重连。"
+draft = "machine"
+
+[msg.aa809f531df78137]
+src = "Couldn't create {dir}: {e}"
+tgt = "无法创建 {dir}：{e}"
 draft = "machine"
 
 [msg.aa8b67cf7097d363]
@@ -12412,6 +12485,11 @@ src = "Passwords can't be stored on this computer right now: {problem}."
 tgt = "目前无法在此计算机上保存密码：{problem}。"
 draft = "machine"
 
+[msg.b7b023ab9b5703bf]
+src = "Show hidden files"
+tgt = "显示隐藏文件"
+draft = "machine"
+
 [msg.b7b55f8a3a94f386]
 ctx = "conflict card"
 src = "Newer only"
@@ -12884,6 +12962,12 @@ draft = "machine"
 [msg.be26305a49975a18]
 src = "next step (Enter alone never runs anything)"
 tgt = "下一步（单独按 Enter 绝不会运行任何内容）"
+draft = "machine"
+
+[msg.be400bedc2c1f85b]
+ctx = "files menu"
+src = "Download"
+tgt = "下载文件"
 draft = "machine"
 
 [msg.be601466538ab641]
@@ -13682,6 +13766,11 @@ src = "Entry"
 tgt = "条目"
 draft = "machine"
 
+[msg.c8f5e2d38af4d6cc]
+src = "Follow terminal folder by default"
+tgt = "默认跟随终端目录"
+draft = "machine"
+
 [msg.c912a61b62eceb1c]
 src = "Edit path"
 tgt = "编辑路径"
@@ -13715,6 +13804,11 @@ draft = "machine"
 [msg.c988eee0776cb764]
 src = "The server is handing the session over (same computer, one-time sign-in)…"
 tgt = "服务器正在移交会话（同一台计算机，一次性登录）…"
+draft = "machine"
+
+[msg.c98cfcdf20723278]
+src = "Downloading {name}…"
+tgt = "正在下载 {name}…"
 draft = "machine"
 
 [msg.c998a2b5ee41cf63]
@@ -17079,6 +17173,12 @@ src = "SHA-1 is broken for signatures; use only for equipment that offers nothin
 tgt = "SHA-1 作为签名已不安全；仅用于没有更新算法可用的设备"
 draft = "machine"
 
+[msg.f856c995599fdb34]
+ctx = "setting search words"
+src = "hidden, hidden files, dotfiles, dot files, 显示, 隐藏, 隐藏文件, 点文件"
+tgt = "hidden, hidden files, dotfiles, dot files, 显示, 隐藏, 隐藏文件, 点文件"
+draft = "machine"
+
 [msg.f8785b89acd49721]
 src = "Address *"
 tgt = "地址 *"
@@ -17210,6 +17310,11 @@ draft = "machine"
 [msg.fa1ad2f4a5a61e9a]
 src = "Back"
 tgt = "返回"
+draft = "machine"
+
+[msg.fa1afc55734471d2]
+src = "Not opening {name}: the connection isn't ready"
+tgt = "未打开 {name}：连接尚未就绪"
 draft = "machine"
 
 [msg.fa4dbe3e032d8f29]

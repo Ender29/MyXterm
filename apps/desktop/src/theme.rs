@@ -414,12 +414,26 @@ pub const MONO_FONT: &str = "JetBrains Mono"; // l10n: not-ui font family name
 
 /// If the bundled face is missing a glyph, or failed to load: the best mono each OS ships.
 fn mono_fallbacks() -> Vec<String> {
+    // A CJK face after the mono ones so Chinese text in a terminal is drawn instead of boxes (JetBrains Mono and
+    // Consolas have no CJK glyphs).
     let v: &[&str] = if cfg!(target_os = "macos") {
-        &["SF Mono", "Menlo"] // l10n: not-ui font family names
+        &["SF Mono", "Menlo", "PingFang SC", "Heiti SC"] // l10n: not-ui font family names
     } else if cfg!(windows) {
-        &["Cascadia Mono", "Consolas"] // l10n: not-ui font family names
+        &[
+            "Cascadia Mono",
+            "Consolas",
+            "NSimSun",
+            "SimSun",
+            "Microsoft YaHei UI",
+            "Microsoft YaHei",
+        ] // l10n: not-ui font family names
     } else {
-        &["DejaVu Sans Mono", "Noto Sans Mono"] // l10n: not-ui font family names
+        &[
+            "DejaVu Sans Mono",
+            "Noto Sans Mono",
+            "Noto Sans Mono CJK SC",
+            "WenQuanYi Zen Hei Mono",
+        ] // l10n: not-ui font family names
     };
     v.iter().map(|s| s.to_string()).collect()
 }

@@ -347,6 +347,39 @@ pub fn ssh_program() -> String {
     }
 }
 
+/// Opens a local file with the program chosen for its extension, or with the OS association (what a double-click in
+/// Explorer does). Only a local path is passed; the remote name never reaches a shell, and `explorer` takes the whole
+/// path as one argument, so spaces and quotes in a file name are never re-parsed.
+pub fn launch_local_file(path: &std::path::Path, program: Option<&str>) -> Result<(), String> {
+    use std::process::Command;
+    fn spawn(cmd: &mut Command) -> Result<(), String> {
+        cmd.spawn()
+            .map(|_| ())
+            .map_err(|e| format!("{}: {e}", cmd.get_program().to_string_lossy()))
+    }
+    let program = program.filter(|p| !p.trim().is_empty());
+    #[cfg(windows)]
+    {
+        if let Some(program) = program {
+            return spawn(Command::new(program).arg(path));
+        }
+        return spawn(Command::new("explorer.exe").arg(path));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let mut c = Command::new("open");
+        if let Some(program) = program {
+            c.arg("-a").arg(program);
+        }
+        return spawn(c.arg(path));
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let _ = program;
+        return spawn(Command::new("xdg-open").arg(path));
+    }
+}
+
 /// Directories searched for external programs after `PATH`. Apps started from Finder or a desktop launcher get a
 /// minimal `PATH` (no Homebrew, MacPorts or Snap), so the usual install locations are added explicitly.
 pub fn program_dirs() -> Vec<std::path::PathBuf> {

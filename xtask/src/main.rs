@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod bundle;
+mod deploy;
 mod fixtures;
 mod l10n;
 mod release_notes;
@@ -24,6 +25,12 @@ Commands:
   bundle-macos --fast
                     Build target/fast/MyXterm.app (everyday build: seconds after a change)
   run               bundle-macos --fast, then open the app
+  deploy-local [--dest <dir>] [--no-backup]
+                    Windows: build profile fast (myxterm, VNC and RDP engines) and copy the three .exe files into an
+                    install (default D:\\tools\\myxterm). Close MyXterm, RDP and VNC first: running programs are
+                    reported, never killed. The replaced .exe files go to <dest>-backup\\deploy-<timestamp>\\ (the
+                    newest 3 kept; --no-backup skips it). data\\, MyXterm.portable and the licence files are left as
+                    they are
   ssh-fixtures keys|up|down|status
                     Manage the test-only SSH servers in test-infrastructure/ssh (needs ssh-keygen + docker)
   update-metadata --dist <dir> --version <v> --tag <t> [--channel stable|preview] [--changelog <CHANGELOG.md>]
@@ -52,6 +59,7 @@ fn main() -> ExitCode {
     match args.as_slice() {
         ["status"] => run(status::Mode::Write),
         ["status", "--check"] => run(status::Mode::Check),
+        ["deploy-local", rest @ ..] => report(deploy::run(&repo_root(), rest)),
         ["ssh-fixtures", action] => report(fixtures::run(&repo_root(), action)),
         ["update-metadata", rest @ ..] => report(update_meta::run(rest)),
         ["l10n", rest @ ..] => report(l10n::run(&repo_root(), rest)),

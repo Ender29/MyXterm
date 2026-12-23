@@ -863,20 +863,24 @@ impl FileConn {
         mode: Mode,
         existing: ExistingFolder,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Vec<u64> {
         #[cfg(test)]
         self.test_downloads.push((items.clone(), local_dir.clone()));
-        let Some(f) = self.files() else { return };
+        let Some(f) = self.files() else {
+            return Vec::new();
+        };
         let remotes: Vec<String> = items.iter().map(|(r, _, _)| r.clone()).collect();
         let ids = f.download_batch_with(remotes, local_dir.clone(), mode, existing);
         let started = ids
-            .into_iter()
+            .iter()
+            .copied()
             .zip(items)
             .map(|(id, (_, name, size))| (id, name, size))
             .collect();
         self.transfers
             .started(started, false, mode, local_dir.display().to_string());
         cx.notify();
+        ids
     }
 
     /// A new batch for downloads whose folders arrive one by one (a drag out: SFTP-108): (engine batch, transfer
